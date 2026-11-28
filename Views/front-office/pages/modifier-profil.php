@@ -29,6 +29,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 
 include_once __DIR__ . '/../../../Controllers/utilisateurC.php';
+require_once __DIR__ . '/../../../Controllers/historiqueModificationProfilC.php';
 $utilisateurC = new UtilisateurC();
 $ancienUtilisateur = $utilisateurC->getProfilUtilisateur((int) $id);
 $images = $utilisateurC->listerImagesProfil();
@@ -80,12 +81,39 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $utilisateur = new Utilisateur($nom, $prenom, $email, $nouveau_hash, $imgProfil, $id);
     try {
+        $historiqueC = new HistoriqueModificationProfilC();
+        $db = config::getConnexion();
+        $db->beginTransaction();
+        $profilAvant = $historiqueC->verrouillerProfil((int) $id);
         $resultat = $utilisateurC->updateProfilUtilisateur($utilisateur, (int) $id, $ancien_mot_de_passe);
+        $profilApres = null;
+        if ($resultat && $profilAvant) {
+            try {
+                $profilApres = $utilisateurC->getProfilUtilisateur((int) $id);
+            } catch (PDOException $e) {
+                error_log('Historique du profil, lecture : ' . $e->getCode());
+            }
+        }
+        $db->commit();
     } catch (PDOException $e) {
+        if (isset($db) && $db->inTransaction()) {
+            $db->rollBack();
+        }
         error_log('Modification du profil : ' . $e->getMessage());
         http_response_code($e->getCode() === '23000' ? 409 : 500);
         echo json_encode($e->getCode() === '23000' ? 'Cette adresse e-mail est déjà utilisée.' : 'La modification a échoué.', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
         exit;
+    }
+
+    if ($resultat && $profilAvant && $profilApres) {
+        $motDePasseModifie = $changerMotDePasse
+            && $profilAvant['mot_de_passe_hash'] !== $profilApres['mot_de_passe_hash']
+            && !password_verify($nouveau_mp, $profilAvant['mot_de_passe_hash']);
+        try {
+            $historiqueC->enregistrerModifications((int) $id, $profilAvant, $profilApres, $motDePasseModifie);
+        } catch (PDOException $e) {
+            error_log('Historique du profil, enregistrement : ' . $e->getCode());
+        }
     }
 
     echo json_encode($resultat);

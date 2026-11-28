@@ -9,6 +9,7 @@
 $boSidebarPages = [
     'listuser.php'       => 'Aventuriers', // [DARINE · LISTE UTILISATEURS]
     'liste_utilisateurs.php' => 'Suppression des comptes',
+    'historique-modifications-profil.php' => 'Historique des modifications',
     'quetes-listes.php'  => 'Quêtes',
     'categories-listes.php' => 'Catégories',
     'activites.php'      => 'Activités',
