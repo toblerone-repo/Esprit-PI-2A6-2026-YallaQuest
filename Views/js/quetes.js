@@ -148,6 +148,8 @@ $(".quete-carte-statut").click(function () {
 $(".bouton-supprimer").click(function () {
 
     $(this).closest(".quete-carte-div").remove();
+    $("#charger-1quete-btn").prop("disabled", false);
+    $(".surprise-btn").prop("disabled", false);
 });
 
 
