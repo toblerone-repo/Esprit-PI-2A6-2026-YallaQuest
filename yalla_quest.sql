@@ -192,6 +192,9 @@ CREATE TABLE `publication` (
   `id_utilisateur` int(10) UNSIGNED NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+ALTER TABLE `publication`
+  ADD COLUMN `heure_publication` time DEFAULT NULL AFTER `date_publication`;
+
 -- --------------------------------------------------------
 
 --

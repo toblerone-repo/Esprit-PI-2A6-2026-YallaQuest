@@ -54,6 +54,8 @@ Le modèle [`Utilisateur`](Models/utilisateur.php) convertit les lignes SQL en o
 3. Dans [phpMyAdmin](http://localhost/phpmyadmin/), créez une base vide nommée `yalla_quest` et sélectionnez-la. Dans l’onglet **Importation**, importez [`yalla_quest.sql`](yalla_quest.sql), qui contient le schéma complet.
 4. Dans [`config.php`](config.php), adaptez `$servername`, `$username` et `$password` à votre installation locale. Gardez `$dbname` à `yalla_quest` pour utiliser la base créée à l’étape précédente.
 
+Pour une base existante dont les publications ont seulement une date, exécutez l’instruction `ALTER TABLE` qui ajoute `heure_publication` dans [`yalla_quest.sql`](yalla_quest.sql).
+
 ## Exécution
 
 - **Accueil.** Ouvrez [YallaQuest](http://localhost/Esprit-PI-2A6-2026-YallaQuest/index.php). Si votre dossier porte un autre nom, utilisez ce nom dans l’adresse.

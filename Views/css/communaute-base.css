@@ -6,14 +6,16 @@
   font-display: swap;
 }
 
+body.yq-community-page,
+.yq-community {
+  background-color: #000;
+}
 body.yq-community-page {
   margin: 0;
-  background: #0d0d10;
   min-height: 100vh;
 }
 .yq-community {
   --yq-community-heading-font: 'YQ Playfair Display', Georgia, serif;
-  --yq-community-background: #0d0d10;
   --yq-community-surface: #17171c;
   --yq-community-border: #303038;
   --yq-community-text: #f1f0f5;
@@ -21,7 +23,7 @@ body.yq-community-page {
   --yq-community-lilac: #cbb5f4;
 }
 .yq-community, .yq-community * { box-sizing: border-box; }
-.yq-community { margin: 0; background: var(--yq-community-background); color: var(--yq-community-text); font-family: Arial, sans-serif; line-height: 1.6; overflow-wrap: anywhere; }
+.yq-community { margin: 0; color: var(--yq-community-text); font-family: Arial, sans-serif; line-height: 1.6; overflow-wrap: anywhere; }
 .yq-community h1, .yq-community h2, .yq-community h3, .yq-community p { margin: 0; }
 .yq-community h1, .yq-community h2, .yq-community h3 { line-height: 1.2; overflow-wrap: anywhere; }
 .yq-community h1 { font-family: var(--yq-community-heading-font); font-weight: 400; }
