@@ -23,13 +23,15 @@ $currentPage = 'quetes-programmation';
 include_once __DIR__ . '/../../../Controllers/queteC.php';
 include_once __DIR__ . '/../../../Controllers/programmation-queteC.php';
 include_once __DIR__ . '/../../../Controllers/utilisateurC.php';
+include_once __DIR__ . '/../../../Controllers/competenceC.php';
+$competenceC = new CompetenceC();
 
 $id_utilisateur = $_SESSION['user_id'] ?? null;
 $utilisateurC = new UtilisateurC();
 $utilisateur = $utilisateurC->getUtilisateur($id_utilisateur);
 $queteC = new QueteC();
 $programmationC = new ProgrammationQueteC();
-$competences = $queteC->listCompetencesTemp(); //Replace with darine's function
+$competences = $competenceC->afficheCompetences(); 
 $difficultes = ["Difficile", "Moyenne", "Facile"];
 
 

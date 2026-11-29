@@ -18,6 +18,8 @@ $csrfToken = AuthController::getCsrfToken();
 
 include_once __DIR__ . '/../../../Controllers/queteC.php';
 include_once __DIR__ . '/../../../Controllers/categorieC.php';
+include_once __DIR__ . '/../../../Controllers/competenceC.php';
+$competenceC = new CompetenceC();
 $queteC = new QueteC();
 $categorieC = new CategorieC();
 
@@ -60,8 +62,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 };
 
 
+$competences = $competenceC->afficheCompetences(); 
 $quetes = $queteC->listquetes();
-$competences = $queteC->listCompetencesTemp(); //Replace with darine's function
 $categories = $categorieC->listCategories();
 
 ?>
