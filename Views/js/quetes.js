@@ -198,7 +198,7 @@ document.getElementById("quest-ajout")?.addEventListener("submit", function (eve
     if (xp.trim() === "") {
         $(xpChamp).next().text("Le champ d'xp est obligatoire.");
         submitValidee = false;
-    } else if (Number.isInteger(Number(xp))) {
+    } else if (!Number.isInteger(Number(xp))) {
         $(xpChamp).next().text("L'xp doit être un nombre entier.");
         submitValidee = false;
     } else if (xp <= 0) {
