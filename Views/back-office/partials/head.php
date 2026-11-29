@@ -1,4 +1,5 @@
 <?php
+// Darine : structure commune. Amine : gabarit du routeur. Houssem : sorties échappées.
 /* =====================================================================
    <head> + preloader communs à toutes les pages du back-office
    (Atelier Intégration Template, partie 2, étape 3 : partials/head.php).
@@ -22,9 +23,10 @@ $currentPage = $currentPage ?? '';
 <!DOCTYPE html>
 <html lang="fr">
   <head>
+    <meta name="csrf-token" content="<?= htmlspecialchars($csrfToken ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= htmlspecialchars($pageTitle ?? $title ?? 'YallaQuest') ?></title>
+    <title><?= htmlspecialchars($pageTitle ?? $title ?? 'YallaQuest', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></title>
 
     <!-- ========== All CSS files linkup ========= -->
     <?php if ($currentPage === 'competences' || $currentPage === 'totems'): ?>

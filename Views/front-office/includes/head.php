@@ -1,4 +1,5 @@
 <?php
+// Darine : structure commune. Amine : gabarit du routeur. Houssem : sorties échappées.
 /* =====================================================================
    Contenu du <head> commun à toutes les pages du front-office
    (Atelier Intégration Template, partie 1, étape 3 : includes/head.php).
@@ -20,8 +21,9 @@
    ===================================================================== */
 $currentPage = $currentPage ?? '';
 ?>
+<meta name="csrf-token" content="<?= htmlspecialchars($csrfToken ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
 <meta charset="UTF-8">
-<title><?php echo isset($pageTitle) ? $pageTitle : 'YallaQuest'; ?></title>
+<title><?php echo htmlspecialchars($pageTitle ?? 'YallaQuest', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?></title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
 <!-- Template Stylesheet -->
@@ -35,13 +37,13 @@ $currentPage = $currentPage ?? '';
 <?php endif; ?>
 
 <?php if ($currentPage === 'modifier-profil'): ?>
-<link rel="stylesheet" href="../../css/profil.css">
+<link rel="stylesheet" href="../../css/profilUtilisateur.css">
 <?php endif; ?>
 
 <?php if ($currentPage === 'page-profil'): ?>
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-<link rel="stylesheet" href="../../css/profil.css">
+<link rel="stylesheet" href="../../css/profilUtilisateur.css">
 <?php endif; ?>
 
 <?php if ($currentPage === 'guildes'): ?>

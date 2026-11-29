@@ -1,4 +1,21 @@
 <?php
+// Eya : activités. Houssem : protection CSRF/XSS.
+require_once __DIR__ . '/../../../Controllers/AuthController.php';
+$csrfToken = AuthController::getCsrfToken();
+$cspNonce = $cspNonce ?? bin2hex(random_bytes(16));
+$currentPage = 'activites';
+if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELETE'], true)
+    && !AuthController::verifyCsrfToken($_POST['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null)) {
+    http_response_code(403);
+    exit('Jeton de sécurité invalide. Rechargez la page.');
+}
+AuthController::requireRole('admin');
+
+require_once __DIR__ . '/../../../Controllers/AuthController.php';
+$csrfToken = AuthController::getCsrfToken();
+
+?>
+<?php
 $title           = 'Activités - Administration YallaQuest';
 $currentPage     = 'activites';
 require_once __DIR__ . '/../partials/head.php';
@@ -253,6 +270,7 @@ require_once __DIR__ . '/../partials/head.php';
     </div>
 
     <form action="#" method="post">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
       <div class="journal-grille-formulaire">
         <div class="journal-champ">
           <label for="quete">Quête</label>
@@ -287,7 +305,7 @@ require_once __DIR__ . '/../partials/head.php';
         </div>
         <div class="journal-champ">
           <label for="quantite">Quantité à atteindre</label>
-          <input type="number" id="quantite" name="quantite" min="0" step="0.1" required placeholder="Ex : 100">
+          <input type="number" id="quantite" name="quantite" data-regex="quantite" min="0" step="0.1" required placeholder="Ex : 100">
         </div>
       </div>
 
@@ -455,6 +473,7 @@ require_once __DIR__ . '/../partials/head.php';
 
 </div>
 
+<script nonce="<?= htmlspecialchars($cspNonce ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="../../js/regex.js"></script>
 <?php include_once __DIR__ . '/../partials/footer.php'; ?>
 
 </body>
