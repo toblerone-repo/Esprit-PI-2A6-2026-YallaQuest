@@ -47,6 +47,11 @@ $(".quete-carte").each(function (index) {
 
 
 document.getElementById("ajouter-quete")?.addEventListener("click", function () {
+    if (nbInputChamps === 5) {
+        this.disabled = true;
+        return;
+    };
+
     nbInputChamps++;
     const queteSection = document.getElementById("quete-section");
     const queteInputChamp = document.createElement("fieldset");
@@ -59,9 +64,9 @@ document.getElementById("ajouter-quete")?.addEventListener("click", function () 
     let html = "";
     competences.forEach((competence, index) => {
         const checked = index === 0 ? 'checked' : '';
-        html += `<input type='radio' class='competence-radio' name='competence-${nbInputChamps}' id='competence-${nbInputChamps}-${escapeHtml(competence.id)}' value='${escapeHtml(competence.id)}' ${checked}>`
+        html += `<input type='radio' class='competence-radio' name='competence-${nbInputChamps}' id='competence-${nbInputChamps}-${escapeHtml(competence.id_competence)}' value='${escapeHtml(competence.id_competence)}' ${checked}>`
             +
-            `<label class='competence-pill' for='competence-${nbInputChamps}-${escapeHtml(competence.id)}'><i class='fa-solid fa-check'></i> ${escapeHtml(competence.nom)}</label>`;
+            `<label class='competence-pill' for='competence-${nbInputChamps}-${escapeHtml(competence.id_competence)}'><i class='fa-solid fa-check'></i> ${escapeHtml(competence.nom)}</label>`;
     });
 
     queteCompetenceOptions.innerHTML =
@@ -92,6 +97,7 @@ document.getElementById("ajouter-quete")?.addEventListener("click", function () 
 
 
 
+
 $("#ajout-quete-btn-bo").click(function () {
     $("#form-ajout-quete").slideToggle("slow");
 });
@@ -115,24 +121,35 @@ $("#charger-1quete-btn").click(function () {
 });
 
 $(".quete-carte-statut").click(function () {
-    const $carte = $(this).closest(".quete-carte");
-    $(this).prop("disabled", true)
-        .attr("aria-label", "Quête sélectionnée")
-        .attr("title", "Quête sélectionnée")
-        .find("i")
-        .removeClass("fa-regular fa-circle")
-        .addClass("fa-solid fa-circle-check");
-    $carte.find(".bouton-supprimer, .bouton-modifier").hide();
+    const id = $(this).data("id");
+    const boutonSelectionner = $(this);
+    $.post("quetes-programmation.php",
+        {
+            id_prog: id,
+            selectionner: true,
+            csrf_token: $("meta[name='csrf-token']").attr("content")
+
+        })
+        .done(function () {
+            const $carte = boutonSelectionner.closest(".quete-carte");
+            boutonSelectionner.prop("disabled", true)
+                .attr("title", "Quête sélectionnée")
+                .find("i")
+                .removeClass("fa-regular fa-circle")
+                .addClass("fa-solid fa-circle-check");
+            $carte.find(".bouton-supprimer, .bouton-modifier").hide();
+        })
+        .fail(function () {
+            alert("Impossible de sélectionner la quête.");
+        });
+
 });
 
 $(".bouton-supprimer").click(function () {
 
     $(this).closest(".quete-carte-div").remove();
-});
-
-$(".action-btn.mod-btn").click(function () {
-
-    $("#form-modifier-quete").slideToggle("slow");
+    $("#charger-1quete-btn").prop("disabled", false);
+    $(".surprise-btn").prop("disabled", false);
 });
 
 
@@ -160,35 +177,213 @@ $("#ouvrir-formulaire-vide").click(function () {
 });
 
 
-/* document.getElementById("quest-ajout").addEventListener("submit", function (event) {
+document.getElementById("quest-ajout")?.addEventListener("submit", function (event) {
     event.preventDefault();
     $("#add_quete_btn").prop("disabled", true).text("Enregistrement...");
     let submitValidee = true;
 
-    const titreChamp = $("#quest-ajout input[name='title']");
+    const titreChamp = $("#quest-ajout input[name='titre']");
     const titre = titreChamp.val();
     const xpChamp = $("#quest-ajout input[name='xp']");
     const xp = xpChamp.val();
 
-    if (titre.length === 0 ) {
+    console.log(titreChamp);
+    if (titre.trim().length === 0) {
         $(titreChamp).next().text("Le champ de titre est obligatoire.");
         submitValidee = false;
-    } else if (titre.length >60) {
+    } else if (titre.length > 60) {
         $(titreChamp).next().text("Le titre doit être au maximum 60 caractères.");
         submitValidee = false;
     };
-
-    if (xp<=0) {
+    if (xp.trim() === "") {
+        $(xpChamp).next().text("Le champ d'xp est obligatoire.");
+        submitValidee = false;
+    } else if (Number.isInteger(Number(xp))) {
+        $(xpChamp).next().text("L'xp doit être un nombre entier.");
+        submitValidee = false;
+    } else if (xp <= 0) {
         $(xpChamp).next().text("La valeur d'xp doit être strictement supérieure à 0.");
         submitValidee = false;
     };
 
+
     if (submitValidee) {
         this.submit();
-    }else {
+    } else {
         $("#add_quete_btn").prop("disabled", false).text("Enregistrer");
     };
 
 
 });
- */
+
+$(".action-btn.mod-btn").click(function () {
+
+    const id = $(this).data("id");
+    $.getJSON("quetes-listes.php", { id_quete: id })
+        .done(function (quete) {
+            const form = $("#quest-modifier");
+
+            form.find("[name='id_quete']").val(quete.id_quete);
+            form.find("[name='titre']").val(quete.titre);
+            form.find("[name='difficulte']").val([quete.difficulte]);
+            form.find("[name='xp']").val(quete.xp);
+            form.find("[name='id_competence']").val([quete.id_competence]);
+            form.find("[name='id_categorie']").val([quete.id_categorie]);
+
+            $("#form-modifier-quete").slideToggle("slow");
+        })
+        .fail(function () {
+            alert("Impossible de charger la quête.");
+        });
+
+
+});
+
+$(".action-btn.supp-btn").click(function (event) {
+    event.preventDefault();
+    const bouton = $(this);
+    const id = bouton.data("id");
+    $.post("quetes-listes.php",
+        {
+            id_quete: id,
+            supprimer: true,
+            csrf_token: $("meta[name='csrf-token']").attr("content")
+
+        })
+        .done(function () {
+            bouton.closest("tr").remove();
+        })
+        .fail(function () {
+            alert("Impossible de supprimer la quête.");
+        });
+
+
+});
+
+if (nbQuetesProgrammees >= 7) {
+    $("#charger-1quete-btn").prop("disabled", true);
+    $(".surprise-btn").prop("disabled", true);
+};
+
+$("#programmation-quetes-form").submit(function (event) {
+    $("#add_quete_btn").prop("disabled", true).text("Enregistrement...");
+    $(this).find('input[name="nb-inputs"]').val(nbInputChamps);
+    $("#programmation-quetes-form button[name='submit-btn']").prop("disabled", false).text("Enregistrer");
+
+});
+
+$(".bouton-supprimer").click(function (event) {
+    event.preventDefault();
+    const bouton = $(this);
+    const id = bouton.data("id");
+    $.post("quetes-programmation.php",
+        {
+            id_prog: id,
+            supprimer: true,
+            csrf_token: $("meta[name='csrf-token']").attr("content")
+
+        })
+        .done(function () {
+            bouton.closest(".quete-carte-div").remove();
+
+            if ($("#quetes-grid .quete-carte-div").length === 0) {
+                $("#liste-quetes-cartes").addClass("sans-programmation");
+            }
+        })
+        .fail(function () {
+            alert("Impossible de supprimer la programmation.");
+        });
+});
+
+$(".bouton-modifier").click(function (event) {
+    event.preventDefault();
+    const bouton = $(this);
+    const id = bouton.data("id");
+    $.post("quetes-programmation.php",
+        {
+            id_prog: id,
+            modifier: true,
+            csrf_token: $("meta[name='csrf-token']").attr("content")
+
+        })
+        .fail(function () {
+            alert("Impossible de modifier la programmation.");
+        });
+})
+
+
+
+
+// Gestion des catégories
+$("#ajout-categorie-btn-bo").click(function () {
+    $("#form-ajout-categorie").slideToggle("slow");
+});
+
+$("#categorie-ajout, #categorie-modifier").submit(function (event) {
+    event.preventDefault();
+    const formulaire = $(this);
+    const bouton = formulaire.find("button[type='submit']");
+    bouton.prop("disabled", true).text("Enregistrement...");
+    let soumissionValidee = true;
+
+    const champNom = formulaire.find("input[name='nom']");
+    const nom = champNom.val().trim();
+    const champDescription = formulaire.find("textarea[name='description']");
+    const description = champDescription.val();
+    formulaire.find(".message-erreur").text("");
+
+    if (nom.length === 0) {
+        champNom.next().text("Le nom est obligatoire.");
+        soumissionValidee = false;
+    } else if (Array.from(nom).length > 100) {
+        champNom.next().text("Le nom doit comporter au maximum 100 caractères.");
+        soumissionValidee = false;
+    }
+    if (new TextEncoder().encode(description).length > 500) {
+        champDescription.next().text("La description dépasse la longueur autorisée.");
+        soumissionValidee = false;
+    }
+
+    if (soumissionValidee) {
+        champNom.val(nom);
+        this.submit();
+    } else {
+        bouton.prop("disabled", false).text("Enregistrer");
+    }
+});
+
+$(".action-btn.mod-categorie-btn").click(function () {
+    const id_categorie = $(this).data("id");
+    $.getJSON("categories-listes.php", { id_categorie: id_categorie })
+        .done(function (categorie) {
+            const formulaire = $("#categorie-modifier");
+
+            formulaire.find("[name='id_categorie']").val(categorie.id_categorie);
+            formulaire.find("[name='nom']").val(categorie.nom);
+            formulaire.find("[name='description']").val(categorie.description);
+            formulaire.find(".message-erreur").text("");
+
+            $("#form-modifier-categorie").slideToggle("slow");
+        })
+        .fail(function () {
+            alert("Impossible de charger la catégorie.");
+        });
+});
+
+$(".action-btn.supp-categorie-btn").click(function (event) {
+    event.preventDefault();
+    const bouton = $(this);
+    const id_categorie = bouton.data("id");
+    $.post("categories-listes.php",
+        {
+            id_categorie: id_categorie,
+            supprimer: true,
+            csrf_token: $("meta[name='csrf-token']").attr("content")
+        })
+        .done(function () {
+            bouton.closest("tr").remove();
+        })
+        .fail(function () {
+            alert("Impossible de supprimer la catégorie.");
+        });
+});
