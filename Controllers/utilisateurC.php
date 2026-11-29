@@ -449,11 +449,26 @@ class UtilisateurC
         return (int) $stmt->fetchColumn() > 0;
     }
 
+    // Pseudo déjà utilisé ?
+    public function pseudoExiste(string $pseudo, ?int $exclureId = null): bool
+    {
+        $sql = 'SELECT COUNT(*) FROM utilisateur WHERE pseudo = :pseudo';
+        $params = ['pseudo' => $pseudo];
+        if ($exclureId !== null) {
+            $sql .= ' AND id_utilisateur != :id';
+            $params['id'] = $exclureId;
+        }
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        return (int) $stmt->fetchColumn() > 0;
+    }
+
     public function verifierAjout(array $data): array
     {
         $errors = [];
         $nom = trim((string) ($data['nom'] ?? ''));
         $prenom = trim((string) ($data['prenom'] ?? ''));
+        $pseudo = trim((string) ($data['pseudo'] ?? ''));
         $mail = trim((string) ($data['mail'] ?? $data['email'] ?? ''));
         $password = (string) ($data['mot_de_passe'] ?? $data['password'] ?? '');
         $confirmPassword = isset($data['confirmer_mot_de_passe']) ? (string) $data['confirmer_mot_de_passe'] : null;
@@ -469,6 +484,14 @@ class UtilisateurC
             $errors['prenom'] = "Le prénom est obligatoire.";
         } elseif (mb_strlen($prenom) > 100) {
             $errors['prenom'] = "Le prénom ne doit pas dépasser 100 caractères.";
+        }
+        // Mêmes règles que l'inscription (register)
+        if ($pseudo === '') {
+            $errors['pseudo'] = "Le pseudo est obligatoire.";
+        } elseif (!preg_match('/^[a-zA-Z0-9_\-]{3,50}$/', $pseudo)) {
+            $errors['pseudo'] = "Le pseudo doit contenir de 3 à 50 caractères (lettres, chiffres, _ ou -).";
+        } elseif ($this->pseudoExiste($pseudo)) {
+            $errors['pseudo'] = "Ce pseudo est déjà utilisé par un autre aventurier.";
         }
         if ($mail === '') {
             $errors['mail'] = "L'adresse e-mail est obligatoire.";
@@ -509,12 +532,14 @@ class UtilisateurC
 
         try {
             $stmt = $this->db->prepare(
-                'INSERT INTO utilisateur (nom, prenom, mail, mot_de_passe_hash, role, statut, total_xp, niveau, img_profil)
-                 VALUES (:nom, :prenom, :mail, :mp, :role, :statut, :total_xp, :niveau, :img_profil)'
+                'INSERT INTO utilisateur (nom, prenom, pseudo, mail, mot_de_passe_hash, role, statut, total_xp, niveau, img_profil)
+                 VALUES (:nom, :prenom, :pseudo, :mail, :mp, :role, :statut, :total_xp, :niveau, :img_profil)'
             );
+            $pseudo = $utilisateur->getPseudo();
             $ok = $stmt->execute([
                 'nom' => $utilisateur->getNom(),
                 'prenom' => $utilisateur->getPrenom(),
+                'pseudo' => $pseudo !== '' ? $pseudo : null,
                 'mail' => $utilisateur->getEmail(),
                 'mp' => $utilisateur->getMp(),
                 'role' => $utilisateur->getRole() ?: 'user',
