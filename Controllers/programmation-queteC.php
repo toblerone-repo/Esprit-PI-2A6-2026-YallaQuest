@@ -355,4 +355,25 @@ class ProgrammationQueteC
             );
         }
     }
+
+    function validerQuete(int $id_programmation)
+    {
+        $sql = "UPDATE programmation 
+        SET statut = 'validee' 
+        WHERE id_programmation = :id";
+        $db = config::getConnexion();
+        try {
+
+            $query = $db->prepare($sql);
+            $query->execute(['id' => $id_programmation]);
+            echo $query->rowCount() . " record(s) DELETED";
+        } catch (PDOException $e) {
+            error_log($e->getMessage());
+            throw new RuntimeException(
+                "Impossible de supprimer la programmation.",
+                0,
+                $e
+            );
+        }
+    }
 }
