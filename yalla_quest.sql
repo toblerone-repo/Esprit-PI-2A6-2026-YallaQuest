@@ -71,8 +71,7 @@ CREATE TABLE `competence` (
   `nom` varchar(100) NOT NULL,
   `description` text DEFAULT NULL,
   `visuel` varchar(255) DEFAULT NULL,
-  `pourcentage` decimal(5,2) DEFAULT NULL,
-  `id_utilisateur_maj` int(10) UNSIGNED NOT NULL
+  `pourcentage` decimal(5,2) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -246,8 +245,7 @@ CREATE TABLE `totem` (
   `visuel` varchar(255) NOT NULL,
   `description` text NOT NULL,
   `seuil` int(10) UNSIGNED NOT NULL,
-  `id_competence` int(10) UNSIGNED NOT NULL,
-  `id_utilisateur_maj` int(10) UNSIGNED NOT NULL
+  `id_competence` int(10) UNSIGNED NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -328,8 +326,7 @@ ALTER TABLE `categorie`
 -- Indexes for table `competence`
 --
 ALTER TABLE `competence`
-  ADD PRIMARY KEY (`id_competence`),
-  ADD KEY `fk_competence_utilisateur_maj` (`id_utilisateur_maj`);
+  ADD PRIMARY KEY (`id_competence`);
 
 --
 -- Indexes for table `etape_objectif`
@@ -418,8 +415,7 @@ ALTER TABLE `signalement`
 --
 ALTER TABLE `totem`
   ADD PRIMARY KEY (`id_totem`),
-  ADD UNIQUE KEY `uq_totem_competence` (`id_competence`),
-  ADD KEY `fk_totem_utilisateur_maj` (`id_utilisateur_maj`);
+  ADD UNIQUE KEY `uq_totem_competence` (`id_competence`);
 
 --
 -- Indexes for table `type_act`
@@ -552,12 +548,6 @@ ALTER TABLE `adherer`
   ADD CONSTRAINT `fk_adherer_utilisateur` FOREIGN KEY (`id_utilisateur`) REFERENCES `utilisateur` (`id_utilisateur`);
 
 --
--- Constraints for table `competence`
---
-ALTER TABLE `competence`
-  ADD CONSTRAINT `fk_competence_utilisateur_maj` FOREIGN KEY (`id_utilisateur_maj`) REFERENCES `utilisateur` (`id_utilisateur`);
-
---
 -- Constraints for table `etape_objectif`
 --
 ALTER TABLE `etape_objectif`
@@ -628,8 +618,7 @@ ALTER TABLE `signalement`
 -- Constraints for table `totem`
 --
 ALTER TABLE `totem`
-  ADD CONSTRAINT `fk_totem_competence` FOREIGN KEY (`id_competence`) REFERENCES `competence` (`id_competence`),
-  ADD CONSTRAINT `fk_totem_utilisateur_maj` FOREIGN KEY (`id_utilisateur_maj`) REFERENCES `utilisateur` (`id_utilisateur`);
+  ADD CONSTRAINT `fk_totem_competence` FOREIGN KEY (`id_competence`) REFERENCES `competence` (`id_competence`);
 
 --
 -- Constraints for table `utilisateur`

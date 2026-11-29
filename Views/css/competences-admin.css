@@ -212,6 +212,82 @@ body {
   margin-top: 20px;
 }
 
+/* ----- CRUD : messages, visuels, erreurs de saisie ----- */
+.competences-admin-message {
+  margin-bottom: 24px;
+  padding: 12px 16px;
+  font-size: 0.9rem;
+  border: 1px solid var(--bordure);
+  border-radius: 12px;
+}
+
+.competences-admin-message-succes {
+  color: #9BE3B0;
+  border-color: #2F6B43;
+  background-color: #0F1F15;
+}
+
+.competences-admin-message-erreur {
+  color: #F2A7A7;
+  border-color: #7A2E30;
+  background-color: #221012;
+}
+
+.competences-admin-vide {
+  color: var(--gris);
+}
+
+.competences-admin-vide a,
+.competences-admin-message a {
+  color: var(--lilas);
+}
+
+.competences-admin-visuel {
+  display: block;
+  width: 48px;
+  height: 48px;
+  object-fit: cover; /* l'image remplit le carré sans être déformée */
+  border-radius: 10px;
+  background-color: var(--bordure);
+}
+
+.competences-admin-visuel-actuel {
+  width: 72px;
+  height: 72px;
+}
+
+/* Totem : petit aperçu 3D dans la liste */
+model-viewer.competences-admin-visuel {
+  width: 72px;
+  height: 72px;
+}
+
+.competences-admin-modele-3d {
+  display: block;
+  width: 180px;
+  height: 180px;
+  margin-bottom: 8px;
+  border-radius: 12px;
+  background-color: var(--bordure);
+}
+
+.competences-admin td.competences-admin-description {
+  min-width: 220px;
+  white-space: normal; /* les descriptions longues passent à la ligne */
+  color: var(--gris);
+}
+
+.competences-admin-actions form {
+  margin: 0;
+}
+
+.competences-admin .message-erreur {
+  margin: 0;
+  color: #F2A7A7;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
 /* ----- Responsive ----- */
 @media (max-width: 768px) {
   .competences-admin {

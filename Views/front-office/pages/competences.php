@@ -1,5 +1,5 @@
 <?php
-// Darine : compétences. Houssem : protection CSRF/XSS.
+// Darine : compétences et totems du membre. Houssem : protection CSRF/XSS.
 require_once __DIR__ . '/../../../Controllers/AuthController.php';
 $csrfToken = AuthController::getCsrfToken();
 $cspNonce = $cspNonce ?? bin2hex(random_bytes(16));
@@ -9,18 +9,41 @@ if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELE
     http_response_code(403);
     exit('Jeton de sécurité invalide. Rechargez la page.');
 }
+// La page affiche la progression du compte connecté : connexion obligatoire.
+AuthController::requireAuth();
 
-require_once __DIR__ . '/../../../Controllers/AuthController.php';
-$csrfToken = AuthController::getCsrfToken();
+/* [DARINE · FRONT-OFFICE] Toutes les données viennent de la base :
+   - XP total et niveau : table utilisateur
+   - XP par compétence : exp_competence (jointure avec competence et totem)
+   - totem porté : utilisateur.id_totem, mis à jour selon les seuils atteints */
 
+require_once __DIR__ . '/../../../Controllers/utilisateurC.php';
+require_once __DIR__ . '/../../../Controllers/competenceC.php';
+require_once __DIR__ . '/../../../Controllers/totemC.php';
+
+$idUtilisateur = (int) $_SESSION['user_id'];
+$utilisateurC = new UtilisateurC();
+$competenceC = new CompetenceC();
+$totemC = new TotemC();
+
+$utilisateur = $utilisateurC->getUtilisateur($idUtilisateur);
+$totemC->actualiserTotemUtilisateur($idUtilisateur);
+$monTotem = $totemC->getTotemUtilisateur($idUtilisateur);
+$progression = $competenceC->progressionUtilisateur($idUtilisateur);
+
+// Les totems du tableau : une ligne par compétence qui a un totem.
+$totems = array_filter($progression, fn(array $ligne) => $ligne['id_totem'] !== null);
+
+$e = fn($texte) => htmlspecialchars((string) $texte, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+
+// Le visuel d'un totem est un modèle 3D (.glb) rangé dans Views/models/totems/.
+$cheminModele = fn($fichier) => '../../models/totems/' . rawurlencode((string) $fichier);
 ?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-    <meta name="csrf-token" content="<?= htmlspecialchars($csrfToken ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
   <?php
     $pageTitle = 'Mes compétences · YallaQuest';
-    $currentPage = 'competences';
     require_once __DIR__ . '/../includes/head.php';
   ?>
 </head>
@@ -30,146 +53,157 @@ $csrfToken = AuthController::getCsrfToken();
 <main class="competences-page">
 
   <section class="competences-hero">
-    <p class="competences-sur-titre">Progression · Semaine 18</p>
+    <p class="competences-sur-titre">Progression · Semaine <?= $e((int) date('W')) ?></p>
     <h1>Mes compétences</h1>
-    <p class="competences-intro">Chaque quête validée te rapporte de l'XP, répartie entre tes compétences. Atteins le seuil d'une compétence pour débloquer son totem.</p>
-    <p class="competences-total-xp"><strong>1 060 XP</strong> au total · Niveau 4</p>
+    <p class="competences-intro">Chaque quête terminée rapporte son XP à sa compétence. Atteins le seuil d'une compétence pour débloquer son totem, et suis les objectifs pour garder un bon équilibre entre tes compétences.</p>
+    <p class="competences-total-xp"><strong data-compteur="<?= $e($utilisateur->getTotalXp()) ?>"><?= $e(number_format($utilisateur->getTotalXp(), 0, ',', ' ')) ?> XP</strong> au total · Niveau <?= $e($utilisateur->getNiveau()) ?></p>
   </section>
 
   <section class="competences-bloc">
     <h2>Mon totem</h2>
 
-    <!-- Le membre porte un seul totem : le dernier qu'il a débloqué.
-         S'il n'en a pas encore, afficher : Aucun totem pour l'instant. -->
+    <!-- Le membre porte un seul totem : le plus élevé parmi ceux qu'il a débloqués. -->
+    <?php if ($monTotem): ?>
     <div class="competences-mon-totem">
-      <img src="../../img/totems/belier.jpg" alt="Le Bélier">
+      <!-- Modèle 3D qui tourne (on peut le faire pivoter à la souris). -->
+      <model-viewer class="competences-totem-3d" src="<?= $e($cheminModele($monTotem['visuel'])) ?>"
+                    alt="<?= $e($monTotem['nom']) ?>" auto-rotate camera-controls disable-zoom shadow-intensity="1"></model-viewer>
       <div>
-        <h3>Le Bélier</h3>
-        <p class="competences-totem-description">Symbole de puissance et de détermination</p>
-        <p class="competences-totem-date">Obtenu le 12/11/2026 · compétence Force</p>
+        <h3><?= $e($monTotem['nom']) ?></h3>
+        <p class="competences-totem-description"><?= $e($monTotem['description']) ?></p>
+        <p class="competences-totem-date">
+          <?php if (!empty($monTotem['date_obtention_totem'])): ?>
+            Obtenu le <?= $e(date('d/m/Y', strtotime($monTotem['date_obtention_totem']))) ?> ·
+          <?php endif; ?>
+          compétence <?= $e($monTotem['nom_competence'] ?? '') ?>
+        </p>
+        <button type="button" class="competences-bouton-3d" data-totem-3d
+                data-src="<?= $e($cheminModele($monTotem['visuel'])) ?>"
+                data-nom="<?= $e($monTotem['nom']) ?>">Voir en 3D</button>
       </div>
     </div>
+    <?php else: ?>
+    <div class="competences-mon-totem">
+      <div>
+        <h3>Aucun totem pour l'instant</h3>
+        <p class="competences-totem-description">Valide des quêtes pour gagner de l'XP et atteindre le seuil d'un totem.</p>
+      </div>
+    </div>
+    <?php endif; ?>
   </section>
 
   <section class="competences-bloc">
     <h2>XP par compétence</h2>
 
+    <?php if (empty($progression)): ?>
+      <p class="competences-intro">Aucune compétence n'a encore été créée.</p>
+    <?php else: ?>
     <div class="competences-grille">
+      <?php foreach ($progression as $competence) {
+          $xp = (int) $competence['xp_c'];
+          $aTotem = $competence['id_totem'] !== null;
+          $seuil = $aTotem ? (int) $competence['seuil'] : 0;
+          // barre : XP divisée par le seuil du totem, en pourcentage (100 % au maximum)
+          $remplissage = !$aTotem ? 0 : ($seuil === 0 ? 100 : min(100, (int) round($xp * 100 / $seuil)));
+          $atteint = $aTotem && $xp >= $seuil;
+      ?>
       <article class="competences-carte">
-        <img src="../../img/competences/force.jpg" alt="Force">
+        <?php if (!empty($competence['visuel'])): ?>
+          <img src="../../img/competences/<?= $e(rawurlencode($competence['visuel'])) ?>" alt="<?= $e($competence['nom']) ?>">
+        <?php endif; ?>
         <div class="competences-carte-contenu">
-          <h3>Force</h3>
-          <p class="competences-part">Part de l'XP : 30 %</p>
+          <h3><?= $e($competence['nom']) ?></h3>
+          <!-- Objectif d'équilibre fixé par l'admin, comparé à la part réelle de l'XP du membre. -->
+          <p class="competences-part">
+            Objectif : <?= $e(CompetenceC::formatPourcentage($competence['pourcentage'] ?? 0)) ?> % de ton XP
+            · ta part : <?= $e(CompetenceC::formatPourcentage(CompetenceC::partReelle($xp, $utilisateur->getTotalXp()))) ?> %
+          </p>
           <div class="competences-barre">
-            <div class="competences-remplissage" style="width: 100%;"></div> <!-- xp divise par le seuil du totem pourcentage -->
+            <div class="competences-remplissage" style="width: <?= $remplissage ?>%;"></div>
           </div>
-          <p class="competences-xp"><strong>300 XP</strong> · seuil du totem : 300 XP</p>
-          <p class="competences-totem">Totem atteint : <strong>Le Bélier</strong></p>
+          <?php if ($aTotem): ?>
+            <p class="competences-xp"><strong data-compteur="<?= $e($xp) ?>"><?= $e($xp) ?> XP</strong> · seuil du totem : <?= $e($seuil) ?> XP</p>
+            <p class="competences-totem"><?= $atteint ? 'Totem atteint' : 'Totem à débloquer' ?> : <strong><?= $e($competence['nom_totem']) ?></strong></p>
+          <?php else: ?>
+            <p class="competences-xp"><strong data-compteur="<?= $e($xp) ?>"><?= $e($xp) ?> XP</strong></p>
+            <p class="competences-totem">Pas encore de totem pour cette compétence</p>
+          <?php endif; ?>
         </div>
       </article>
-      <article class="competences-carte">
-        <img src="../../img/competences/endurance.jpg" alt="Endurance">
-        <div class="competences-carte-contenu">
-          <h3>Endurance</h3>
-          <p class="competences-part">Part de l'XP : 30 %</p>
-          <div class="competences-barre">
-            <div class="competences-remplissage" style="width: 70%;"></div>
-          </div>
-          <p class="competences-xp"><strong>420 XP</strong> · seuil du totem : 600 XP</p>
-          <p class="competences-totem">Totem à débloquer : <strong>La Voile</strong></p>
-        </div>
-      </article>
-      <article class="competences-carte">
-        <img src="../../img/competences/mobilite.jpg" alt="Mobilité">
-        <div class="competences-carte-contenu">
-          <h3>Mobilité</h3>
-          <p class="competences-part">Part de l'XP : 10 %</p>
-          <div class="competences-barre">
-            <div class="competences-remplissage" style="width: 30%;"></div>
-          </div>
-          <p class="competences-xp"><strong>60 XP</strong> · seuil du totem : 200 XP</p>
-          <p class="competences-totem">Totem à débloquer : <strong>La Plume</strong></p>
-        </div>
-      </article>
-      <article class="competences-carte">
-        <img src="../../img/competences/focus.jpg" alt="Focus">
-        <div class="competences-carte-contenu">
-          <h3>Focus</h3>
-          <p class="competences-part">Part de l'XP : 20 %</p>
-          <div class="competences-barre">
-            <div class="competences-remplissage" style="width: 62%;"></div>
-          </div>
-          <p class="competences-xp"><strong>250 XP</strong> · seuil du totem : 400 XP</p>
-          <p class="competences-totem">Totem à débloquer : <strong>L'Arbre</strong></p>
-        </div>
-      </article>
-      <article class="competences-carte">
-        <img src="../../img/competences/nutrition.jpg" alt="Nutrition">
-        <div class="competences-carte-contenu">
-          <h3>Nutrition</h3>
-          <p class="competences-part">Part de l'XP : 10 %</p>
-          <div class="competences-barre">
-            <div class="competences-remplissage" style="width: 12%;"></div>
-          </div>
-          <p class="competences-xp"><strong>30 XP</strong> · seuil du totem : 250 XP</p>
-          <p class="competences-totem">Totem à débloquer : <strong>La Graine</strong></p>
-        </div>
-      </article>
+      <?php } ?>
     </div>
+    <?php endif; ?>
   </section>
 
   <section class="competences-bloc">
     <h2>Les totems</h2>
 
+    <?php if (empty($totems)): ?>
+      <p class="competences-intro">Aucun totem n'a encore été créé.</p>
+    <?php else: ?>
     <div class="competences-tableau">
       <table>
         <tr>
-          <th>Visuel</th>
           <th>Totem</th>
           <th>Compétence</th>
           <th>Seuil</th>
           <th>Statut</th>
+          <th>3D</th>
         </tr>
+        <?php foreach ($totems as $totem) {
+            $atteint = (int) $totem['xp_c'] >= (int) $totem['seuil'];
+        ?>
         <tr>
-          <td><img src="../../img/totems/belier.jpg" alt="Le Bélier"></td>
-          <td>Le Bélier</td>
-          <td>Force</td>
-          <td>300 XP</td>
-          <td><span class="competences-statut competences-atteint">Atteint</span></td>
+          <td><?= $e($totem['nom_totem']) ?></td>
+          <td><?= $e($totem['nom']) ?></td>
+          <td><?= $e($totem['seuil']) ?> XP</td>
+          <td>
+            <?php if ($atteint): ?>
+              <span class="competences-statut competences-atteint">Atteint</span>
+            <?php else: ?>
+              <span class="competences-statut competences-verrouille">Verrouillé</span>
+            <?php endif; ?>
+          </td>
+          <td>
+            <!-- Le modèle 3D est une récompense : visible seulement quand le totem est atteint. -->
+            <?php if ($atteint): ?>
+              <!-- data-revelation : l'annonce « Nouveau totem débloqué ! » s'ouvre une fois pour chaque totem atteint -->
+              <button type="button" class="competences-bouton-3d" data-totem-3d
+                      data-revelation="yq-totem-vu-<?= $e($idUtilisateur) ?>-<?= $e((int) $totem['id_totem']) ?>"
+                      data-src="<?= $e($cheminModele($totem['visuel_totem'])) ?>"
+                      data-nom="<?= $e($totem['nom_totem']) ?>">Voir en 3D</button>
+            <?php else: ?>
+              <span class="competences-cadenas">À débloquer</span>
+            <?php endif; ?>
+          </td>
         </tr>
-        <tr>
-          <td><img class="competences-grise" src="../../img/totems/voile.jpg" alt="La Voile"></td>
-          <td>La Voile</td>
-          <td>Endurance</td>
-          <td>600 XP</td>
-          <td><span class="competences-statut competences-verrouille">Verrouillé</span></td>
-        </tr>
-        <tr>
-          <td><img class="competences-grise" src="../../img/totems/plume.jpg" alt="La Plume"></td>
-          <td>La Plume</td>
-          <td>Mobilité</td>
-          <td>200 XP</td>
-          <td><span class="competences-statut competences-verrouille">Verrouillé</span></td>
-        </tr>
-        <tr>
-          <td><img class="competences-grise" src="../../img/totems/arbre.jpg" alt="L'Arbre"></td>
-          <td>L'Arbre</td>
-          <td>Focus</td>
-          <td>400 XP</td>
-          <td><span class="competences-statut competences-verrouille">Verrouillé</span></td>
-        </tr>
-        <tr>
-          <td><img class="competences-grise" src="../../img/totems/graine.jpg" alt="La Graine"></td>
-          <td>La Graine</td>
-          <td>Nutrition</td>
-          <td>250 XP</td>
-          <td><span class="competences-statut competences-verrouille">Verrouillé</span></td>
-        </tr>
+        <?php } ?>
       </table>
     </div>
+    <?php endif; ?>
   </section>
 
 </main>
+
+<!-- Fenêtre 3D : sert au bouton « Voir en 3D » et à l'annonce de chaque nouveau totem atteint (une seule fois). -->
+<dialog class="competences-fenetre-3d" id="fenetre-totem-3d">
+  <p class="competences-fenetre-annonce" hidden>Nouveau totem débloqué !</p>
+  <h2 class="competences-fenetre-titre"></h2>
+  <!-- Particules dorées de l'annonce (créées par competences-effets.js) -->
+  <div class="competences-fenetre-particules" aria-hidden="true"></div>
+  <model-viewer class="competences-fenetre-modele" alt="" auto-rotate auto-rotate-delay="0" camera-controls shadow-intensity="1"></model-viewer>
+  <form method="dialog">
+    <button type="submit" class="competences-bouton-3d">Fermer</button>
+  </form>
+</dialog>
+
+<script type="module" nonce="<?= $e($cspNonce) ?>" src="../../lib/model-viewer/model-viewer.min.js"></script>
+<!-- Animations (mêmes bibliothèques locales que le module Guildes) : GSAP, ScrollTrigger, SplitType -->
+<script nonce="<?= $e($cspNonce) ?>" src="../../lib/gsap/gsap.min.js"></script>
+<script nonce="<?= $e($cspNonce) ?>" src="../../lib/gsap/ScrollTrigger.min.js"></script>
+<script nonce="<?= $e($cspNonce) ?>" src="../../lib/splittype/split-type.min.js"></script>
+<script nonce="<?= $e($cspNonce) ?>" src="../../js/competences-effets.js"></script>
+<script nonce="<?= $e($cspNonce) ?>" src="../../js/totem-3d.js"></script>
 
 <?php include_once __DIR__ . '/../includes/footer.php'; ?>
 </body>
