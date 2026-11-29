@@ -25,31 +25,40 @@ $categorieC = new CategorieC();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (isset($_POST['ajouter'])) {
-        $titre = $_POST['titre'];
         $difficulte = $_POST['difficulte'];
-        $xp = $_POST['xp'];
         $id_categorie = $_POST['id_categorie'];
         $id_competence = $_POST['id_competence'];
+        $xp = filter_var($_POST['xp'] ?? '', FILTER_VALIDATE_INT);
+        $titre = trim($_POST['titre'] ?? '');
+        if ($titre === '' || $xp === false || $xp <= 0) {
+            echo "<script>alert('Entrez un titre et un entier xp strictement positif.'); window.location.href='quetes-listes.php'; </script>";
+            exit();
+        };
 
         $quete = new Quete($titre, $difficulte, $xp, $id_categorie, $id_competence);
 
         $queteC->addQuete($quete);
         header('Location: quetes-listes.php');
+        exit();
     } else if (isset($_POST['modifier'])) {
-        $id = $_POST['id_quete']; 
-        $titre = $_POST['titre'];
+        $id = $_POST['id_quete'];
         $difficulte = $_POST['difficulte'];
-        $xp = $_POST['xp'];
         $id_categorie = $_POST['id_categorie'];
         $id_competence = $_POST['id_competence'];
+        $xp = filter_var($_POST['xp'] ?? '', FILTER_VALIDATE_INT);
+        $titre = trim($_POST['titre'] ?? '');
+        if ($titre === '' || $xp === false || $xp <= 0) {
+            echo "<script>alert('Entrez un titre et un entier xp strictement positif.'); window.location.href='quetes-listes.php'; </script>";
+            exit();
+        };
 
         $quete = new Quete($titre, $difficulte, $xp, $id_categorie, $id_competence);
-
-        $queteC->updateQuete($quete, $id); 
+        $queteC->updateQuete($quete, $id);
         header('Location: quetes-listes.php');
-    }else if(isset($_POST['supprimer'])){
-        $id = $_POST['id_quete']; 
-        $queteC->deleteQuete($id); 
+        exit();
+    } else if (isset($_POST['supprimer'])) {
+        $id = $_POST['id_quete'];
+        $queteC->deleteQuete($id);
     };
 } else if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     if (isset($_GET['id_quete'])) {
@@ -62,7 +71,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 };
 
 
-$competences = $competenceC->afficheCompetences(); 
+$competences = $competenceC->afficheCompetences();
 $quetes = $queteC->listquetes();
 $categories = $categorieC->listCategories();
 
@@ -257,9 +266,11 @@ require_once __DIR__ . '/../partials/head.php';
                         . "<td class='cellule-actions'>"
                         . "<div class='actions-boutons'>"
                         . "<button data-id='{$quete['id_quete']}' name='mod-btn' type='button' class='action-btn mod-btn'> <i class='fa-solid fa-pen'></i></button>"
-                        ."<form action='quetes-listes.php' method='POST'>"
-                        . "<button name='supprimer' data-id='{$quete['id_quete']}' name='supp-btn' type='submit' class='action-btn supp-btn'><i class='fa-solid fa-trash'></i> </button>"
-                        ."</form>"
+                        . "<form action='quetes-listes.php' method='POST'>"
+                        . "<input type='hidden' name='id_quete' value='" . $quete['id_quete'] . "'>"
+                        . "<input type='hidden' name='csrf_token' value='" . htmlspecialchars($csrfToken) . "'>"
+                        . "<button name='supprimer' data-id='{$quete['id_quete']}' type='submit' class='action-btn supp-btn'><i class='fa-solid fa-trash'></i> </button>"
+                        . "</form>"
                         . "</div>"
                         . "</td>"
                         . "</tr>";
