@@ -1,20 +1,127 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Gestion des activités de chaque quête sur YallaQuest.">
-  <title>Activités - Administration YallaQuest</title>
+<?php
+// Eya : activités. Houssem : protection CSRF/XSS.
+require_once __DIR__ . '/../../../Controllers/AuthController.php';
+$csrfToken = AuthController::getCsrfToken();
+$cspNonce = $cspNonce ?? bin2hex(random_bytes(16));
+$currentPage = 'activites';
+if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELETE'], true)
+    && !AuthController::verifyCsrfToken($_POST['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null)) {
+    http_response_code(403);
+    exit('Jeton de sécurité invalide. Rechargez la page.');
+}
+AuthController::requireRole('admin');
 
+require_once __DIR__ . '/../../../Controllers/AuthController.php';
+$csrfToken = AuthController::getCsrfToken();
 
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Playfair+Display&display=swap">
+require_once __DIR__ . '/../../../Controllers/activiteQueteC.php';
+require_once __DIR__ . '/../../../Controllers/typeActC.php';
+require_once __DIR__ . '/../../../Controllers/realiserC.php';
 
-  
-  <link rel="stylesheet" href="../../css/journal-admin.css">
-</head>
-<body>
-<?php include_once __DIR__ . '/../partials/sidebar.php'; ?>
-<?php include_once __DIR__ . '/../partials/header.php'; ?>
+$activiteC = new ActiviteQueteC();
+$typeActC = new TypeActC();
+$realiserC = new RealiserC();
+
+/* ---------- Ajout d'une activité (POST) ---------- */
+$erreurs = [];
+$valeurs = ['nom' => '', 'quantite' => '', 'description' => '', 'id_quete' => '', 'id_type_act' => ''];
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'ajouter') {
+    foreach ($valeurs as $cle => $v) {
+        $valeurs[$cle] = is_string($_POST[$cle] ?? null) ? trim($_POST[$cle]) : '';
+    }
+    $erreurs = $activiteC->verifierActivite($valeurs);
+    if (empty($erreurs)) {
+        $description = $valeurs['description'];
+        $activite = new ActiviteQuete(
+            null,
+            $valeurs['nom'],
+            (float) str_replace(',', '.', $valeurs['quantite']),
+            $description === '' ? null : $description,
+            (int) $valeurs['id_quete'],
+            (int) $valeurs['id_type_act']
+        );
+        $activiteC->addActivite($activite);
+        $_SESSION['journal_admin_message'] = ['succes', "L'activité « " . $valeurs['nom'] . " » a été ajoutée."];
+        header('Location: activites.php?id_quete=' . (int) $valeurs['id_quete'] . '#liste');
+        exit;
+    }
+}
+
+$message = $_SESSION['journal_admin_message'] ?? null;
+unset($_SESSION['journal_admin_message']);
+
+/* ---------- Filtres de la liste des activités ---------- */
+$filtreQuete = isset($_GET['id_quete']) && is_string($_GET['id_quete']) && ctype_digit($_GET['id_quete']) ? (int) $_GET['id_quete'] : null;
+$recherche = isset($_GET['q']) && is_string($_GET['q']) ? trim(mb_substr($_GET['q'], 0, 100)) : '';
+
+$quetes = $activiteC->afficheQuetes();
+$types = $typeActC->afficheTypes();
+$activites = $activiteC->listActivites($filtreQuete, $recherche);
+
+// Regroupement par quête, comme dans la maquette.
+$groupes = [];
+foreach ($activites as $a) {
+    $groupes[(int) $a['id_quete']]['titre'] = $a['titre_quete'];
+    $groupes[(int) $a['id_quete']]['activites'][] = $a;
+}
+
+/* ---------- Avancement des membres (consultation) ---------- */
+$parPage = 10;
+$rechercheMembre = isset($_GET['membre']) && is_string($_GET['membre']) ? trim(mb_substr($_GET['membre'], 0, 100)) : '';
+$filtreEtat = isset($_GET['etat']) && is_string($_GET['etat']) && array_key_exists($_GET['etat'], RealiserC::ETATS) ? $_GET['etat'] : '';
+$totalAvancement = $realiserC->compterAvancement($rechercheMembre, $filtreEtat);
+$pagesAvancement = max(1, (int) ceil($totalAvancement / $parPage));
+$pageAvancement = isset($_GET['page_m']) && is_string($_GET['page_m']) && ctype_digit($_GET['page_m']) ? min(max(1, (int) $_GET['page_m']), $pagesAvancement) : 1;
+$avancement = $realiserC->avancementMembres($rechercheMembre, $filtreEtat, $parPage, ($pageAvancement - 1) * $parPage);
+
+/* ---------- Dernières activités terminées (consultation) ---------- */
+$totalRealisations = $realiserC->compterRealisations();
+$pagesRealisations = max(1, (int) ceil($totalRealisations / $parPage));
+$pageRealisations = isset($_GET['page_r']) && is_string($_GET['page_r']) && ctype_digit($_GET['page_r']) ? min(max(1, (int) $_GET['page_r']), $pagesRealisations) : 1;
+$dernieres = $realiserC->dernieresRealisations($parPage, ($pageRealisations - 1) * $parPage);
+
+function e($valeur): string {
+    return htmlspecialchars((string) $valeur, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+function journalDate($date): string {
+    return $date ? date('d/m/Y', strtotime($date)) : '-';
+}
+
+// Lien de pagination qui conserve les autres filtres de la page.
+function lienPage(string $parametre, int $page, string $ancre): string {
+    $params = $_GET;
+    $params[$parametre] = $page;
+    return 'activites.php?' . http_build_query($params) . $ancre;
+}
+
+function pagination(string $parametre, int $page, int $pages, string $ancre): string {
+    if ($pages <= 1) {
+        return '';
+    }
+    $html = '<nav class="journal-pagination" aria-label="Pagination">';
+    if ($page > 1) {
+        $html .= '<a class="journal-bouton journal-petit" href="' . e(lienPage($parametre, $page - 1, $ancre)) . '">Précédent</a>';
+    }
+    $html .= '<span class="journal-aide">Page ' . $page . ' sur ' . $pages . '</span>';
+    if ($page < $pages) {
+        $html .= '<a class="journal-bouton journal-petit" href="' . e(lienPage($parametre, $page + 1, $ancre)) . '">Suivant</a>';
+    }
+    return $html . '</nav>';
+}
+
+$classesEtat = [
+    'en_cours' => 'journal-en-cours',
+    'a_valider' => 'journal-a-valider',
+    'validee' => 'journal-validee',
+    'expiree' => 'journal-expiree',
+];
+?>
+<?php
+$title           = 'Activités - Administration YallaQuest';
+$currentPage     = 'activites';
+require_once __DIR__ . '/../partials/head.php';
+?>
 
 
 <div class="journal-admin">
@@ -27,13 +134,38 @@
     <a class="journal-bouton journal-principal" href="#formulaire">+ Nouvelle activité</a>
   </div>
 
+  <?php if ($message): ?>
+  <p class="journal-message journal-<?= e($message[0]) ?>" role="<?= $message[0] === 'erreur' ? 'alert' : 'status' ?>"><?= e($message[1]) ?></p>
+  <?php endif; ?>
+
   <!-- Liste des activités par quête -->
-  <section class="journal-panneau">
+  <section class="journal-panneau" id="liste">
     <div class="journal-entete-panneau">
       <h2>Activités par quête</h2>
-      <p class="journal-aide">14 activités dans 4 quêtes</p>
+      <p class="journal-aide"><?= count($activites) ?> activité(s) dans <?= count($groupes) ?> quête(s)</p>
     </div>
 
+    <form class="journal-filtres" action="activites.php#liste" method="get">
+      <div class="journal-champ">
+        <label for="filtre-quete">Quête</label>
+        <select id="filtre-quete" name="id_quete">
+          <option value="">Toutes les quêtes</option>
+          <?php foreach ($quetes as $q): ?>
+          <option value="<?= (int) $q['id_quete'] ?>"<?= $filtreQuete === (int) $q['id_quete'] ? ' selected' : '' ?>><?= e($q['titre']) ?></option>
+          <?php endforeach; ?>
+        </select>
+      </div>
+      <div class="journal-champ">
+        <label for="filtre-recherche">Rechercher</label>
+        <input type="search" id="filtre-recherche" name="q" maxlength="100" value="<?= e($recherche) ?>" placeholder="Nom ou description">
+      </div>
+      <button type="submit" class="journal-bouton journal-principal">Filtrer</button>
+      <a class="journal-bouton" href="activites.php#liste">Réinitialiser</a>
+    </form>
+
+    <?php if (!$activites): ?>
+    <p class="journal-vide"><?= $filtreQuete !== null || $recherche !== '' ? 'Aucune activité ne correspond à ces filtres.' : 'Aucune activité pour le moment. Ajoute la première avec le formulaire ci-dessous.' ?></p>
+    <?php else: ?>
     <div class="journal-tableau">
       <table>
         <tr>
@@ -45,428 +177,172 @@
           <th>Type</th>
           <th>Actions</th>
         </tr>
+        <?php foreach ($groupes as $groupe): ?>
         <tr class="journal-titre-groupe">
-          <td colspan="7">Préparer une salade saine <span>- 6 activités - type de la quête : Préparation alimentaire</span></td>
+          <td colspan="7"><?= e($groupe['titre']) ?> <span>- <?= count($groupe['activites']) ?> activité(s)</span></td>
         </tr>
+        <?php foreach ($groupe['activites'] as $a): ?>
         <tr>
-          <td>1</td>
-          <td><strong>Laver la laitue</strong></td>
-          <td class="journal-description">Rincer les feuilles à l'eau froide puis les essorer.</td>
-          <td class="journal-quantite">1</td>
-          <td>pièces</td>
-          <td>Préparation alimentaire</td>
+          <td><?= (int) $a['id_activite'] ?></td>
+          <td><strong><?= e($a['nom']) ?></strong></td>
+          <td class="journal-description"><?= ($a['description'] ?? '') !== '' ? e($a['description']) : '-' ?></td>
+          <td class="journal-quantite"><?= e(ActiviteQuete::formatQuantite($a['quantite'])) ?></td>
+          <td><?= e($a['unite_mesure'] ?? '-') ?></td>
+          <td><?= e($a['nom_type']) ?></td>
           <td>
             <div class="journal-actions">
-              <a class="journal-bouton journal-petit" href="#formulaire">Modifier</a>
-              <button type="button" class="journal-bouton journal-petit journal-supprimer">Supprimer</button>
+              <a class="journal-bouton journal-petit" href="updateActivite.php?id=<?= (int) $a['id_activite'] ?>">Modifier</a>
+              <?php if ((int) $a['nb_realisations'] > 0): ?>
+              <button type="button" class="journal-bouton journal-petit" disabled title="Déjà réalisée par <?= (int) $a['nb_realisations'] ?> membre(s) : l'historique est conservé.">Supprimer</button>
+              <?php else: ?>
+              <form action="deleteActivite.php" method="post" data-confirm="Supprimer définitivement l'activité « <?= e($a['nom']) ?> » ?">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+                <input type="hidden" name="id" value="<?= (int) $a['id_activite'] ?>">
+                <button type="submit" class="journal-bouton journal-petit journal-supprimer">Supprimer</button>
+              </form>
+              <?php endif; ?>
             </div>
           </td>
         </tr>
-        <tr>
-          <td>2</td>
-          <td><strong>Couper les tomates</strong></td>
-          <td class="journal-description">En petits dés, sans les pépins.</td>
-          <td class="journal-quantite">2</td>
-          <td>pièces</td>
-          <td>Préparation alimentaire</td>
-          <td>
-            <div class="journal-actions">
-              <a class="journal-bouton journal-petit" href="#formulaire">Modifier</a>
-              <button type="button" class="journal-bouton journal-petit journal-supprimer">Supprimer</button>
-            </div>
-          </td>
-        </tr>
-        <tr>
-          <td>3</td>
-          <td><strong>Couper le concombre</strong></td>
-          <td class="journal-description">En rondelles fines.</td>
-          <td class="journal-quantite">1</td>
-          <td>pièces</td>
-          <td>Préparation alimentaire</td>
-          <td>
-            <div class="journal-actions">
-              <a class="journal-bouton journal-petit" href="#formulaire">Modifier</a>
-              <button type="button" class="journal-bouton journal-petit journal-supprimer">Supprimer</button>
-            </div>
-          </td>
-        </tr>
-        <tr>
-          <td>4</td>
-          <td><strong>Râper les carottes</strong></td>
-          <td class="journal-description">Avec une râpe fine.</td>
-          <td class="journal-quantite">100</td>
-          <td>grammes</td>
-          <td>Préparation alimentaire</td>
-          <td>
-            <div class="journal-actions">
-              <a class="journal-bouton journal-petit" href="#formulaire">Modifier</a>
-              <button type="button" class="journal-bouton journal-petit journal-supprimer">Supprimer</button>
-            </div>
-          </td>
-        </tr>
-        <tr>
-          <td>5</td>
-          <td><strong>Ajouter l'huile d'olive</strong></td>
-          <td class="journal-description">Verser en filet sur les légumes.</td>
-          <td class="journal-quantite">15</td>
-          <td>ml</td>
-          <td>Nutrition</td>
-          <td>
-            <div class="journal-actions">
-              <a class="journal-bouton journal-petit" href="#formulaire">Modifier</a>
-              <button type="button" class="journal-bouton journal-petit journal-supprimer">Supprimer</button>
-            </div>
-          </td>
-        </tr>
-        <tr>
-          <td>6</td>
-          <td><strong>Mélanger les ingrédients</strong></td>
-          <td class="journal-description">Mélanger délicatement avant de servir.</td>
-          <td class="journal-quantite">2</td>
-          <td>minutes</td>
-          <td>Préparation alimentaire</td>
-          <td>
-            <div class="journal-actions">
-              <a class="journal-bouton journal-petit" href="#formulaire">Modifier</a>
-              <button type="button" class="journal-bouton journal-petit journal-supprimer">Supprimer</button>
-            </div>
-          </td>
-        </tr>
-        <tr class="journal-titre-groupe">
-          <td colspan="7">Bien-être du soir <span>- 3 activités - type de la quête : Méditation</span></td>
-        </tr>
-        <tr>
-          <td>7</td>
-          <td><strong>Méditer</strong></td>
-          <td class="journal-description">Assis au calme, concentré sur ta respiration.</td>
-          <td class="journal-quantite">10</td>
-          <td>minutes</td>
-          <td>Méditation</td>
-          <td>
-            <div class="journal-actions">
-              <a class="journal-bouton journal-petit" href="#formulaire">Modifier</a>
-              <button type="button" class="journal-bouton journal-petit journal-supprimer">Supprimer</button>
-            </div>
-          </td>
-        </tr>
-        <tr>
-          <td>8</td>
-          <td><strong>Exercices de respiration</strong></td>
-          <td class="journal-description">Inspirer 4 s, bloquer 4 s, expirer 6 s.</td>
-          <td class="journal-quantite">5</td>
-          <td>minutes</td>
-          <td>Respiration</td>
-          <td>
-            <div class="journal-actions">
-              <a class="journal-bouton journal-petit" href="#formulaire">Modifier</a>
-              <button type="button" class="journal-bouton journal-petit journal-supprimer">Supprimer</button>
-            </div>
-          </td>
-        </tr>
-        <tr>
-          <td>9</td>
-          <td><strong>Écrire des choses positives</strong></td>
-          <td class="journal-description">Note ce qui t'a fait du bien aujourd'hui.</td>
-          <td class="journal-quantite">3</td>
-          <td>éléments</td>
-          <td>Écriture</td>
-          <td>
-            <div class="journal-actions">
-              <a class="journal-bouton journal-petit" href="#formulaire">Modifier</a>
-              <button type="button" class="journal-bouton journal-petit journal-supprimer">Supprimer</button>
-            </div>
-          </td>
-        </tr>
-        <tr class="journal-titre-groupe">
-          <td colspan="7">Séance sportive express <span>- 4 activités - type de la quête : Renforcement</span></td>
-        </tr>
-        <tr>
-          <td>10</td>
-          <td><strong>Squats</strong></td>
-          <td class="journal-description">Dos droit, descendre jusqu'à l'horizontale.</td>
-          <td class="journal-quantite">20</td>
-          <td>répétitions</td>
-          <td>Renforcement</td>
-          <td>
-            <div class="journal-actions">
-              <a class="journal-bouton journal-petit" href="#formulaire">Modifier</a>
-              <button type="button" class="journal-bouton journal-petit journal-supprimer">Supprimer</button>
-            </div>
-          </td>
-        </tr>
-        <tr>
-          <td>11</td>
-          <td><strong>Pompes</strong></td>
-          <td class="journal-description">Sur les genoux si besoin.</td>
-          <td class="journal-quantite">10</td>
-          <td>répétitions</td>
-          <td>Renforcement</td>
-          <td>
-            <div class="journal-actions">
-              <a class="journal-bouton journal-petit" href="#formulaire">Modifier</a>
-              <button type="button" class="journal-bouton journal-petit journal-supprimer">Supprimer</button>
-            </div>
-          </td>
-        </tr>
-        <tr>
-          <td>12</td>
-          <td><strong>Courir</strong></td>
-          <td class="journal-description">À ton rythme, sans t'arrêter si possible.</td>
-          <td class="journal-quantite">2</td>
-          <td>km</td>
-          <td>Course</td>
-          <td>
-            <div class="journal-actions">
-              <a class="journal-bouton journal-petit" href="#formulaire">Modifier</a>
-              <button type="button" class="journal-bouton journal-petit journal-supprimer">Supprimer</button>
-            </div>
-          </td>
-        </tr>
-        <tr>
-          <td>13</td>
-          <td><strong>S'étirer</strong></td>
-          <td class="journal-description">Jambes, dos et épaules.</td>
-          <td class="journal-quantite">5</td>
-          <td>minutes</td>
-          <td>Étirements</td>
-          <td>
-            <div class="journal-actions">
-              <a class="journal-bouton journal-petit" href="#formulaire">Modifier</a>
-              <button type="button" class="journal-bouton journal-petit journal-supprimer">Supprimer</button>
-            </div>
-          </td>
-        </tr>
-        <tr class="journal-titre-groupe">
-          <td colspan="7">Hydratation de la journée <span>- 1 activité - type de la quête : Hydratation</span></td>
-        </tr>
-        <tr>
-          <td>14</td>
-          <td><strong>Boire de l'eau</strong></td>
-          <td class="journal-description">Répartir sur toute la journée.</td>
-          <td class="journal-quantite">2</td>
-          <td>litres</td>
-          <td>Hydratation</td>
-          <td>
-            <div class="journal-actions">
-              <a class="journal-bouton journal-petit" href="#formulaire">Modifier</a>
-              <button type="button" class="journal-bouton journal-petit journal-supprimer">Supprimer</button>
-            </div>
-          </td>
-        </tr>
+        <?php endforeach; ?>
+        <?php endforeach; ?>
       </table>
     </div>
+    <?php endif; ?>
   </section>
 
-  <!-- Formulaire : ajouter ou modifier une activité -->
+  <!-- Formulaire : ajouter une activité -->
   <section class="journal-panneau" id="formulaire">
     <div class="journal-entete-panneau">
-      <h2>Ajouter ou modifier une activité</h2>
+      <h2>Ajouter une activité</h2>
       <p class="journal-aide">L'unité dépend du type choisi.</p>
     </div>
 
-    <form action="#" method="post">
-      <div class="journal-grille-formulaire">
-        <div class="journal-champ">
-          <label for="quete">Quête</label>
-          <select id="quete" name="id_quete" required>
-            <option value="">Choisir une quête</option>
-            <option value="1">Préparer une salade saine</option>
-            <option value="2">Bien-être du soir</option>
-            <option value="3">Séance sportive express</option>
-            <option value="4">Hydratation de la journée</option>
-          </select>
-        </div>
-        <div class="journal-champ">
-          <label for="type">Type d'activité</label>
-          <select id="type" name="id_type" required>
-            <option value="">Choisir un type</option>
-            <option value="1">Préparation alimentaire (pièces)</option>
-            <option value="2">Préparation alimentaire (grammes)</option>
-            <option value="3">Préparation alimentaire (minutes)</option>
-            <option value="4">Nutrition (ml)</option>
-            <option value="5">Renforcement (répétitions)</option>
-            <option value="6">Course (km)</option>
-            <option value="7">Étirements (minutes)</option>
-            <option value="8">Méditation (minutes)</option>
-            <option value="9">Respiration (minutes)</option>
-            <option value="10">Écriture (éléments)</option>
-            <option value="11">Hydratation (litres)</option>
-          </select>
-        </div>
-        <div class="journal-champ">
-          <label for="nom">Nom</label>
-          <input type="text" id="nom" name="nom" maxlength="100" required placeholder="Ex : Râper les carottes">
-        </div>
-        <div class="journal-champ">
-          <label for="quantite">Quantité à atteindre</label>
-          <input type="number" id="quantite" name="quantite" min="0" step="0.1" required placeholder="Ex : 100">
-        </div>
-      </div>
-
-      <div class="journal-champ">
-        <label for="description">Description</label>
-        <textarea id="description" name="description" rows="3" maxlength="255" placeholder="Ex : avec une râpe fine"></textarea>
-      </div>
-
+    <?php if (!$quetes || !$types): ?>
+    <p class="journal-vide">
+      <?= !$quetes ? "Aucune quête n'existe encore : crée d'abord une quête dans la page Quêtes. " : '' ?>
+      <?= !$types ? "Aucun type d'activité n'existe encore : <a class=\"journal-bouton journal-petit\" href=\"types-activite.php#formulaire\">créer un type</a>" : '' ?>
+    </p>
+    <?php else: ?>
+    <form action="activites.php#formulaire" method="post">
+      <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+      <input type="hidden" name="action" value="ajouter">
+      <?php require __DIR__ . '/activite-formulaire.php'; ?>
       <div class="journal-boutons-formulaire">
         <button type="submit" class="journal-bouton journal-principal">Enregistrer</button>
         <button type="reset" class="journal-bouton">Annuler</button>
       </div>
     </form>
+    <?php endif; ?>
   </section>
 
-  <!-- Avancement des membres dans leurs quêtes -->
-  <section class="journal-panneau">
+  <!-- Avancement des membres dans leurs quêtes (consultation seulement) -->
+  <section class="journal-panneau" id="avancement">
     <div class="journal-entete-panneau">
       <h2>Avancement des membres</h2>
       <p class="journal-aide">Progression = activités terminées / activités de la quête</p>
     </div>
 
+    <form class="journal-filtres" action="activites.php#avancement" method="get">
+      <?php if ($filtreQuete !== null): ?><input type="hidden" name="id_quete" value="<?= $filtreQuete ?>"><?php endif; ?>
+      <?php if ($recherche !== ''): ?><input type="hidden" name="q" value="<?= e($recherche) ?>"><?php endif; ?>
+      <div class="journal-champ">
+        <label for="filtre-membre">Membre</label>
+        <input type="search" id="filtre-membre" name="membre" maxlength="100" value="<?= e($rechercheMembre) ?>" placeholder="Nom, prénom ou pseudo">
+      </div>
+      <div class="journal-champ">
+        <label for="filtre-etat">Statut</label>
+        <select id="filtre-etat" name="etat">
+          <option value="">Tous les statuts</option>
+          <?php foreach (RealiserC::ETATS as $cle => $libelle): ?>
+          <option value="<?= e($cle) ?>"<?= $filtreEtat === $cle ? ' selected' : '' ?>><?= e($libelle) ?></option>
+          <?php endforeach; ?>
+        </select>
+      </div>
+      <button type="submit" class="journal-bouton journal-principal">Filtrer</button>
+      <a class="journal-bouton" href="activites.php#avancement">Réinitialiser</a>
+    </form>
+
+    <?php if (!$avancement): ?>
+    <p class="journal-vide">Aucune quête programmée ne correspond.</p>
+    <?php else: ?>
     <div class="journal-tableau">
       <table>
         <tr>
           <th>Membre</th>
           <th>Quête</th>
+          <th>Début</th>
+          <th>Fin</th>
+          <th>Activités</th>
+          <th>Terminées</th>
           <th>Progression</th>
           <th>Statut</th>
         </tr>
+        <?php foreach ($avancement as $m): ?>
         <tr>
-          <td>Sana B.</td>
-          <td>Préparer une salade saine</td>
+          <td><?= e($m['prenom'] . ' ' . $m['nom']) ?><?= ($m['pseudo'] ?? '') !== '' ? ' <span class="journal-aide">(' . e($m['pseudo']) . ')</span>' : '' ?></td>
+          <td><?= e($m['titre']) ?></td>
+          <td><?= journalDate($m['date_debut']) ?></td>
+          <td><?= journalDate($m['date_fin']) ?></td>
+          <td><span class="journal-nombre"><?= (int) $m['total'] ?></span></td>
+          <td><span class="journal-nombre"><?= (int) $m['terminees'] ?></span></td>
           <td>
             <div class="journal-progression">
-              <div class="journal-barre"><div class="journal-remplissage" style="width: 50%"></div></div>
-              3/6 - 50 %
+              <div class="journal-barre"><div class="journal-remplissage" style="width: <?= (int) $m['pourcentage'] ?>%"></div></div>
+              <?= (int) $m['terminees'] ?>/<?= (int) $m['total'] ?> - <?= (int) $m['pourcentage'] ?> %
             </div>
           </td>
-          <td><span class="journal-statut journal-en-cours">En cours</span></td>
+          <td><span class="journal-statut <?= $classesEtat[$m['etat']] ?? '' ?>"><?= e(RealiserC::ETATS[$m['etat']] ?? $m['etat']) ?></span></td>
         </tr>
-        <tr>
-          <td>Sana B.</td>
-          <td>Bien-être du soir</td>
-          <td>
-            <div class="journal-progression">
-              <div class="journal-barre"><div class="journal-remplissage" style="width: 100%"></div></div>
-              3/3 - 100 %
-            </div>
-          </td>
-          <td><span class="journal-statut journal-termine">Terminée</span></td>
-        </tr>
-        <tr>
-          <td>Sana B.</td>
-          <td>Séance sportive express</td>
-          <td>
-            <div class="journal-progression">
-              <div class="journal-barre"><div class="journal-remplissage" style="width: 0%"></div></div>
-              0/4 - 0 %
-            </div>
-          </td>
-          <td><span class="journal-statut journal-en-cours">En cours</span></td>
-        </tr>
-        <tr>
-          <td>Yassine K.</td>
-          <td>Séance sportive express</td>
-          <td>
-            <div class="journal-progression">
-              <div class="journal-barre"><div class="journal-remplissage" style="width: 25%"></div></div>
-              1/4 - 25 %
-            </div>
-          </td>
-          <td><span class="journal-statut journal-en-cours">En cours</span></td>
-        </tr>
-        <tr>
-          <td>Mariem T.</td>
-          <td>Hydratation de la journée</td>
-          <td>
-            <div class="journal-progression">
-              <div class="journal-barre"><div class="journal-remplissage" style="width: 100%"></div></div>
-              1/1 - 100 %
-            </div>
-          </td>
-          <td><span class="journal-statut journal-validee">Validée</span></td>
-        </tr>
+        <?php endforeach; ?>
       </table>
     </div>
+    <?= pagination('page_m', $pageAvancement, $pagesAvancement, '#avancement') ?>
+    <?php endif; ?>
   </section>
 
-  <!-- Activités terminées par les membres  -->
-  <section class="journal-panneau">
+  <!-- Activités terminées par les membres (consultation seulement) -->
+  <section class="journal-panneau" id="dernieres">
     <div class="journal-entete-panneau">
       <h2>Dernières activités terminées</h2>
-      <p class="journal-aide">Annuler une activité fait baisser la progression du membre.</p>
+      <p class="journal-aide"><?= $totalRealisations ?> réalisation(s), de la plus récente à la plus ancienne</p>
     </div>
 
+    <?php if (!$dernieres): ?>
+    <p class="journal-vide">Aucune activité n'a encore été terminée par les membres.</p>
+    <?php else: ?>
     <div class="journal-tableau">
       <table>
         <tr>
           <th>Membre</th>
           <th>Quête</th>
           <th>Activité</th>
+          <th>Type</th>
           <th>Date</th>
           <th>Ressenti</th>
           <th>Note ou preuve</th>
-          <th>Action</th>
         </tr>
+        <?php foreach ($dernieres as $d): ?>
         <tr>
-          <td>Sana B.</td>
-          <td>Préparer une salade saine</td>
-          <td>Couper le concombre</td>
-          <td>15/11/2026</td>
-          <td>4/5</td>
-          <td class="journal-description">Rondelles fines, prêtes.</td>
-          <td><button type="button" class="journal-bouton journal-petit journal-supprimer">Annuler</button></td>
+          <td><?= e($d['prenom'] . ' ' . $d['nom']) ?></td>
+          <td><?= e($d['titre_quete']) ?></td>
+          <td><?= e($d['nom_activite']) ?> <span class="journal-aide">(<?= e(trim(ActiviteQuete::formatQuantite($d['quantite']) . ' ' . ($d['unite_mesure'] ?? ''))) ?>)</span></td>
+          <td><?= e($d['nom_type']) ?></td>
+          <td><?= journalDate($d['date_validation']) ?></td>
+          <td><?= $d['ressenti'] !== null && $d['ressenti'] !== '' ? e($d['ressenti']) . '/5' : '-' ?></td>
+          <td class="journal-description"><?= ($d['note_preuve'] ?? '') !== '' ? e($d['note_preuve']) : '-' ?></td>
         </tr>
-        <tr>
-          <td>Sana B.</td>
-          <td>Préparer une salade saine</td>
-          <td>Couper les tomates</td>
-          <td>15/11/2026</td>
-          <td>4/5</td>
-          <td class="journal-description">-</td>
-          <td><button type="button" class="journal-bouton journal-petit journal-supprimer">Annuler</button></td>
-        </tr>
-        <tr>
-          <td>Sana B.</td>
-          <td>Préparer une salade saine</td>
-          <td>Laver la laitue</td>
-          <td>15/11/2026</td>
-          <td>5/5</td>
-          <td class="journal-description">-</td>
-          <td><button type="button" class="journal-bouton journal-petit journal-supprimer">Annuler</button></td>
-        </tr>
-        <tr>
-          <td>Sana B.</td>
-          <td>Bien-être du soir</td>
-          <td>Écrire des choses positives</td>
-          <td>15/11/2026</td>
-          <td>5/5</td>
-          <td class="journal-description">Carnet du soir : 3 choses notées.</td>
-          <td><button type="button" class="journal-bouton journal-petit journal-supprimer">Annuler</button></td>
-        </tr>
-        <tr>
-          <td>Yassine K.</td>
-          <td>Séance sportive express</td>
-          <td>Squats</td>
-          <td>14/11/2026</td>
-          <td>3/5</td>
-          <td class="journal-description">Fait en 2 séries de 10.</td>
-          <td><button type="button" class="journal-bouton journal-petit journal-supprimer">Annuler</button></td>
-        </tr>
-        <tr>
-          <td>Mariem T.</td>
-          <td>Hydratation de la journée</td>
-          <td>Boire de l'eau</td>
-          <td>14/11/2026</td>
-          <td>4/5</td>
-          <td class="journal-description">Bouteille de 1,5 L + 2 verres.</td>
-          <td><button type="button" class="journal-bouton journal-petit journal-supprimer">Annuler</button></td>
-        </tr>
+        <?php endforeach; ?>
       </table>
     </div>
+    <?= pagination('page_r', $pageRealisations, $pagesRealisations, '#dernieres') ?>
+    <?php endif; ?>
   </section>
 
 </div>
 
+<script nonce="<?= htmlspecialchars($cspNonce ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="../../js/regex.js"></script>
+<script nonce="<?= htmlspecialchars($cspNonce ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="../../js/journal.js"></script>
 <?php include_once __DIR__ . '/../partials/footer.php'; ?>
 
 </body>

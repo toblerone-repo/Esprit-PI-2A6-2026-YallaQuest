@@ -1,4 +1,5 @@
 <?php
+// Eya : bloquer/débloquer. Houssem : CSRF/XSS.
 /* =====================================================================
    [BLOCAGE] Action : bloquer / débloquer un compte (back-office)
    ---------------------------------------------------------------------
@@ -10,7 +11,10 @@
    Le résultat est rangé dans $_SESSION['message_statut'] puis on revient
    à la liste, qui l'affiche.
    ===================================================================== */
-session_start();
+require_once __DIR__ . '/../../../Controllers/AuthController.php';
+$csrfToken = AuthController::getCsrfToken();
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET' && !AuthController::verifyCsrfToken($_POST['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null)) { http_response_code(403); exit('Jeton de sécurité invalide.'); }
+AuthController::requireRole('admin');
 
 require_once __DIR__ . '/../../../Controllers/utilisateurC.php';
 

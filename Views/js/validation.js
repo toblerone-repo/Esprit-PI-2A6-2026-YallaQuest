@@ -1,7 +1,8 @@
+// Amine : validation REGEX. Eya : envoi natif du formulaire vers register().
 /**
  * Vue - formulaires « Rejoindre la guilde » (inscription) et « Connexion ».
- * Contrôle rapide côté navigateur ; la vraie validation est refaite en PHP
- * (UtilisateurC::register() et login.php). Les erreurs s'affichent dans la page.
+ * Les formats (e-mail, nom, pseudo, mot de passe) viennent de regex.js (YQRegex), à charger avant ce fichier.
+ * Les erreurs s'affichent dans la page, la réussite dans un toast (ui.js).
  */
 document.addEventListener('DOMContentLoaded', function () {
     // Inscription (join_now.php)
@@ -18,21 +19,28 @@ document.addEventListener('DOMContentLoaded', function () {
             const confMdp = document.getElementById('confirmer_mot_de_passe').value;
             const joinError = document.getElementById('joinError');
 
+            // Chaque champ vide ou mal formé ajoute un message ; le premier champ faux reçoit le focus.
             const errors = [];
-            if (prenom === '' || nom === '' || pseudo === '' || email === '' || mdp === '') {
-                errors.push('Tous les champs sont obligatoires.');
+            let premierChamp = null;
+            function verifier(id, valeur, motif, libelle) {
+                let erreur = '';
+                if (valeur === '') erreur = libelle + ' est obligatoire.';
+                // Le message du motif « nom » ne cite pas le champ (prénom ou nom) : on le précise.
+                else if (motif && !YQRegex.tester(motif, valeur)) erreur = (motif === 'nom' ? libelle + ' : ' : '') + YQRegex.message(motif);
+                if (erreur) {
+                    errors.push(erreur);
+                    if (!premierChamp) premierChamp = id;
+                }
             }
-            if (!/^[a-zA-Z0-9_\-]{3,50}$/.test(pseudo)) {
-                errors.push('Le pseudo doit contenir de 3 à 50 caractères (lettres, chiffres, _ ou -).');
-            }
-            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-                errors.push("L'adresse e-mail n'est pas valide.");
-            }
-            if (mdp.length < 8) {
-                errors.push('Le mot de passe doit contenir au moins 8 caractères.');
-            }
-            if (mdp !== confMdp) {
+            verifier('prenom', prenom, 'nom', 'Le prénom');
+            verifier('nom', nom, 'nom', 'Le nom');
+            verifier('pseudo', pseudo, 'pseudo', 'Le pseudo');
+            verifier('email', email, 'email', "L'e-mail");
+            verifier('mot_de_passe', mdp, 'motDePasse', 'Le mot de passe');
+            if (confMdp === '') verifier('confirmer_mot_de_passe', '', null, 'La confirmation du mot de passe');
+            else if (confMdp !== mdp) {
                 errors.push('Les mots de passe ne correspondent pas.');
+                if (!premierChamp) premierChamp = 'confirmer_mot_de_passe';
             }
 
             if (errors.length > 0) {
@@ -45,6 +53,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 });
                 joinError.replaceChildren(ul);
                 joinError.hidden = false;
+                document.getElementById(premierChamp).focus();
                 return;
             }
 
@@ -52,11 +61,11 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // Connexion (login.php)
+    // Connexion (index.php?action=login, vue login.php)
     const loginForm = document.getElementById('loginForm');
     if (loginForm) {
-        // Contrôle côté navigateur ; si tout est bon, le formulaire part vers login.php
-        // qui vérifie l'e-mail et le mot de passe dans la base.
+        // Contrôle côté navigateur ; si tout est bon, le formulaire part vers index.php?action=login
+        // (AuthController::login vérifie l'e-mail et le mot de passe dans la base).
         loginForm.addEventListener('submit', function (e) {
             const email = document.getElementById('email').value.trim();
             const mdp = document.getElementById('mot_de_passe').value;
@@ -67,8 +76,8 @@ document.addEventListener('DOMContentLoaded', function () {
             if (email === '') {
                 erreur = 'Saisis ton e-mail.';
                 champ = 'email';
-            } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-                erreur = "L'adresse e-mail n'est pas valide.";
+            } else if (!YQRegex.tester('email', email)) {
+                erreur = YQRegex.message('email');
                 champ = 'email';
             } else if (mdp === '') {
                 erreur = 'Saisis ton mot de passe.';

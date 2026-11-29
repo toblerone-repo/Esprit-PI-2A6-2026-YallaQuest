@@ -1,7 +1,11 @@
 <?php
+// Mohamed : template. Eya : inscription. Amine : REGEX. Houssem : CSRF/XSS.
 // [INSCRIPTION] Traitement du formulaire (même principe que login.php).
 // Toute la validation et l'accès à la base sont dans UtilisateurC::register().
-session_start();
+require_once __DIR__ . '/../../../Controllers/AuthController.php';
+$csrfToken = AuthController::getCsrfToken();
+$cspNonce = bin2hex(random_bytes(16));
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET' && !AuthController::verifyCsrfToken($_POST['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null)) { http_response_code(403); exit('Jeton de sécurité invalide.'); }
 
 include_once __DIR__ . '/../../../Controllers/utilisateurC.php';
 
@@ -22,10 +26,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // Valeurs réaffichées en cas d'erreur (jamais les mots de passe)
     $old = [
-        'prenom' => $_POST['prenom'] ?? '',
-        'nom' => $_POST['nom'] ?? '',
-        'pseudo' => $_POST['pseudo'] ?? '',
-        'email' => $_POST['email'] ?? '',
+        'prenom' => is_string($_POST['prenom'] ?? null) ? $_POST['prenom'] : '',
+        'nom' => is_string($_POST['nom'] ?? null) ? $_POST['nom'] : '',
+        'pseudo' => is_string($_POST['pseudo'] ?? null) ? $_POST['pseudo'] : '',
+        'email' => is_string($_POST['email'] ?? null) ? $_POST['email'] : '',
     ];
 
     if (empty($errors)) {
@@ -37,9 +41,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+<meta name="csrf-token" content="<?= htmlspecialchars($csrfToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= htmlspecialchars($pageTitle) ?></title>
+    <title><?= htmlspecialchars($pageTitle, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></title>
     <link rel="stylesheet" href="../../css/front-objectifs-styles.css">
 </head>
 <body>
@@ -57,30 +62,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <?php if (!empty($errors)): ?>
                     <ul>
                         <?php foreach ($errors as $error): ?>
-                        <li><?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?></li>
+                        <li><?= htmlspecialchars($error, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></li>
                         <?php endforeach; ?>
                     </ul>
                     <?php endif; ?>
                 </div>
 
                 <form id="joinForm" method="post" action="join_now.php" novalidate>
+<input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
                     <div class="field-grid">
                         <div class="field">
                             <label for="prenom">Prénom</label>
-                            <input class="input" type="text" id="prenom" name="prenom" autocomplete="given-name" placeholder="Yassine" required value="<?= htmlspecialchars($old['prenom'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                            <input class="input" type="text" id="prenom" name="prenom" autocomplete="given-name" placeholder="Yassine" required value="<?= htmlspecialchars($old['prenom'] ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
                         </div>
                         <div class="field">
                             <label for="nom">Nom</label>
-                            <input class="input" type="text" id="nom" name="nom" autocomplete="family-name" placeholder="Trabelsi" required value="<?= htmlspecialchars($old['nom'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                            <input class="input" type="text" id="nom" name="nom" autocomplete="family-name" placeholder="Trabelsi" required value="<?= htmlspecialchars($old['nom'] ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
                         </div>
                         <div class="field full">
                             <label for="pseudo">Pseudo de quête</label>
-                            <input class="input" type="text" id="pseudo" name="pseudo" autocomplete="nickname" placeholder="YassineLeLynx" required aria-describedby="pseudoHint" value="<?= htmlspecialchars($old['pseudo'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                            <input class="input" type="text" id="pseudo" name="pseudo" autocomplete="nickname" placeholder="YassineLeLynx" required aria-describedby="pseudoHint" value="<?= htmlspecialchars($old['pseudo'] ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
                             <span class="hint" id="pseudoHint">Visible par les autres aventuriers. 3 à 50 caractères : lettres, chiffres, _ ou -.</span>
                         </div>
                         <div class="field full">
                             <label for="email">E-mail</label>
-                            <input class="input" type="email" id="email" name="email" autocomplete="email" placeholder="yassine@esprit.tn" required value="<?= htmlspecialchars($old['email'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                            <input class="input" type="email" id="email" name="email" autocomplete="email" placeholder="yassine@esprit.tn" required value="<?= htmlspecialchars($old['email'] ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
                         </div>
                         <div class="field">
                             <label for="mot_de_passe">Mot de passe</label>
@@ -100,7 +106,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </div>
     </main>
 
-<script src="../../js/ui.js"></script>
-<script src="../../js/validation.js"></script>
+<script nonce="<?= htmlspecialchars($cspNonce, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="../../js/ui.js"></script>
+<script nonce="<?= htmlspecialchars($cspNonce, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="../../js/regex.js"></script>
+<script nonce="<?= htmlspecialchars($cspNonce, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="../../js/validation.js"></script>
 </body>
 </html>

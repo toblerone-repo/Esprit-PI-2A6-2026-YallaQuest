@@ -1,3 +1,4 @@
+/* Eya : présentation des activités et types. */
 
 
 /*  Couleurs et polices  */
@@ -280,3 +281,72 @@ body {
   }
 }
 
+
+/*  Eya : messages, filtres et pagination du CRUD  */
+.journal-message {
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--journal-bordure);
+  font-size: 0.9rem;
+}
+
+.journal-message.journal-succes {
+  border-color: var(--journal-lilas);
+  color: var(--journal-lilas);
+}
+
+.journal-message.journal-erreur {
+  border-color: var(--journal-rouge);
+  color: #f2a7a7;
+}
+
+.journal-erreur-champ {
+  font-size: 0.8rem;
+  color: #f2a7a7;
+}
+
+.journal-statut.journal-a-valider {
+  background-color: var(--journal-lilas);
+  color: #000000;
+}
+
+.journal-statut.journal-expiree {
+  border: 1px solid var(--journal-rouge);
+  color: #f2a7a7;
+}
+
+.journal-filtres {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.journal-filtres .journal-champ {
+  margin-bottom: 0;
+  min-width: 200px;
+}
+
+.journal-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.journal-pagination [aria-current="page"] {
+  border-color: var(--journal-lilas);
+  color: var(--journal-lilas);
+}
+
+.journal-actions form {
+  margin: 0;
+}
+
+.journal-vide {
+  padding: 16px;
+  color: var(--journal-gris);
+}

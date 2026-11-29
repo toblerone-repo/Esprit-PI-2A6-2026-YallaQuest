@@ -1,20 +1,160 @@
+<?php
+// Eya : journal. Houssem : protection CSRF/XSS.
+require_once __DIR__ . '/../../../Controllers/AuthController.php';
+$csrfToken = AuthController::getCsrfToken();
+$cspNonce = $cspNonce ?? bin2hex(random_bytes(16));
+$currentPage = 'journal';
+if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELETE'], true)
+    && !AuthController::verifyCsrfToken($_POST['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null)) {
+    http_response_code(403);
+    exit('Jeton de sécurité invalide. Rechargez la page.');
+}
+
+require_once __DIR__ . '/../../../Controllers/AuthController.php';
+$csrfToken = AuthController::getCsrfToken();
+
+// Eya : le journal est réservé aux membres connectés (compte actif).
+AuthController::requireAuth();
+require_once __DIR__ . '/../../../Controllers/realiserC.php';
+require_once __DIR__ . '/../../../Models/activiteQuete.php';
+
+$realiserC = new RealiserC();
+// Identifiant du membre : toujours la session, jamais le formulaire.
+$idUtilisateur = (int) $_SESSION['user_id'];
+
+/* ---------- Actions (POST) puis redirection : un rechargement ne renvoie pas le formulaire ---------- */
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $action = is_string($_POST['action'] ?? null) ? $_POST['action'] : '';
+    $idActivite = is_string($_POST['id_activite'] ?? null) && ctype_digit($_POST['id_activite']) ? (int) $_POST['id_activite'] : 0;
+    $idProgrammation = is_string($_POST['id_programmation'] ?? null) && ctype_digit($_POST['id_programmation']) ? (int) $_POST['id_programmation'] : 0;
+    $ancre = '#mes-quetes';
+    $code = 'invalide';
+    $erreurs = [];
+
+    if ($action === 'terminer' || $action === 'modifier') {
+        $erreurs = RealiserC::verifierSaisie($_POST);
+        if ($action === 'terminer' && !isset($_POST['confirme'])) {
+            $erreurs['confirme'] = "Coche la case pour confirmer que tu as réalisé l'activité.";
+        }
+        if ($idActivite < 1) {
+            $erreurs['id_activite'] = "Choisis une activité.";
+        }
+        if (empty($erreurs)) {
+            $ressenti = (string) ($_POST['ressenti'] ?? '');
+            $note = trim((string) ($_POST['note_preuve'] ?? ''));
+            $realisation = new Realisation($idUtilisateur, $idActivite, $ressenti === '' ? null : $ressenti, $note === '' ? null : $note);
+            $code = $action === 'terminer'
+                ? $realiserC->ajouterRealisation($realisation)
+                : $realiserC->modifierRealisation($realisation);
+        } else {
+            // Erreurs de saisie : le formulaire est réaffiché avec les valeurs envoyées.
+            $_SESSION['journal_form'] = [
+                'erreurs' => $erreurs,
+                'valeurs' => [
+                    'id_activite' => $idActivite,
+                    'ressenti' => (string) ($_POST['ressenti'] ?? ''),
+                    'note_preuve' => (string) ($_POST['note_preuve'] ?? ''),
+                ],
+            ];
+            $code = null;
+        }
+        if ($code !== 'ajoutee' && $code !== 'modifiee') {
+            $ancre = '#terminer';
+        }
+        if ($action === 'modifier' && $code !== 'modifiee') {
+            $ancre = '?modifier=' . $idActivite . '#terminer';
+        }
+    } elseif ($action === 'supprimer' && $idActivite > 0) {
+        $code = $realiserC->supprimerRealisation($idUtilisateur, $idActivite);
+    } elseif ($action === 'valider' && $idProgrammation > 0) {
+        $code = $realiserC->validerQuete($idUtilisateur, $idProgrammation);
+        $ancre = '#programmation-' . $idProgrammation;
+    }
+
+    if ($code !== null) {
+        $_SESSION['journal_message'] = $code;
+    }
+    header('Location: journal.php' . $ancre);
+    exit;
+}
+
+/* ---------- Message et formulaire de la requête précédente ---------- */
+$message = null;
+if (isset($_SESSION['journal_message'], RealiserC::MESSAGES[$_SESSION['journal_message']])) {
+    $message = RealiserC::MESSAGES[$_SESSION['journal_message']];
+}
+unset($_SESSION['journal_message']);
+$formPrecedent = $_SESSION['journal_form'] ?? ['erreurs' => [], 'valeurs' => []];
+unset($_SESSION['journal_form']);
+$erreurs = $formPrecedent['erreurs'];
+
+/* ---------- Données du journal (depuis la base) ---------- */
+$quetes = $realiserC->journalMembre($idUtilisateur);
+
+$nbQuetesEnCours = 0;
+$nbActivitesTerminees = 0;
+$nbQuetesAValider = 0;
+$activitesEnAttente = [];   // pour la liste déroulante « Terminer une activité »
+$historique = [];           // réalisations des quêtes en cours
+$realisations = [];         // id_activite => réalisation (formulaire de modification)
+foreach ($quetes as $quete) {
+    if (!$quete['est_validee']) {
+        $nbQuetesEnCours++;
+    }
+    if ($quete['peut_valider']) {
+        $nbQuetesAValider++;
+    }
+    $nbActivitesTerminees += $quete['terminees'];
+    foreach ($quete['activites'] as $activite) {
+        if ($activite['terminee']) {
+            $activite['titre_quete'] = $quete['titre'];
+            $activite['quete_validee'] = $quete['est_validee'];
+            $historique[] = $activite;
+            $realisations[(int) $activite['id_activite']] = $activite;
+        } elseif (!$quete['est_validee']) {
+            $activite['titre_quete'] = $quete['titre'];
+            $activitesEnAttente[(int) $activite['id_activite']] = $activite;
+        }
+    }
+}
+usort($historique, function ($a, $b) {
+    return strcmp($b['date_validation'], $a['date_validation']) ?: ((int) $b['id_activite'] <=> (int) $a['id_activite']);
+});
+
+// Mode du formulaire : modifier une réalisation existante, ou terminer une activité en attente.
+$idModifier = isset($_GET['modifier']) && is_string($_GET['modifier']) && ctype_digit($_GET['modifier']) ? (int) $_GET['modifier'] : 0;
+$enModification = isset($realisations[$idModifier]);
+$idPreselection = $formPrecedent['valeurs']['id_activite']
+    ?? (isset($_GET['activite']) && is_string($_GET['activite']) && ctype_digit($_GET['activite']) ? (int) $_GET['activite'] : 0);
+if ($enModification) {
+    $valeurRessenti = $formPrecedent['valeurs']['ressenti'] ?? (string) ($realisations[$idModifier]['ressenti'] ?? '');
+    $valeurNote = $formPrecedent['valeurs']['note_preuve'] ?? (string) ($realisations[$idModifier]['note_preuve'] ?? '');
+} else {
+    $valeurRessenti = $formPrecedent['valeurs']['ressenti'] ?? '3';
+    $valeurNote = $formPrecedent['valeurs']['note_preuve'] ?? '';
+}
+
+function journalEchapper($valeur): string {
+    return htmlspecialchars((string) $valeur, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+function journalDate($date): string {
+    return $date ? date('d/m/Y', strtotime($date)) : '';
+}
+
+function journalObjectif(array $activite): string {
+    return trim(ActiviteQuete::formatQuantite($activite['quantite']) . ' ' . ($activite['unite_mesure'] ?? ''));
+}
+?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Journal d'activité YallaQuest : suis la progression de tes quêtes.">
-  <title>Mon journal - YallaQuest</title>
-
-  
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Playfair+Display&display=swap">
-
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0/dist/css/bootstrap.min.css">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.10.0/css/all.min.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.4.1/font/bootstrap-icons.css">
-
-  
-  <link rel="stylesheet" href="../../css/journal.css">
+<meta name="csrf-token" content="<?= htmlspecialchars($csrfToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+  <?php
+    $pageTitle = 'Mon journal - YallaQuest';
+    $currentPage = 'journal';
+    require_once __DIR__ . '/../includes/head.php';
+  ?>
 </head>
 <body>
 <?php include_once __DIR__ . '/../includes/navbar.php'; ?>
@@ -23,282 +163,187 @@
 
 <main class="journal-page">
 
-  
+
   <section class="journal-intro">
     <p class="journal-sous-titre">Journal d'activité</p>
     <h1>Mon journal</h1>
     <p>Termine tes quêtes étape par étape : chaque activité réalisée fait avancer ta progression.</p>
   </section>
 
-  
+  <?php if ($message): ?>
+  <p class="journal-message journal-<?= journalEchapper($message[0]) ?>" role="<?= $message[0] === 'erreur' ? 'alert' : 'status' ?>"><?= journalEchapper($message[1]) ?></p>
+  <?php endif; ?>
+
   <section class="journal-resume">
     <div class="journal-case">
       <p class="journal-libelle">Quêtes en cours</p>
-      <p class="journal-chiffre">2</p>
+      <p class="journal-chiffre"><?= $nbQuetesEnCours ?></p>
     </div>
     <div class="journal-case">
       <p class="journal-libelle">Activités terminées</p>
-      <p class="journal-chiffre">6</p>
+      <p class="journal-chiffre"><?= $nbActivitesTerminees ?></p>
     </div>
     <div class="journal-case">
       <p class="journal-libelle">Quêtes à valider</p>
-      <p class="journal-chiffre">1</p>
+      <p class="journal-chiffre"><?= $nbQuetesAValider ?></p>
     </div>
   </section>
 
-  <!-- Mes quêtes -->
-  <section class="journal-bloc">
+  <!-- Mes quêtes : programmations non expirées du membre -->
+  <section class="journal-bloc" id="mes-quetes">
     <h2>Mes quêtes</h2>
 
+    <?php if (!$quetes): ?>
+    <p class="journal-vide">Aucune quête en cours. Programme une quête depuis la page <a class="journal-bouton" href="quetes-programmation.php">Quêtes</a> pour remplir ton journal.</p>
+    <?php else: ?>
     <div class="journal-liste-quetes">
-
-      <!-- Quête 1 : 3 activités terminées sur 6 -->
-      <article class="journal-carte-quete">
+      <?php foreach ($quetes as $quete):
+          if ($quete['est_validee']) {
+              $classeStatut = 'journal-validee'; $texteStatut = 'Validée'; $classeCarte = ' journal-validee-carte';
+          } elseif ($quete['peut_valider']) {
+              $classeStatut = 'journal-a-valider'; $texteStatut = 'À valider'; $classeCarte = ' journal-terminee';
+          } else {
+              $classeStatut = 'journal-en-cours'; $texteStatut = 'En cours'; $classeCarte = '';
+          }
+          $infos = array_filter([$quete['competence'] ?? '', $quete['difficulte'] ?? '']);
+      ?>
+      <article class="journal-carte-quete<?= $classeCarte ?>" id="programmation-<?= (int) $quete['id_programmation'] ?>">
         <div class="journal-entete-quete">
           <div>
-            <p class="journal-infos">Préparation alimentaire - Facile</p>
-            <h3>Préparer une salade saine</h3>
+            <p class="journal-infos"><?= journalEchapper(implode(' - ', $infos)) ?></p>
+            <h3><?= journalEchapper($quete['titre']) ?></h3>
+            <p class="journal-aide">Du <?= journalDate($quete['date_debut']) ?> au <?= journalDate($quete['date_fin']) ?></p>
           </div>
-          <span class="journal-statut journal-en-cours">En cours</span>
+          <span class="journal-statut <?= $classeStatut ?>"><?= $texteStatut ?></span>
         </div>
 
         <div class="journal-progression">
-          <p>3/6 activités terminées <strong>50 %</strong></p>
-          
-          <div class="journal-barre"><div class="journal-remplissage" style="width: 50%"></div></div>
-        </div>
-
-        <ol class="journal-liste-activites">
-          <li class="journal-activite journal-faite">
-            <span class="journal-coche">✓</span>
-            <div class="journal-texte">
-              <p class="journal-nom">Laver la laitue</p>
-              <p class="journal-description">Rincer les feuilles à l'eau froide puis les essorer.</p>
-              <p><span class="journal-type">Préparation alimentaire</span> <span class="journal-quantite">1 pièce</span></p>
-            </div>
-            <p class="journal-date">Terminée le 15/11</p>
-          </li>
-          <li class="journal-activite journal-faite">
-            <span class="journal-coche">✓</span>
-            <div class="journal-texte">
-              <p class="journal-nom">Couper les tomates</p>
-              <p class="journal-description">En petits dés, sans les pépins.</p>
-              <p><span class="journal-type">Préparation alimentaire</span> <span class="journal-quantite">2 pièces</span></p>
-            </div>
-            <p class="journal-date">Terminée le 15/11</p>
-          </li>
-          <li class="journal-activite journal-faite">
-            <span class="journal-coche">✓</span>
-            <div class="journal-texte">
-              <p class="journal-nom">Couper le concombre</p>
-              <p class="journal-description">En rondelles fines.</p>
-              <p><span class="journal-type">Préparation alimentaire</span> <span class="journal-quantite">1 pièce</span></p>
-            </div>
-            <p class="journal-date">Terminée le 15/11</p>
-          </li>
-          <li class="journal-activite">
-            <span class="journal-coche"></span>
-            <div class="journal-texte">
-              <p class="journal-nom">Râper les carottes</p>
-              <p class="journal-description">Avec une râpe fine.</p>
-              <p><span class="journal-type">Préparation alimentaire</span> <span class="journal-quantite">100 grammes</span></p>
-            </div>
-            <a class="journal-bouton" href="#terminer">Terminer</a>
-          </li>
-          <li class="journal-activite">
-            <span class="journal-coche"></span>
-            <div class="journal-texte">
-              <p class="journal-nom">Ajouter l'huile d'olive</p>
-              <p class="journal-description">Verser en filet sur les légumes.</p>
-              <p><span class="journal-type">Nutrition</span> <span class="journal-quantite">15 ml</span></p>
-            </div>
-            <a class="journal-bouton" href="#terminer">Terminer</a>
-          </li>
-          <li class="journal-activite">
-            <span class="journal-coche"></span>
-            <div class="journal-texte">
-              <p class="journal-nom">Mélanger les ingrédients</p>
-              <p class="journal-description">Mélanger délicatement avant de servir.</p>
-              <p><span class="journal-type">Préparation alimentaire</span> <span class="journal-quantite">2 minutes</span></p>
-            </div>
-            <a class="journal-bouton" href="#terminer">Terminer</a>
-          </li>
-        </ol>
-
-        <div class="journal-pied-quete">
-          <p class="journal-xp">+30 XP</p>
-          <p class="journal-aide">Termine toutes les activités pour valider la quête.</p>
-        </div>
-      </article>
-
-      <!-- Quête 2 : toutes les activités sont terminées -->
-      <article class="journal-carte-quete journal-terminee">
-        <div class="journal-entete-quete">
-          <div>
-            <p class="journal-infos">Méditation - Facile</p>
-            <h3>Bien-être du soir</h3>
+          <p><?= $quete['terminees'] ?>/<?= $quete['total'] ?> activités terminées <strong><?= $quete['pourcentage'] ?> %</strong></p>
+          <div class="journal-barre" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= $quete['pourcentage'] ?>" aria-label="Progression de la quête">
+            <div class="journal-remplissage" style="width: <?= $quete['pourcentage'] ?>%"></div>
           </div>
-          <span class="journal-statut journal-termine">Terminée</span>
         </div>
 
-        <div class="journal-progression">
-          <p>3/3 activités terminées <strong>100 %</strong></p>
-          <div class="journal-barre"><div class="journal-remplissage" style="width: 100%"></div></div>
-        </div>
-
+        <?php if (!$quete['activites']): ?>
+        <p class="journal-aide">Cette quête ne contient pas encore d'activité.</p>
+        <?php else: ?>
         <ol class="journal-liste-activites">
-          <li class="journal-activite journal-faite">
-            <span class="journal-coche">✓</span>
+          <?php foreach ($quete['activites'] as $activite): ?>
+          <li class="journal-activite<?= $activite['terminee'] ? ' journal-faite' : '' ?>">
+            <span class="journal-coche" aria-hidden="true"><?= $activite['terminee'] ? '✓' : '' ?></span>
             <div class="journal-texte">
-              <p class="journal-nom">Méditer</p>
-              <p class="journal-description">Assis au calme, concentré sur ta respiration.</p>
-              <p><span class="journal-type">Méditation</span> <span class="journal-quantite">10 minutes</span></p>
+              <p class="journal-nom"><?= journalEchapper($activite['nom']) ?></p>
+              <?php if (($activite['description'] ?? '') !== ''): ?>
+              <p class="journal-description"><?= journalEchapper($activite['description']) ?></p>
+              <?php endif; ?>
+              <p><span class="journal-type"><?= journalEchapper($activite['nom_type']) ?></span> <span class="journal-quantite"><?= journalEchapper(journalObjectif($activite)) ?></span></p>
+              <?php if ($activite['terminee'] && $activite['ressenti'] !== null): ?>
+              <p class="journal-ressenti">Ressenti : <?= journalEchapper($activite['ressenti']) ?>/5</p>
+              <?php endif; ?>
             </div>
-            <p class="journal-date">Terminée le 14/11</p>
+            <?php if ($activite['terminee']): ?>
+            <p class="journal-date">Terminée le <?= journalDate($activite['date_validation']) ?></p>
+            <?php elseif (!$quete['est_validee']): ?>
+            <a class="journal-bouton" href="journal.php?activite=<?= (int) $activite['id_activite'] ?>#terminer">Terminer</a>
+            <?php endif; ?>
           </li>
-          <li class="journal-activite journal-faite">
-            <span class="journal-coche">✓</span>
-            <div class="journal-texte">
-              <p class="journal-nom">Exercices de respiration</p>
-              <p class="journal-description">Inspirer 4 secondes, bloquer 4 secondes, expirer 6 secondes.</p>
-              <p><span class="journal-type">Respiration</span> <span class="journal-quantite">5 minutes</span></p>
-            </div>
-            <p class="journal-date">Terminée le 14/11</p>
-          </li>
-          <li class="journal-activite journal-faite">
-            <span class="journal-coche">✓</span>
-            <div class="journal-texte">
-              <p class="journal-nom">Écrire des choses positives</p>
-              <p class="journal-description">Note ce qui t'a fait du bien aujourd'hui.</p>
-              <p><span class="journal-type">Écriture</span> <span class="journal-quantite">3 éléments</span></p>
-            </div>
-            <p class="journal-date">Terminée le 15/11</p>
-          </li>
+          <?php endforeach; ?>
         </ol>
+        <?php endif; ?>
 
         <div class="journal-pied-quete">
-          <p class="journal-xp">+20 XP</p>
-          <form action="#" method="post">
-            <input type="hidden" name="id_quete" value="2">
-            <button type="submit" class="journal-bouton journal-principal">Valider la quête</button>
+          <p class="journal-xp">+<?= (int) $quete['xp'] ?> XP</p>
+          <?php if ($quete['est_validee']): ?>
+          <button type="button" class="journal-bouton journal-principal" disabled>Quête validée</button>
+          <?php else: ?>
+          <form action="journal.php" method="post">
+            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+            <input type="hidden" name="action" value="valider">
+            <input type="hidden" name="id_programmation" value="<?= (int) $quete['id_programmation'] ?>">
+            <button type="submit" class="journal-bouton journal-principal"<?= $quete['peut_valider'] ? '' : ' disabled' ?>>Valider la quête</button>
           </form>
+          <?php if (!$quete['peut_valider']): ?>
+          <p class="journal-aide"><?= $quete['total'] === 0 ? "Aucune activité : la quête ne peut pas encore être validée." : "Termine toutes les activités pour valider la quête." ?></p>
+          <?php endif; ?>
+          <?php endif; ?>
         </div>
       </article>
-
-      <!-- Quête 3 : aucune activité terminée -->
-      <article class="journal-carte-quete">
-        <div class="journal-entete-quete">
-          <div>
-            <p class="journal-infos">Renforcement - Moyen</p>
-            <h3>Séance sportive express</h3>
-          </div>
-          <span class="journal-statut journal-en-cours">En cours</span>
-        </div>
-
-        <div class="journal-progression">
-          <p>0/4 activités terminées <strong>0 %</strong></p>
-          <div class="journal-barre"><div class="journal-remplissage" style="width: 0%"></div></div>
-        </div>
-
-        <ol class="journal-liste-activites">
-          <li class="journal-activite">
-            <span class="journal-coche"></span>
-            <div class="journal-texte">
-              <p class="journal-nom">Squats</p>
-              <p class="journal-description">Dos droit, descendre jusqu'à l'horizontale.</p>
-              <p><span class="journal-type">Renforcement</span> <span class="journal-quantite">20 répétitions</span></p>
-            </div>
-            <a class="journal-bouton" href="#terminer">Terminer</a>
-          </li>
-          <li class="journal-activite">
-            <span class="journal-coche"></span>
-            <div class="journal-texte">
-              <p class="journal-nom">Pompes</p>
-              <p class="journal-description">Sur les genoux si besoin.</p>
-              <p><span class="journal-type">Renforcement</span> <span class="journal-quantite">10 répétitions</span></p>
-            </div>
-            <a class="journal-bouton" href="#terminer">Terminer</a>
-          </li>
-          <li class="journal-activite">
-            <span class="journal-coche"></span>
-            <div class="journal-texte">
-              <p class="journal-nom">Courir</p>
-              <p class="journal-description">À ton rythme, sans t'arrêter si possible.</p>
-              <p><span class="journal-type">Course</span> <span class="journal-quantite">2 km</span></p>
-            </div>
-            <a class="journal-bouton" href="#terminer">Terminer</a>
-          </li>
-          <li class="journal-activite">
-            <span class="journal-coche"></span>
-            <div class="journal-texte">
-              <p class="journal-nom">S'étirer</p>
-              <p class="journal-description">Jambes, dos et épaules.</p>
-              <p><span class="journal-type">Étirements</span> <span class="journal-quantite">5 minutes</span></p>
-            </div>
-            <a class="journal-bouton" href="#terminer">Terminer</a>
-          </li>
-        </ol>
-
-        <div class="journal-pied-quete">
-          <p class="journal-xp">+50 XP</p>
-          <p class="journal-aide">Termine toutes les activités pour valider la quête.</p>
-        </div>
-      </article>
-
+      <?php endforeach; ?>
     </div>
+    <?php endif; ?>
   </section>
 
-  <!-- Formulaire : terminer une activité -->
+  <!-- Formulaire : terminer une activité, ou modifier une réalisation -->
   <section class="journal-bloc" id="terminer">
-    <h2>Terminer une activité</h2>
+    <h2><?= $enModification ? 'Modifier ma réalisation' : 'Terminer une activité' ?></h2>
 
-    <form class="journal-formulaire" action="#" method="post">
+    <?php if (!$enModification && !$activitesEnAttente): ?>
+    <p class="journal-vide">Aucune activité en attente dans tes quêtes en cours.</p>
+    <?php else: ?>
+    <form class="journal-formulaire" action="journal.php" method="post" novalidate>
+      <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+      <input type="hidden" name="action" value="<?= $enModification ? 'modifier' : 'terminer' ?>">
 
       <div class="journal-champ">
+        <?php if ($enModification): $r = $realisations[$idModifier]; ?>
+        <label>Activité réalisée</label>
+        <input type="hidden" name="id_activite" value="<?= (int) $idModifier ?>">
+        <p><strong><?= journalEchapper($r['titre_quete']) ?></strong> - <?= journalEchapper($r['nom']) ?> (<?= journalEchapper(journalObjectif($r)) ?>), terminée le <?= journalDate($r['date_validation']) ?></p>
+        <?php else: ?>
         <label for="activite">Activité réalisée</label>
         <select id="activite" name="id_activite" required>
           <option value="">Choisir une activité</option>
-          <option value="4">Préparer une salade saine - Râper les carottes (100 grammes)</option>
-          <option value="5">Préparer une salade saine - Ajouter l'huile d'olive (15 ml)</option>
-          <option value="6">Préparer une salade saine - Mélanger les ingrédients (2 minutes)</option>
-          <option value="10">Séance sportive express - Squats (20 répétitions)</option>
-          <option value="11">Séance sportive express - Pompes (10 répétitions)</option>
-          <option value="12">Séance sportive express - Courir (2 km)</option>
-          <option value="13">Séance sportive express - S'étirer (5 minutes)</option>
+          <?php foreach ($activitesEnAttente as $idA => $a): ?>
+          <option value="<?= $idA ?>"<?= $idA === (int) $idPreselection ? ' selected' : '' ?>><?= journalEchapper($a['titre_quete'] . ' - ' . $a['nom'] . ' (' . journalObjectif($a) . ')') ?></option>
+          <?php endforeach; ?>
         </select>
+        <?php endif; ?>
+        <?php if (isset($erreurs['id_activite'])): ?><p class="journal-erreur-champ"><?= journalEchapper($erreurs['id_activite']) ?></p><?php endif; ?>
       </div>
 
       <div class="journal-champ">
         <label for="ressenti">Mon ressenti</label>
         <select id="ressenti" name="ressenti">
-          <option value="1">1 - Très dur</option>
-          <option value="2">2 - Dur</option>
-          <option value="3" selected>3 - Correct</option>
-          <option value="4">4 - Bien</option>
-          <option value="5">5 - Super</option>
+          <option value="">Ne pas préciser</option>
+          <?php foreach (RealiserC::RESSENTIS as $valeur => $libelle): ?>
+          <option value="<?= journalEchapper($valeur) ?>"<?= (string) $valeur === (string) $valeurRessenti ? ' selected' : '' ?>><?= journalEchapper($libelle) ?></option>
+          <?php endforeach; ?>
         </select>
+        <?php if (isset($erreurs['ressenti'])): ?><p class="journal-erreur-champ"><?= journalEchapper($erreurs['ressenti']) ?></p><?php endif; ?>
       </div>
 
       <div class="journal-champ">
         <label for="note">Note ou preuve (facultatif)</label>
-        <textarea id="note" name="note_preuve" rows="3" maxlength="255" placeholder="Ex : carottes râpées pour 2 personnes"></textarea>
+        <textarea id="note" name="note_preuve" rows="3" maxlength="255" data-compteur="note-compteur" placeholder="Ex : carottes râpées pour 2 personnes"><?= journalEchapper($valeurNote) ?></textarea>
+        <p class="journal-aide" id="note-compteur"></p>
+        <?php if (isset($erreurs['note_preuve'])): ?><p class="journal-erreur-champ"><?= journalEchapper($erreurs['note_preuve']) ?></p><?php endif; ?>
       </div>
 
+      <?php if ($enModification): ?>
+      <button type="submit" class="journal-bouton journal-principal">Enregistrer les modifications</button>
+      <a class="journal-bouton" href="journal.php#historique">Annuler</a>
+      <?php else: ?>
       <div class="journal-champ-case">
         <input type="checkbox" id="confirme" name="confirme" required>
         <label for="confirme">Je confirme avoir réalisé cette activité.</label>
       </div>
+      <?php if (isset($erreurs['confirme'])): ?><p class="journal-erreur-champ"><?= journalEchapper($erreurs['confirme']) ?></p><?php endif; ?>
 
       <button type="submit" class="journal-bouton journal-principal">Terminer l'activité</button>
       <p class="journal-aide">La date de validation est enregistrée automatiquement.</p>
+      <?php endif; ?>
 
     </form>
+    <?php endif; ?>
   </section>
 
-  <!-- Historique -->
-  <section class="journal-bloc">
+  <!-- Historique : réalisations des quêtes en cours -->
+  <section class="journal-bloc" id="historique">
     <h2>Mon historique</h2>
 
+    <?php if (!$historique): ?>
+    <p class="journal-vide">Aucune activité terminée pour le moment.</p>
+    <?php else: ?>
     <div class="journal-tableau">
       <table>
         <tr>
@@ -308,61 +353,41 @@
           <th>Objectif</th>
           <th>Type</th>
           <th>Ressenti</th>
+          <th>Note ou preuve</th>
+          <th>Actions</th>
         </tr>
+        <?php foreach ($historique as $h): ?>
         <tr>
-          <td>15/11/2026</td>
-          <td>Préparer une salade saine</td>
-          <td>Couper le concombre</td>
-          <td>1 pièce</td>
-          <td>Préparation alimentaire</td>
-          <td>4/5</td>
+          <td><?= journalDate($h['date_validation']) ?></td>
+          <td><?= journalEchapper($h['titre_quete']) ?></td>
+          <td><?= journalEchapper($h['nom']) ?></td>
+          <td><?= journalEchapper(journalObjectif($h)) ?></td>
+          <td><?= journalEchapper($h['nom_type']) ?></td>
+          <td><?= $h['ressenti'] !== null ? journalEchapper($h['ressenti']) . '/5' : '-' ?></td>
+          <td class="journal-description"><?= ($h['note_preuve'] ?? '') !== '' ? journalEchapper($h['note_preuve']) : '-' ?></td>
+          <td>
+            <div class="journal-actions-activite">
+              <a class="journal-bouton" href="journal.php?modifier=<?= (int) $h['id_activite'] ?>#terminer">Modifier</a>
+              <?php if (!$h['quete_validee']): ?>
+              <form action="journal.php" method="post" data-confirm="Annuler cette réalisation ? L'activité repassera « en attente ».">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+                <input type="hidden" name="action" value="supprimer">
+                <input type="hidden" name="id_activite" value="<?= (int) $h['id_activite'] ?>">
+                <button type="submit" class="journal-bouton journal-supprimer">Annuler</button>
+              </form>
+              <?php endif; ?>
+            </div>
+          </td>
         </tr>
-        <tr>
-          <td>15/11/2026</td>
-          <td>Préparer une salade saine</td>
-          <td>Couper les tomates</td>
-          <td>2 pièces</td>
-          <td>Préparation alimentaire</td>
-          <td>4/5</td>
-        </tr>
-        <tr>
-          <td>15/11/2026</td>
-          <td>Préparer une salade saine</td>
-          <td>Laver la laitue</td>
-          <td>1 pièce</td>
-          <td>Préparation alimentaire</td>
-          <td>5/5</td>
-        </tr>
-        <tr>
-          <td>15/11/2026</td>
-          <td>Bien-être du soir</td>
-          <td>Écrire des choses positives</td>
-          <td>3 éléments</td>
-          <td>Écriture</td>
-          <td>5/5</td>
-        </tr>
-        <tr>
-          <td>14/11/2026</td>
-          <td>Bien-être du soir</td>
-          <td>Exercices de respiration</td>
-          <td>5 minutes</td>
-          <td>Respiration</td>
-          <td>4/5</td>
-        </tr>
-        <tr>
-          <td>14/11/2026</td>
-          <td>Bien-être du soir</td>
-          <td>Méditer</td>
-          <td>10 minutes</td>
-          <td>Méditation</td>
-          <td>3/5</td>
-        </tr>
+        <?php endforeach; ?>
       </table>
     </div>
+    <?php endif; ?>
   </section>
 
 </main>
 
+<script nonce="<?= htmlspecialchars($cspNonce ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="../../js/journal.js"></script>
 <?php include_once __DIR__ . '/../includes/footer.php'; ?>
 
 </body>
