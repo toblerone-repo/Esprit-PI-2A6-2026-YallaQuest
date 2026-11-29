@@ -394,3 +394,85 @@ body {
   }
 }
 
+
+/*  Eya : états ajoutés pour le CRUD des réalisations  */
+.journal-message {
+  max-width: 1100px;
+  margin: 0 auto 8px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--journal-bordure);
+  font-size: 0.9rem;
+}
+
+.journal-message.journal-succes {
+  border-color: var(--journal-lilas);
+  color: var(--journal-lilas);
+}
+
+.journal-message.journal-erreur {
+  border-color: #e5484d;
+  color: #f2a7a7;
+}
+
+.journal-erreur-champ {
+  font-size: 0.8rem;
+  color: #f2a7a7;
+}
+
+.journal-statut.journal-validee {
+  border: 1px solid var(--journal-or);
+  color: var(--journal-or);
+}
+
+.journal-statut.journal-a-valider {
+  background-color: var(--journal-lilas);
+  color: var(--journal-noir);
+}
+
+.journal-carte-quete.journal-validee-carte {
+  border-color: var(--journal-or);
+}
+
+.journal-bouton:disabled,
+.journal-bouton:disabled:hover {
+  opacity: 0.45;
+  cursor: not-allowed;
+  border-color: #3a3a3a;
+  color: var(--journal-blanc);
+}
+
+.journal-bouton.journal-principal:disabled {
+  background-color: #3a3a3a;
+  border-color: #3a3a3a;
+}
+
+.journal-bouton.journal-supprimer:hover {
+  border-color: #e5484d;
+  color: #f2a7a7;
+}
+
+.journal-actions-activite {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.journal-actions-activite form {
+  margin: 0;
+}
+
+.journal-ressenti {
+  font-size: 0.8rem;
+  color: var(--journal-gris);
+}
+
+.journal-vide {
+  padding: 24px;
+  text-align: center;
+  color: var(--journal-gris);
+  background-color: var(--journal-fond-carte);
+  border: 1px dashed var(--journal-bordure);
+  border-radius: 16px;
+}
