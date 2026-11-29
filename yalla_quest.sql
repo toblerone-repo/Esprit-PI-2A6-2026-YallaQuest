@@ -642,6 +642,22 @@ ALTER TABLE `voter`
   ADD CONSTRAINT `fk_voter_utilisateur` FOREIGN KEY (`id_utilisateur`) REFERENCES `utilisateur` (`id_utilisateur`);
 
 -- --------------------------------------------------------
+-- Dorra : historique des modifications du profil
+-- --------------------------------------------------------
+CREATE TABLE historique_modifications_profil (
+    id_modification INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    id_utilisateur INT UNSIGNED NOT NULL,
+    champ_modifie ENUM('nom', 'prenom', 'mail', 'mot_de_passe', 'img_profil') NOT NULL,
+    date_modification DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id_modification),
+    KEY idx_historique_profil_date (date_modification, id_modification),
+    CONSTRAINT fk_historique_profil_utilisateur
+        FOREIGN KEY (id_utilisateur)
+        REFERENCES utilisateur (id_utilisateur)
+        ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
 -- Intégration (Amine) : guildes, catégories et compétences de base
 -- pour le formulaire « Proposer une quête ».
 -- Rejouable : chaque ligne n'est ajoutée que si son nom n'existe pas encore.
