@@ -56,7 +56,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         $erreursQuete = $guildeC->verifierProposition($oldQuete, $idUser);
         $idGuildeMembre = $guildeC->getIdGuildeDuMembre($idUser);
         if (empty($erreursQuete) && $idGuildeMembre !== null) {
-            $quete = new Quete($oldQuete['titre'], $oldQuete['difficulte'], (int) $oldQuete['xp']);
+            $quete = new Quete($oldQuete['titre'], $oldQuete['difficulte'], (int) $oldQuete['xp'], (int) $oldQuete['id_categorie'], (int) $oldQuete['id_competence']);
             $quete->setIdCat((int) $oldQuete['id_categorie']);
             $quete->setIdComp((int) $oldQuete['id_competence']);
             $proposition = new Proposition($idGuildeMembre, 0, '', $oldQuete['date_limite_vote']);
