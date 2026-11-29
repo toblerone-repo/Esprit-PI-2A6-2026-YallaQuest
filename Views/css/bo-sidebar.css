@@ -205,3 +205,6 @@ body:has(.bo-sidebar) {
     white-space: nowrap;
   }
 }
+/* Intégration : la déconnexion est un bouton de formulaire (POST + jeton CSRF). */
+.bo-sidebar .bo-sidebar-logout-form { margin: 0; display: flex; flex-direction: column; }
+.bo-sidebar button.bo-sidebar-logout { width: 100%; font: inherit; font-size: 13px; cursor: pointer; }

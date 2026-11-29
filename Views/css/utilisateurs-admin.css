@@ -1,3 +1,4 @@
+/* Darine : liste. Amine : suppression. Houssem : recherche. Eya : boutons de statut. */
 /* =====================================================================
    [DARINE · LISTE UTILISATEURS] Feuille de style de la page Aventuriers
    (Views/back-office/pages/listuser.php)
@@ -228,6 +229,44 @@ body {
   font-size: 13px;
 }
 
+/* ---------- 6 bis. [DARINE · RECHERCHE PAR ID] Formulaire de recherche (Flexbox) ---------- */
+.search-id {
+  display: flex;
+  flex-wrap: wrap; /* téléphone : les éléments passent à la ligne */
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.search-id label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--texte-doux);
+}
+
+.input {
+  width: 140px;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--controle);
+  border-radius: 12px;
+  background-color: #0a0a0a;
+  color: var(--texte);
+  font-family: inherit;
+  font-size: 14px;
+}
+
+.input:focus {
+  border-color: var(--lilas);
+  outline: none;
+}
+
+.search-error {
+  margin-bottom: 16px;
+  font-size: 13px;
+  color: var(--or);
+}
+
 /* ---------- 7. Tableau ---------- */
 .sheet {
   padding: 4px 16px;
@@ -341,6 +380,7 @@ body {
   color: #000000;
   font-size: 13px;
   font-weight: 600;
+  text-transform: uppercase; /* initiales en majuscules */
 }
 
 .row-actions {
@@ -468,7 +508,41 @@ body {
   }
 }
 
-/* ---------- 11. Formulaire d'ajout d'aventurier (addUser.php) ---------- */
+/* ---------- 11. [SUPPRESSION] Bouton Supprimer et message de résultat ---------- */
+.form-supprimer {
+  display: inline-flex;
+  margin: 0;
+}
+
+.notice {
+  margin: 0 0 24px;
+  padding: 12px 16px;
+  border: 1px solid var(--bordure);
+  border-radius: 12px;
+  background-color: var(--surface);
+  font-size: 14px;
+}
+
+.notice-succes {
+  border-color: var(--sauge);
+  color: var(--sauge);
+}
+
+.notice-erreur {
+  border-color: var(--rouge);
+  color: var(--rouge);
+}
+
+/* Filtres combinés de Houssem, conservés avec la liste et la suppression. */
+.user-filters { align-items: flex-end; }
+.filter-field { display: flex; flex-direction: column; flex: 1 1 160px; gap: 6px; min-width: 0; }
+.filter-field.search-field { flex: 2 1 240px; }
+.filter-field.id-field { flex: 0 1 120px; }
+.user-filters .input { width: 100%; height: 44px; }
+.filter-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.canvas .search-results { margin-bottom: 16px; color: var(--gris); font-size: 13px; }
+
+/* ---------- Mohamed : formulaires addUser.php / changeRole.php, boutons de rôle et messages ---------- */
 .form-sheet {
   max-width: 780px;
   padding: 32px 28px;
@@ -514,25 +588,6 @@ body {
   margin-left: 2px;
 }
 
-.input {
-  width: 100%;
-  height: 46px;
-  padding: 0 16px;
-  border-radius: 12px;
-  border: 1px solid var(--controle);
-  background-color: #000000;
-  color: var(--texte);
-  font-family: inherit;
-  font-size: 14px;
-  transition: border-color 150ms ease, box-shadow 150ms ease;
-}
-
-.input:focus {
-  outline: none;
-  border-color: var(--lilas);
-  box-shadow: 0 0 0 3px rgba(235, 193, 242, 0.18);
-}
-
 .input::placeholder {
   color: #666666;
 }
@@ -569,7 +624,6 @@ select.input option {
   margin-top: 10px;
 }
 
-/* Avatar Preview Badge */
 .avatar-preview-box {
   display: flex;
   align-items: center;
@@ -597,7 +651,6 @@ select.input option {
   color: var(--gris);
 }
 
-/* Boutons de changement de rôle */
 .btn-role-admin {
   border-color: #55411d;
   color: var(--or);
@@ -622,7 +675,6 @@ select.input option {
   color: #000000;
 }
 
-/* Alertes & Notifications */
 .alert {
   padding: 14px 18px;
   border-radius: 12px;

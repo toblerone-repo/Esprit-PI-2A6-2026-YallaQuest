@@ -1,4 +1,5 @@
 <?php
+// Darine : connexion au projet. Houssem : configuration PDO sécurisée.
 class config
 {   private static $pdo = null;
     public static function getConnexion()
@@ -18,12 +19,14 @@ class config
                 );
                 self::$pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
                 self::$pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
+                self::$pdo->setAttribute(PDO::ATTR_EMULATE_PREPARES, false);
                
             } catch (Exception $e) {
-                die('Erreur: ' . $e->getMessage());
+                error_log('Connexion SQL : ' . $e->getMessage());
+                http_response_code(500);
+                die('Connexion à la base de données indisponible.');
             }
         }
         return self::$pdo;
     }
 }
-config::getConnexion();

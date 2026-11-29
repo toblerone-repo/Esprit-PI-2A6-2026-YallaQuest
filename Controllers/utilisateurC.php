@@ -1,48 +1,33 @@
 <?php
+// Darine : liste/modèle. Amine : suppression. Dorra : profil. Eya : inscription/blocage. Houssem : SQL/CSRF/XSS.
 /* =====================================================================
    [DARINE · MVC UTILISATEUR] Contrôleur Utilisateur
-   ---------------------------------------------------------------------
-   Règle du workshop (1.3) : le Contrôleur contient TOUTE la logique :
-   connexion à la base, requêtes SQL préparées, vérifications.
-   Les Vues n'écrivent jamais de SQL : elles appellent les méthodes d'ici.
-
-   Organisation (même découpage que l'AuthController du workshop) :
-     1. Constructeur : $this->db (connexion PDO partagée, Singleton config)
-     2. [DARINE · LISTE]        listUtilisateurs(), getUtilisateur(), compteurs
-     3. [DARINE · RÈGLE ADMIN]  un admin ne peut pas se supprimer
-                                ni se retirer le rôle admin
-     4. Méthodes déjà présentes (corrigées) : updateUtilisateur(), login()
-
-   Pour les autres membres (ajout, modification, suppression, rôle, blocage) :
-   ajoutez vos méthodes dans cette classe, avec $this->db et des requêtes
-   préparées, comme ci-dessous.
+   Même forme que AuthController du workshop (parties 3.2 et 6.1) :
+   toute la logique et toutes les requêtes SQL sont ici, les Vues
+   ne font qu'afficher.
 
    ---------------------------------------------------------------------
    [DARINE · GUIDE] COMMENT UTILISER MES MÉTHODES DEPUIS VOTRE PAGE
    ---------------------------------------------------------------------
-   1) Inclure le contrôleur (chemin depuis Views/back-office/pages/) :
-        require_once __DIR__ . '/../../../Controllers/utilisateurC.php';
-        $utilisateurC = new UtilisateurC();
+   require_once __DIR__ . '/../../../Controllers/utilisateurC.php';
+   $utilisateurC = new UtilisateurC();
 
-   2) Méthodes disponibles :
-        $utilisateurC->listUtilisateurs()          -> Utilisateur[]  (tous)
-        $utilisateurC->getUtilisateur($id)         -> Utilisateur ou null
-        $utilisateurC->countAllUtilisateurs()      -> int
-        $utilisateurC->countByRole('admin'|'user') -> int
-        UtilisateurC::getIdConnecte()              -> int ou null (session)
-        UtilisateurC::estSoiMeme($id)              -> bool
-        $utilisateurC->verifierSuppression($id)            -> erreurs[]
-        $utilisateurC->verifierChangementRole($id, $role)  -> erreurs[]
+   $utilisateurC->listUtilisateurs()            -> Utilisateur[] (tous les comptes)
+   $utilisateurC->getUtilisateur($id)           -> Utilisateur ou null
+   $utilisateurC->rechercherParId($id)          -> Utilisateur[] (0 ou 1 compte)
+   $utilisateurC->countAllUtilisateurs()        -> int
+   $utilisateurC->countByRole('admin')          -> int
+   UtilisateurC::estSoiMeme($id)                -> true si $id = compte connecté
+   $utilisateurC->verifierSuppression($id)           -> tableau d'erreurs
+   $utilisateurC->verifierChangementRole($id, $role) -> tableau d'erreurs
 
-   3) Les méthodes renvoient des OBJETS Utilisateur (pas des tableaux) :
-        utiliser les getters -> $u->getId(), $u->getNom(), $u->getPrenom(),
-        $u->getEmail(), $u->getRole(), $u->getStatut(), $u->getXp(),
-        $u->getNiveau()...  (liste complète dans Models/utilisateur.php)
+   Les méthodes renvoient des OBJETS Utilisateur : on lit les valeurs
+   avec les getters ($u->getNom(), $u->getEmail(), $u->getRole()...).
+   Le compte connecté est lu dans $_SESSION['user_id'] (clé du workshop,
+   remplie au login par la partie Sécurité).
 
-   4) Session : getIdConnecte() lit $_SESSION['user_id'] (clé du workshop).
-      Le membre qui code la connexion doit donc remplir $_SESSION['user_id']
-      au login ; l'ancienne clé $_SESSION['utilisateur']['id_utilisateur']
-      est aussi acceptée pour ne rien casser.
+   Autres membres (ajout, modification, suppression, rôle, blocage,
+   recherche) : ajoutez vos méthodes dans cette classe avec $this->db.
    ===================================================================== */
 
 require_once __DIR__ . '/../config.php';
@@ -52,7 +37,7 @@ class UtilisateurC
 {
     private PDO $db;
 
-    // [DARINE · MVC] Connexion récupérée une seule fois (workshop 3.2)
+    // Darine : connexion MVC
     public function __construct()
     {
         $this->db = config::getConnexion();
@@ -64,67 +49,57 @@ class UtilisateurC
 
     /**
      * Récupère tous les utilisateurs (liste du back-office).
+     * Utilisation : foreach ($utilisateurC->listUtilisateurs() as $u) { echo $u->getNom(); }
+     * [Recherche] : votre méthode de recherche doit aussi renvoyer
+     * des objets Utilisateur (Utilisateur::fromArray), pour que
+     * listuser.php puisse l'afficher avec la même boucle.
      * @return Utilisateur[]
-     *
-     * Utilisation :
-     *   foreach ($utilisateurC->listUtilisateurs() as $u) {
-     *       echo $u->getPrenom() . ' ' . $u->getNom();
-     *   }
-     * [Recherche / filtre] : pour la recherche par nom/e-mail et le filtre
-     * par rôle, créez une méthode à part (ex. rechercherUtilisateurs($motCle, $role))
-     * qui renvoie aussi Utilisateur::fromArray($row) : la page listuser.php
-     * pourra alors afficher le résultat avec la même boucle.
      */
+    // Darine / Amine : liste des comptes
     public function listUtilisateurs(): array
     {
-        try {
-            $stmt = $this->db->query('SELECT * FROM utilisateur ORDER BY id_utilisateur ASC');
-            $rows = $stmt->fetchAll();
-        } catch (PDOException $e) {
-            die('Erreur: ' . $e->getMessage());
-        }
+        $stmt = $this->db->query('SELECT * FROM utilisateur ORDER BY id_utilisateur ASC');
+        $rows = $stmt->fetchAll();
 
         return array_map(fn(array $row) => Utilisateur::fromArray($row), $rows);
     }
 
-    // Alias workshop (6.1)
-    public function getAllUsers(): array
-    {
-        return $this->listUtilisateurs();
-    }
-
     /**
      * Récupère un utilisateur par son id (null s'il n'existe pas).
-     *
-     * Utilisation (ex. page de modification, ou vérifier qu'un compte existe
-     * avant de le supprimer / changer son rôle) :
-     *   $u = $utilisateurC->getUtilisateur((int) $_GET['id']);
-     *   if (!$u) { header('Location: listuser.php'); exit; }
-     *   echo $u->getEmail();
+     * Utilisation : $u = $utilisateurC->getUtilisateur((int) $_GET['id']);
      */
+    // Darine : récupération par ID
     public function getUtilisateur(int $id): ?Utilisateur
     {
-        try {
-            $stmt = $this->db->prepare('SELECT * FROM utilisateur WHERE id_utilisateur = :id LIMIT 1');
-            $stmt->execute(['id' => $id]);
-            $row = $stmt->fetch();
-        } catch (PDOException $e) {
-            die('Erreur: ' . $e->getMessage());
-        }
+        $stmt = $this->db->prepare('SELECT * FROM utilisateur WHERE id_utilisateur = :id LIMIT 1');
+        $stmt->execute(['id' => $id]);
+        $row = $stmt->fetch();
 
         return $row ? Utilisateur::fromArray($row) : null;
     }
 
-    // Alias workshop (5.3)
-    public function findById(int $id): ?Utilisateur
+    /**
+     * [DARINE · RECHERCHE PAR ID] Bouton "Rechercher" de listuser.php.
+     * Renvoie un tableau avec l'utilisateur trouvé, ou un tableau vide :
+     * même forme que listUtilisateurs(), donc la page l'affiche avec la même boucle.
+     * Utilisation : $liste = $utilisateurC->rechercherParId(3);
+     * @return Utilisateur[]
+     */
+    // Darine : recherche par ID
+    public function rechercherParId(int $id): array
     {
-        return $this->getUtilisateur($id);
+        $utilisateur = $this->getUtilisateur($id);
+
+        if ($utilisateur === null) {
+            return [];
+        }
+        return [$utilisateur];
     }
 
     /**
      * Compte les utilisateurs d'un rôle ('user' ou 'admin').
-     * Utilisation : $nbAdmins = $utilisateurC->countByRole('admin');
      */
+    // Darine / Amine : comptage par rôle
     public function countByRole(string $role): int
     {
         $stmt = $this->db->prepare('SELECT COUNT(*) FROM utilisateur WHERE role = :role');
@@ -134,249 +109,464 @@ class UtilisateurC
 
     /**
      * Nombre total de comptes.
-     * Utilisation : $total = $utilisateurC->countAllUtilisateurs();
      */
+    // Darine / Amine : comptage total
     public function countAllUtilisateurs(): int
     {
         return (int) $this->db->query('SELECT COUNT(*) FROM utilisateur')->fetchColumn();
     }
 
-    // Alias workshop (6.1)
-    public function countAllUsers(): int
-    {
-        return $this->countAllUtilisateurs();
-    }
-
     // ==============================================================
     // [DARINE · RÈGLE ADMIN] Un admin ne peut pas se supprimer
-    // ni se rétrograder (admin -> user) lui-même.
+    // ni se retirer le rôle admin.
     // --------------------------------------------------------------
-    // Utilisation par les membres qui codent la suppression / le rôle,
-    // AVANT d'exécuter leur requête DELETE ou UPDATE :
+    // À appeler par les membres Suppression / Rôle AVANT leur requête :
     //
     //   $errors = $utilisateurC->verifierSuppression((int) $_POST['id']);
-    //   if (empty($errors)) {
-    //       $utilisateurC->deleteUtilisateur((int) $_POST['id']);   // votre méthode
-    //   }
+    //   if (empty($errors)) { ...votre DELETE... }
     //
     //   $errors = $utilisateurC->verifierChangementRole((int) $_POST['id'], $_POST['role']);
-    //   if (empty($errors)) {
-    //       $utilisateurC->changerRole((int) $_POST['id'], $_POST['role']); // votre méthode
-    //   }
+    //   if (empty($errors)) { ...votre UPDATE du rôle... }
     //
-    //   Affichage des erreurs dans la vue :
-    //   foreach ($errors as $error) { echo '<p class="alert">' . $error . '</p>'; }
-    //
-    // Retour : tableau d'erreurs, vide = autorisé (même principe que
-    // register() / login() dans le workshop).
-    // IMPORTANT : l'appel doit être fait côté serveur (dans le PHP qui
-    // supprime / modifie), le cadenas affiché dans listuser.php n'est
-    // qu'un repère visuel.
+    // Tableau vide = autorisé (même principe que register() du workshop).
+    // Le cadenas affiché dans listuser.php n'est qu'un repère visuel :
+    // c'est cet appel, côté serveur, qui bloque vraiment l'action.
     // ==============================================================
-
-    /**
-     * Id de l'utilisateur connecté, lu dans la session (null si personne).
-     * Accepte la clé du workshop ($_SESSION['user_id']) et celle utilisée
-     * actuellement par login.php ($_SESSION['utilisateur']['id_utilisateur']).
-     * Utilisation : $monId = UtilisateurC::getIdConnecte();
-     * (session_start() doit avoir été appelé avant)
-     */
-    public static function getIdConnecte(): ?int
-    {
-        if (!empty($_SESSION['user_id'])) {
-            return (int) $_SESSION['user_id'];
-        }
-        if (!empty($_SESSION['utilisateur']['id_utilisateur'])) {
-            return (int) $_SESSION['utilisateur']['id_utilisateur'];
-        }
-        return null;
-    }
-
-    /**
-     * [WORKSHOP 4.1 & 5.1] Vérifie si un utilisateur est actuellement authentifié.
-     */
-    public static function isAuthenticated(): bool
-    {
-        return self::getIdConnecte() !== null;
-    }
-
-    /**
-     * [WORKSHOP 6.1] Vérifie si l'utilisateur connecté possède le rôle demandé.
-     */
-    public static function hasRole(string $role): bool
-    {
-        if (!self::isAuthenticated()) {
-            return false;
-        }
-        $currentRole = $_SESSION['role'] ?? ($_SESSION['utilisateur']['role'] ?? null);
-        return $currentRole === $role;
-    }
-
-    /**
-     * [WORKSHOP 5.3] Redirige vers la page de connexion si l'utilisateur n'est pas connecté.
-     */
-    public static function requireAuth(string $loginUrl = 'login.php'): void
-    {
-        if (!self::isAuthenticated()) {
-            header('Location: ' . $loginUrl);
-            exit();
-        }
-    }
-
-    /**
-     * [WORKSHOP 6.1] Vérifie les droits d'accès : bloque avec une erreur 403 si le rôle requis n'est pas présent.
-     */
-    public static function requireRole(string $role, string $loginUrl = 'login.php'): void
-    {
-        self::requireAuth($loginUrl);
-        if (!self::hasRole($role)) {
-            http_response_code(403);
-            die('Access denied: you do not have the required permissions.');
-        }
-    }
 
     /**
      * true si $id est le compte actuellement connecté.
-     * Utilisation dans une vue (ex. cacher le bouton Supprimer sur sa propre ligne) :
-     *   <?php if (!UtilisateurC::estSoiMeme($u->getId())): ?> ...bouton... <?php endif; ?>
+     * (int) : l'id peut avoir été rangé en texte ('1') dans la session ;
+     * sans conversion, '1' === 1 serait faux et la règle ne bloquerait rien.
+     * Personne de connecté -> 0, qui ne correspond à aucun compte.
      */
+    // Darine : protection du compte connecté
     public static function estSoiMeme(int $id): bool
     {
-        $idConnecte = self::getIdConnecte();
-        return $idConnecte !== null && $idConnecte === $id;
+        return (int) ($_SESSION['user_id'] ?? 0) === $id;
     }
 
-    /**
-     * Vérifie qu'on a le droit de supprimer ce compte.
-     */
-    public function verifierSuppression(int $idCible): array
+    // Darine : interdiction de supprimer son compte
+    public function verifierSuppression(int $id): array
     {
         $errors = [];
 
-        if (self::estSoiMeme($idCible)) {
+        if (self::estSoiMeme($id)) {
             $errors[] = "Vous ne pouvez pas supprimer votre propre compte.";
         }
 
         return $errors;
     }
 
-    /**
-     * Vérifie qu'on a le droit de donner le rôle $nouveauRole à ce compte.
-     * Un admin peut changer le rôle des AUTRES, mais pas se retirer
-     * son propre rôle admin.
-     */
-    public function verifierChangementRole(int $idCible, string $nouveauRole): array
+    // Darine : interdiction de se rétrograder
+    public function verifierChangementRole(int $id, string $nouveauRole): array
     {
         $errors = [];
 
-        if (!in_array($nouveauRole, ['user', 'admin'], true)) {
-            $errors[] = "Rôle invalide.";
-            return $errors;
-        }
-
-        if (self::estSoiMeme($idCible) && $nouveauRole !== 'admin') {
+        if (self::estSoiMeme($id) && $nouveauRole !== 'admin') {
             $errors[] = "Vous ne pouvez pas retirer votre propre rôle administrateur.";
         }
 
         return $errors;
     }
 
-    /**
-     * Modifie le rôle d'un utilisateur en base de données.
-     * Règle de gestion : vérifie avec verifierChangementRole() qu'un admin
-     * ne retire pas son propre statut admin.
-     *
-     * @param int $id Identifiant de l'utilisateur cible
-     * @param string $nouveauRole 'user' ou 'admin'
-     * @return bool true si la mise à jour a réussi, false sinon
-     */
-    public function changerRole(int $id, string $nouveauRole): bool
+    // Le modèle fournit le nouveau mot de passe en clair.
+    // Houssem : hachage avant la mise à jour SQL
+    function updateUtilisateur(Utilisateur $utilisateur, int $id, string $ancienMotDePasse): bool
     {
-        $errors = $this->verifierChangementRole($id, $nouveauRole);
-        if (!empty($errors)) {
+        if ($id < 1 || strlen($utilisateur->getMp()) < 8) {
             return false;
         }
 
-        $sql = 'UPDATE utilisateur SET role = :role WHERE id_utilisateur = :id';
+        $db = config::getConnexion();
+
+        try {
+            $read = $db->prepare(
+                'SELECT mot_de_passe_hash FROM utilisateur WHERE id_utilisateur = :id LIMIT 1'
+            );
+            $read->bindValue(':id', $id, PDO::PARAM_INT);
+            $read->execute();
+            $storedHash = $read->fetchColumn();
+
+            if (!is_string($storedHash) || !password_verify($ancienMotDePasse, $storedHash)) {
+                return false;
+            }
+
+            // Le hachage est calculé ici, avant toute écriture en base.
+            $passwordHash = password_hash($utilisateur->getMp(), PASSWORD_DEFAULT);
+
+            $query = $db->prepare(
+                'UPDATE utilisateur SET
+                    nom = :nom,
+                    prenom = :prenom,
+                    mail = :mail,
+                    mot_de_passe_hash = :mp
+                 WHERE id_utilisateur = :id AND mot_de_passe_hash = :previous_hash'
+            );
+            $query->bindValue(':id', $id, PDO::PARAM_INT);
+            $query->bindValue(':nom', $utilisateur->getNom(), PDO::PARAM_STR);
+            $query->bindValue(':prenom', $utilisateur->getPrenom(), PDO::PARAM_STR);
+            $query->bindValue(':mail', $utilisateur->getEmail(), PDO::PARAM_STR);
+            $query->bindValue(':mp', $passwordHash, PDO::PARAM_STR);
+            $query->bindValue(':previous_hash', $storedHash, PDO::PARAM_STR);
+            $query->execute();
+
+            return $query->rowCount() === 1;
+        } catch (PDOException $e) {
+            error_log('Requête SQL utilisateur : ' . $e->getMessage());
+            http_response_code(500);
+            die('Une erreur est survenue lors du traitement des données.');
+        }
+    }
+
+    // Renvoie l'utilisateur (sans le hash) si l'e-mail et le mot de passe sont corrects, sinon null.
+    // Houssem / Eya : vérification des identifiants et du statut
+    function login(string $mail, string $mp): ?array
+    {
+        $db = config::getConnexion();
+        $sql = "SELECT id_utilisateur AS id, id_utilisateur, nom, prenom, mail, role, statut, mot_de_passe_hash FROM utilisateur WHERE mail = :mail LIMIT 1";
+
+        try {
+            $query = $db->prepare($sql);
+            $query->bindValue(':mail', $mail, PDO::PARAM_STR);
+            $query->execute();
+            $utilisateur = $query->fetch();
+        } catch (PDOException $e) {
+            error_log('Requête SQL utilisateur : ' . $e->getMessage());
+            http_response_code(500);
+            die('Une erreur est survenue lors du traitement des données.');
+        }
+
+        if (!$utilisateur || !password_verify($mp, $utilisateur['mot_de_passe_hash'])) {
+            return null;
+        }
+
+        if (($utilisateur['statut'] ?? '') === 'bloque') { return null; }
+        unset($utilisateur['mot_de_passe_hash']);
+        return $utilisateur;
+    }
+    // Amine : identifiant de session
+    public static function getIdConnecte(): ?int
+    {
+        if (!empty($_SESSION['user_id'])) {
+            return (int) $_SESSION['user_id'];
+        }
+        return null;
+    }
+    // Amine : suppression et clés étrangères
+    function deleteUtilisateur($id)
+    {
+        try {
+            $db = config::getConnexion();
+            $query = $db->prepare('DELETE FROM utilisateur WHERE id_utilisateur = :id');
+            $query->execute(['id' => $id]);
+            return $query->rowCount();
+        } catch (PDOException $e) {
+            // Code 23000 : clé étrangère. Le compte est encore utilisé par une autre table
+            // (quêtes programmées, publications, guilde créée...) : MySQL refuse le DELETE.
+            if ($e->getCode() == 23000) {
+                return -1;
+            }
+            error_log('SQL utilisateur : ' . $e->getMessage());
+            http_response_code(500);
+            die('Une erreur est survenue lors du traitement des données.');
+        }
+    }
+    // Dorra : images disponibles
+    function listerImagesProfil()
+    {
+        $sql = "SELECT id_image AS id, chemin FROM images";
+        $db = config::getConnexion();
+
+        try {
+            $list = $db->query($sql);
+            return $list->fetchAll();
+        } catch (PDOException $e) {
+            error_log('SQL utilisateur : ' . $e->getMessage());
+            http_response_code(500);
+            die('Une erreur est survenue lors du traitement des données.');
+        };
+    }
+    // Dorra garde ses tableaux pour l'affichage du profil ; la liste garde ses objets.
+    // Intégration : tableaux de profil utilisés par Dorra
+    public function getProfilUtilisateur(int $id): ?array
+    {
+        $db = config::getConnexion();
+        $query = $db->prepare('SELECT u.*, i.chemin FROM utilisateur u
+            LEFT JOIN images i ON i.id_image = u.img_profil
+            WHERE u.id_utilisateur = :id LIMIT 1');
+        $query->bindValue(':id', $id, PDO::PARAM_INT);
+        $query->execute();
+        $profil = $query->fetch(PDO::FETCH_ASSOC);
+        return $profil ?: null;
+    }
+
+    // Le formulaire de Dorra transmet un hash : il ne doit pas être haché une seconde fois.
+    // Dorra / Houssem : profil avec hash déjà calculé, sans double hachage
+    public function updateProfilUtilisateur(Utilisateur $utilisateur, int $id, string $ancienMotDePasse = ''): bool
+    {
+        if ($id < 1 || $id !== self::getIdConnecte()) {
+            return false;
+        }
+        $profil = $this->getProfilUtilisateur($id);
+        if (!$profil || password_get_info($utilisateur->getMp())['algo'] === null) {
+            return false;
+        }
+        if ($utilisateur->getMp() !== $profil['mot_de_passe_hash']
+            && !password_verify($ancienMotDePasse, $profil['mot_de_passe_hash'])) {
+            return false;
+        }
+        $db = config::getConnexion();
+        $sql = 'UPDATE utilisateur SET nom = :nom, prenom = :prenom, mail = :mail,
+            mot_de_passe_hash = :mp, img_profil = :img_profil
+            WHERE id_utilisateur = :id AND mot_de_passe_hash = :ancien_hash';
+        $query = $db->prepare($sql);
+        return $query->execute([
+            'id' => $id, 'nom' => $utilisateur->getNom(), 'prenom' => $utilisateur->getPrenom(),
+            'mail' => $utilisateur->getEmail(), 'mp' => $utilisateur->getMp(),
+            'img_profil' => $utilisateur->getImgProfil() !== '' ? $utilisateur->getImgProfil() : null, 'ancien_hash' => $profil['mot_de_passe_hash'],
+        ]);
+    }
+
+
+    /**
+     * Recherche par nom, prénom ou e-mail, avec rôle et ID facultatifs.
+     * Les filtres se cumulent et le résultat conserve la forme Utilisateur[].
+     */
+    // Houssem : recherche nom/e-mail/rôle/ID
+    public function rechercherUtilisateurs(string $recherche = '', string $role = '', ?int $id = null): array
+    {
+        if (!in_array($role, ['', 'admin', 'user'], true) || ($id !== null && $id < 1)) {
+            return [];
+        }
+
+        $sql = 'SELECT * FROM utilisateur WHERE 1 = 1';
+        $parametres = [];
+        $recherche = trim($recherche);
+        if ($recherche !== '') {
+            $sql .= " AND (nom LIKE :nom ESCAPE '!' OR prenom LIKE :prenom ESCAPE '!'
+                OR mail LIKE :mail ESCAPE '!'
+                OR CONCAT(prenom, ' ', nom) LIKE :nom_complet ESCAPE '!'
+                OR CONCAT(nom, ' ', prenom) LIKE :nom_inverse ESCAPE '!')";
+            $motif = '%' . strtr($recherche, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
+            foreach ([':nom', ':prenom', ':mail', ':nom_complet', ':nom_inverse'] as $parametre) {
+                $parametres[$parametre] = $motif;
+            }
+        }
+        if ($role !== '') {
+            $sql .= ' AND role = :role';
+            $parametres[':role'] = $role;
+        }
+        if ($id !== null) {
+            $sql .= ' AND id_utilisateur = :id';
+            $parametres[':id'] = $id;
+        }
+        $sql .= ' ORDER BY id_utilisateur ASC';
+
         try {
             $stmt = $this->db->prepare($sql);
-            return $stmt->execute([
-                'role' => $nouveauRole,
-                'id'   => $id,
+            foreach ($parametres as $nom => $valeur) {
+                $stmt->bindValue($nom, $valeur, is_int($valeur) ? PDO::PARAM_INT : PDO::PARAM_STR);
+            }
+            $stmt->execute();
+            $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        } catch (PDOException $e) {
+            error_log('Recherche utilisateurs : ' . $e->getMessage());
+            http_response_code(500);
+            die('Une erreur est survenue lors du traitement des données.');
+        }
+
+        return array_map(fn(array $row) => Utilisateur::fromArray($row), $rows);
+    }
+
+    // Eya : inscription et blocage/déblocage.
+    // Eya : état de connexion
+    public static function isAuthenticated(): bool
+    {
+        return !empty($_SESSION['utilisateur']);
+    }
+    // Eya : inscription et blocage/déblocage.
+    // Eya : contrôle du rôle
+    public static function hasRole(string $role): bool
+    {
+        return self::isAuthenticated() && ($_SESSION['utilisateur']['role'] ?? null) === $role;
+    }
+    // Eya : inscription et blocage/déblocage.
+    // Eya : unicité e-mail/pseudo
+    private function existsByEmailOrUsername(string $email, string $pseudo): bool
+    {
+        $db = config::getConnexion();
+        $sql = "SELECT id_utilisateur FROM utilisateur WHERE mail = :mail OR pseudo = :pseudo LIMIT 1";
+
+        try {
+            $query = $db->prepare($sql);
+            $query->execute(['mail' => $email, 'pseudo' => $pseudo]);
+            return (bool) $query->fetch();
+        } catch (PDOException $e) {
+            error_log('SQL utilisateur : ' . $e->getMessage());
+            http_response_code(500);
+            die('Une erreur est survenue lors du traitement des données.');
+        }
+    }
+    // Eya : inscription et blocage/déblocage.
+    // Eya : insertion du compte avec rôle user
+    private function insertUser(Utilisateur $utilisateur): bool
+    {
+        $db = config::getConnexion();
+        $sql = "INSERT INTO utilisateur (nom, prenom, pseudo, mail, mot_de_passe_hash, role, statut)
+                VALUES (:nom, :prenom, :pseudo, :mail, :mp, 'user', 'actif')";
+
+        try {
+            $query = $db->prepare($sql);
+            return $query->execute([
+                'nom' => $utilisateur->getNom(),
+                'prenom' => $utilisateur->getPrenom(),
+                'pseudo' => $utilisateur->getPseudo(),
+                'mail' => $utilisateur->getEmail(),
+                'mp' => $utilisateur->getMp(),
             ]);
         } catch (PDOException $e) {
-            die('Erreur: ' . $e->getMessage());
+            error_log('SQL utilisateur : ' . $e->getMessage());
+            http_response_code(500);
+            die('Une erreur est survenue lors du traitement des données.');
         }
     }
-
-    // Alias en anglais / workshop pour changerRole
-    public function changeRole(int $id, string $nouveauRole): bool
+    // Eya : inscription et blocage/déblocage.
+    // Eya : inscription, Houssem : vérification CSRF
+    public function register(array $post): array
     {
-        return $this->changerRole($id, $nouveauRole);
+        $errors = [];
+        if (!AuthController::verifyCsrfToken($post['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null)) { return ['Jeton de sécurité invalide. Rechargez la page.']; }
+        foreach (['prenom', 'nom', 'pseudo', 'email', 'mot_de_passe', 'confirmer_mot_de_passe'] as $field) {
+            if (!is_string($post[$field] ?? null)) { return ['Tous les champs sont obligatoires.']; }
+        }
+
+        $prenom = trim($post['prenom'] ?? '');
+        $nom = trim($post['nom'] ?? '');
+        $pseudo = trim($post['pseudo'] ?? '');
+        $email = trim($post['email'] ?? '');
+        $motDePasse = $post['mot_de_passe'] ?? '';
+        $confirmation = $post['confirmer_mot_de_passe'] ?? '';
+
+        if ($prenom === '' || $nom === '' || $pseudo === '' || $email === '' || $motDePasse === '') {
+            $errors[] = "Tous les champs sont obligatoires.";
+        }
+        if (mb_strlen($prenom) > 100 || mb_strlen($nom) > 100) {
+            $errors[] = "Le nom et le prénom ne doivent pas dépasser 100 caractères.";
+        }
+        if (!preg_match('/^[a-zA-Z0-9_\-]{3,50}$/', $pseudo)) {
+            $errors[] = "Le pseudo doit contenir de 3 à 50 caractères (lettres, chiffres, _ ou -).";
+        }
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 254) {
+            $errors[] = "L'adresse e-mail n'est pas valide.";
+        }
+        if (strlen($motDePasse) < 8 || strpos($motDePasse, chr(0)) !== false) {
+            $errors[] = "Le mot de passe doit contenir au moins 8 caractères.";
+        }
+        if ($motDePasse !== $confirmation) {
+            $errors[] = "Les mots de passe ne correspondent pas.";
+        }
+
+        if (!empty($errors)) {
+            return $errors;
+        }
+
+        if ($this->existsByEmailOrUsername($email, $pseudo)) {
+            $errors[] = "Cet e-mail ou ce pseudo est déjà utilisé.";
+            return $errors;
+        }
+
+        // Hachage sécurisé du mot de passe (bcrypt)
+        $hash = password_hash($motDePasse, PASSWORD_DEFAULT);
+
+        $utilisateur = new Utilisateur($nom, $prenom, $email, $hash, new DateTimeImmutable("now"), "");
+        $utilisateur->setPseudo($pseudo);
+
+        if (!$this->insertUser($utilisateur)) {
+            $errors[] = "Une erreur est survenue lors de la création du compte.";
+        }
+
+        return $errors;
     }
-
-    public function updateRole(int $id, string $nouveauRole): bool
+    // Eya : inscription et blocage/déblocage.
+    // Eya : blocage
+    public function bloquerUtilisateur(int $id): array
     {
-        return $this->changerRole($id, $nouveauRole);
+        return $this->changerStatut($id, 'bloque');
     }
-
-    /**
-     * Récupère un utilisateur par son adresse e-mail.
-     * @param string $email Adresse e-mail recherchée
-     * @return Utilisateur|null L'objet Utilisateur ou null si introuvable
-     */
-    public function getUtilisateurParEmail(string $email): ?Utilisateur
+    // Eya : inscription et blocage/déblocage.
+    // Eya : déblocage
+    public function debloquerUtilisateur(int $id): array
     {
+        return $this->changerStatut($id, 'actif');
+    }
+    // Eya : inscription et blocage/déblocage.
+    // Eya : lecture du statut
+    private function findStatutById(int $id): ?string
+    {
+        $db = config::getConnexion();
+        $sql = "SELECT statut FROM utilisateur WHERE id_utilisateur = :id LIMIT 1";
+
         try {
-            $stmt = $this->db->prepare('SELECT * FROM utilisateur WHERE mail = :mail LIMIT 1');
-            $stmt->execute(['mail' => trim($email)]);
-            $row = $stmt->fetch();
+            $query = $db->prepare($sql);
+            $query->execute(['id' => $id]);
+            $ligne = $query->fetch();
         } catch (PDOException $e) {
-            die('Erreur: ' . $e->getMessage());
+            error_log('SQL utilisateur : ' . $e->getMessage());
+            http_response_code(500);
+            die('Une erreur est survenue lors du traitement des données.');
         }
 
-        return $row ? Utilisateur::fromArray($row) : null;
+        return $ligne ? $ligne['statut'] : null;
     }
-
-    public function getUtilisateurByEmail(string $email): ?Utilisateur
+    // Eya : inscription et blocage/déblocage.
+    // Eya : changement de statut et protection de son compte
+    private function changerStatut(int $id, string $statut): array
     {
-        return $this->getUtilisateurParEmail($email);
-    }
+        $errors = [];
 
-    // Alias workshop (5.1)
-    public function findByEmail(string $email): ?Utilisateur
-    {
-        return $this->getUtilisateurParEmail($email);
-    }
-
-    /**
-     * Modifie le rôle d'un utilisateur identifié par son adresse e-mail.
-     * @param string $email Adresse e-mail du compte
-     * @param string $nouveauRole 'user' ou 'admin'
-     * @return bool true si le rôle a été modifié
-     */
-    public function changerRoleParEmail(string $email, string $nouveauRole): bool
-    {
-        $u = $this->getUtilisateurParEmail($email);
-        if (!$u || $u->getId() === null) {
-            return false;
+        // Seul un administrateur connecté peut bloquer / débloquer
+        if (!self::hasRole('admin')) {
+            $errors[] = "Accès refusé : action réservée aux administrateurs.";
+            return $errors;
         }
 
-        return $this->changerRole($u->getId(), $nouveauRole);
-    }
+        $statutActuel = $this->findStatutById($id);
+        if ($statutActuel === null) {
+            $errors[] = "Ce compte n'existe pas.";
+            return $errors;
+        }
 
-    public function changeRoleByEmail(string $email, string $nouveauRole): bool
-    {
-        return $this->changerRoleParEmail($email, $nouveauRole);
+        // Un admin ne doit pas pouvoir se bloquer lui-même (il ne pourrait plus se connecter)
+        if ($statut === 'bloque' && (int) ($_SESSION['utilisateur']['id_utilisateur'] ?? 0) === $id) {
+            $errors[] = "Vous ne pouvez pas bloquer votre propre compte.";
+            return $errors;
+        }
+
+        if ($statutActuel === $statut) {
+            $errors[] = $statut === 'bloque' ? "Ce compte est déjà bloqué." : "Ce compte est déjà actif.";
+            return $errors;
+        }
+
+        $db = config::getConnexion();
+        $sql = "UPDATE utilisateur SET statut = :statut WHERE id_utilisateur = :id";
+
+        try {
+            $query = $db->prepare($sql);
+            $query->execute(['statut' => $statut, 'id' => $id]);
+        } catch (PDOException $e) {
+            error_log('SQL utilisateur : ' . $e->getMessage());
+            http_response_code(500);
+            die('Une erreur est survenue lors du traitement des données.');
+        }
+
+        return $errors;
     }
 
     // ==============================================================
-    // [AJOUT UTILISATEUR] CRUD Admin · Ajout d'un aventurier
+    // Mohamed : AJOUT D'UN COMPTE ET CHANGEMENT DE RÔLE (back-office)
     // ==============================================================
 
-    /**
-     * Vérifie si une adresse e-mail existe déjà en base de données.
-     */
+    // Mohamed : e-mail déjà utilisé ?
     public function emailExiste(string $email, ?int $exclureId = null): bool
     {
         $sql = 'SELECT COUNT(*) FROM utilisateur WHERE mail = :mail';
@@ -385,44 +575,57 @@ class UtilisateurC
             $sql .= ' AND id_utilisateur != :id';
             $params['id'] = $exclureId;
         }
-        try {
-            $stmt = $this->db->prepare($sql);
-            $stmt->execute($params);
-            return (int) $stmt->fetchColumn() > 0;
-        } catch (PDOException $e) {
-            die('Erreur: ' . $e->getMessage());
-        }
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        return (int) $stmt->fetchColumn() > 0;
     }
 
-    /**
-     * Vérifie les données saisies pour l'ajout d'un utilisateur.
-     * @param array $data Données du formulaire POST
-     * @return array Tableau des erreurs (clé => message), vide si valide
-     */
+    // Pseudo déjà utilisé ?
+    public function pseudoExiste(string $pseudo, ?int $exclureId = null): bool
+    {
+        $sql = 'SELECT COUNT(*) FROM utilisateur WHERE pseudo = :pseudo';
+        $params = ['pseudo' => $pseudo];
+        if ($exclureId !== null) {
+            $sql .= ' AND id_utilisateur != :id';
+            $params['id'] = $exclureId;
+        }
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        return (int) $stmt->fetchColumn() > 0;
+    }
+
+    // Mohamed : validation du formulaire addUser.php
     public function verifierAjout(array $data): array
     {
         $errors = [];
         $nom = trim((string) ($data['nom'] ?? ''));
         $prenom = trim((string) ($data['prenom'] ?? ''));
+        $pseudo = trim((string) ($data['pseudo'] ?? ''));
         $mail = trim((string) ($data['mail'] ?? $data['email'] ?? ''));
         $password = (string) ($data['mot_de_passe'] ?? $data['password'] ?? '');
-        $confirmPassword = isset($data['confirmer_mot_de_passe']) ? (string) $data['confirmer_mot_de_passe'] : (isset($data['confirm_password']) ? (string) $data['confirm_password'] : null);
+        $confirmPassword = isset($data['confirmer_mot_de_passe']) ? (string) $data['confirmer_mot_de_passe'] : null;
         $role = (string) ($data['role'] ?? 'user');
         $statut = (string) ($data['statut'] ?? 'actif');
 
-        if (empty($nom)) {
+        if ($nom === '') {
             $errors['nom'] = "Le nom est obligatoire.";
         } elseif (mb_strlen($nom) > 100) {
             $errors['nom'] = "Le nom ne doit pas dépasser 100 caractères.";
         }
-
-        if (empty($prenom)) {
+        if ($prenom === '') {
             $errors['prenom'] = "Le prénom est obligatoire.";
         } elseif (mb_strlen($prenom) > 100) {
             $errors['prenom'] = "Le prénom ne doit pas dépasser 100 caractères.";
         }
-
-        if (empty($mail)) {
+        // Mêmes règles que l'inscription (register)
+        if ($pseudo === '') {
+            $errors['pseudo'] = "Le pseudo est obligatoire.";
+        } elseif (!preg_match('/^[a-zA-Z0-9_\-]{3,50}$/', $pseudo)) {
+            $errors['pseudo'] = "Le pseudo doit contenir de 3 à 50 caractères (lettres, chiffres, _ ou -).";
+        } elseif ($this->pseudoExiste($pseudo)) {
+            $errors['pseudo'] = "Ce pseudo est déjà utilisé par un autre aventurier.";
+        }
+        if ($mail === '') {
             $errors['mail'] = "L'adresse e-mail est obligatoire.";
         } elseif (!filter_var($mail, FILTER_VALIDATE_EMAIL)) {
             $errors['mail'] = "L'adresse e-mail n'est pas valide.";
@@ -431,351 +634,89 @@ class UtilisateurC
         } elseif ($this->emailExiste($mail)) {
             $errors['mail'] = "Cette adresse e-mail est déjà utilisée par un autre aventurier.";
         }
-
-        if (empty($password)) {
+        if ($password === '') {
             $errors['mot_de_passe'] = "Le mot de passe est obligatoire.";
-        } elseif (strlen($password) < 6) {
-            $errors['mot_de_passe'] = "Le mot de passe doit contenir au moins 6 caractères.";
+        } elseif (strlen($password) < 8) {
+            // Intégration : même longueur minimale que updateUtilisateur().
+            $errors['mot_de_passe'] = "Le mot de passe doit contenir au moins 8 caractères.";
         }
-
         if ($confirmPassword !== null && $password !== $confirmPassword) {
             $errors['confirmer_mot_de_passe'] = "Les mots de passe ne correspondent pas.";
         }
-
         if (!in_array($role, ['user', 'admin'], true)) {
             $errors['role'] = "Le rôle sélectionné est invalide.";
         }
-
         if (!in_array($statut, ['actif', 'bloque'], true)) {
             $errors['statut'] = "Le statut sélectionné est invalide.";
         }
-
         return $errors;
     }
 
-    /**
-     * Enregistre un nouvel utilisateur en base de données.
-     * Respecte l'architecture MVC du workshop : toute requête SQL
-     * est encapsulée dans le contrôleur.
-     *
-     * @param Utilisateur $utilisateur Objet représentant l'utilisateur
-     * @return bool true si inséré avec succès
-     */
+    // Mohamed : insertion d'un compte créé par un admin (mot de passe déjà haché par addUser.php)
     public function addUtilisateur(Utilisateur $utilisateur): bool
     {
-        $img = $utilisateur->getImgProfil() ?: 'renard';
-
-        // Assurer que la clé étrangère img_profil existe dans la table images
-        try {
-            $checkImg = $this->db->prepare('SELECT id_image FROM images WHERE id_image = :img LIMIT 1');
-            $checkImg->execute(['img' => $img]);
-            if (!$checkImg->fetch()) {
-                $insertImg = $this->db->prepare('INSERT INTO images (id_image) VALUES (:img)');
-                $insertImg->execute(['img' => $img]);
+        // Intégration : img_profil est une clé étrangère vers images. Si l'avatar demandé
+        // n'existe pas dans cette table, le compte est créé sans avatar plutôt que d'échouer.
+        $img = $utilisateur->getImgProfil();
+        if ($img !== '') {
+            $check = $this->db->prepare('SELECT 1 FROM images WHERE id_image = :img LIMIT 1');
+            $check->execute(['img' => $img]);
+            if (!$check->fetchColumn()) {
+                $img = '';
             }
-        } catch (PDOException) {
-            // Continuer si images est géré différemment
         }
-
-        $sql = 'INSERT INTO utilisateur (
-                    nom, prenom, mail, mot_de_passe_hash, role, statut,
-                    total_xp, niveau, img_profil, derniere_prolongation_at, id_totem, id_guilde
-                ) VALUES (
-                    :nom, :prenom, :mail, :mp, :role, :statut,
-                    :total_xp, :niveau, :img_profil, :derniere_prolongation_at, :id_totem, :id_guilde
-                )';
 
         try {
-            $stmt = $this->db->prepare($sql);
-            $res = $stmt->execute([
-                'nom'                      => $utilisateur->getNom(),
-                'prenom'                   => $utilisateur->getPrenom(),
-                'mail'                     => $utilisateur->getEmail(),
-                'mp'                       => $utilisateur->getMp(),
-                'role'                     => $utilisateur->getRole() ?: 'user',
-                'statut'                   => $utilisateur->getStatut() ?: 'actif',
-                'total_xp'                 => $utilisateur->getXp(),
-                'niveau'                   => $utilisateur->getNiveau(),
-                'img_profil'               => $img,
-                'derniere_prolongation_at' => $utilisateur->getDerniereProlongationAt()?->format('Y-m-d H:i:s'),
-                'id_totem'                 => $utilisateur->getIdTotem(),
-                'id_guilde'                => $utilisateur->getIdGuilde(),
-            ]);
-
-            if ($res) {
-                $utilisateur->setId((int) $this->db->lastInsertId());
-                return true;
-            }
-            return false;
-        } catch (PDOException $e) {
-            die('Erreur: ' . $e->getMessage());
-        }
-    }
-
-    // Alias pour addUtilisateur (nommage standard workshop)
-    public function ajouterUtilisateur(Utilisateur $utilisateur): bool
-    {
-        return $this->addUtilisateur($utilisateur);
-    }
-
-    public function createUtilisateur(Utilisateur $utilisateur): bool
-    {
-        return $this->addUtilisateur($utilisateur);
-    }
-
-    /**
-     * Supprime un utilisateur après contrôle verifierSuppression().
-     */
-    public function deleteUtilisateur(int $id): bool
-    {
-        $errors = $this->verifierSuppression($id);
-        if (!empty($errors)) {
-            return false;
-        }
-
-        $sql = 'DELETE FROM utilisateur WHERE id_utilisateur = :id';
-        try {
-            $stmt = $this->db->prepare($sql);
-            return $stmt->execute(['id' => $id]);
-        } catch (PDOException $e) {
-            die('Erreur: ' . $e->getMessage());
-        }
-    }
-
-    // ==============================================================
-    // MÉTHODES DÉJÀ PRÉSENTES (utilisées par modifier-profil.php
-    // et login.php) — [DARINE · CORRECTION] voir commentaires.
-    // ==============================================================
-
-    // [DARINE · CORRECTION] La colonne s'appelle id_utilisateur (et non id) :
-    // l'ancienne requête "WHERE id = :id" échouait toujours.
-    // La signature (Utilisateur, int $id) est gardée pour ne pas casser
-    // modifier-profil.php ; c'est bien $id qui est utilisé maintenant
-    // (avant il était ignoré).
-    public function updateUtilisateur(Utilisateur $utilisateur, int $id): void
-    {
-        $sql = 'UPDATE utilisateur SET
-                    nom = :nom,
-                    prenom = :prenom,
-                    mail = :mail,
-                    mot_de_passe_hash = :mp
-                WHERE id_utilisateur = :id';
-
-        try {
-            $query = $this->db->prepare($sql);
-            $query->execute([
-                'id' => $id,
+            $stmt = $this->db->prepare(
+                'INSERT INTO utilisateur (nom, prenom, pseudo, mail, mot_de_passe_hash, role, statut, total_xp, niveau, img_profil)
+                 VALUES (:nom, :prenom, :pseudo, :mail, :mp, :role, :statut, :total_xp, :niveau, :img_profil)'
+            );
+            $pseudo = $utilisateur->getPseudo();
+            $ok = $stmt->execute([
                 'nom' => $utilisateur->getNom(),
                 'prenom' => $utilisateur->getPrenom(),
+                'pseudo' => $pseudo !== '' ? $pseudo : null,
                 'mail' => $utilisateur->getEmail(),
                 'mp' => $utilisateur->getMp(),
+                'role' => $utilisateur->getRole() ?: 'user',
+                'statut' => $utilisateur->getStatut() ?: 'actif',
+                'total_xp' => $utilisateur->getXp(),
+                'niveau' => max(1, $utilisateur->getNiveau()),
+                'img_profil' => $img !== '' ? $img : null,
             ]);
+            if ($ok) {
+                $utilisateur->setId((int) $this->db->lastInsertId());
+            }
+            return $ok;
         } catch (PDOException $e) {
-            die('Erreur: ' . $e->getMessage());
-        }
-    }
-
-    // ==============================================================
-    // [WORKSHOP 7.4] PROTECTION CSRF
-    // ==============================================================
-
-    /**
-     * Génère ou récupère le token CSRF unique de la session courante.
-     */
-    public function getCsrfToken(): string
-    {
-        if (session_status() === PHP_SESSION_NONE) {
-            session_start();
-        }
-        if (empty($_SESSION['csrf_token'])) {
-            $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-        }
-        return $_SESSION['csrf_token'];
-    }
-
-    /**
-     * Vérifie la validité du token CSRF fourni.
-     */
-    public function verifyCsrfToken(?string $token): bool
-    {
-        if (session_status() === PHP_SESSION_NONE) {
-            session_start();
-        }
-        if (!$token || empty($_SESSION['csrf_token'])) {
+            error_log('Ajout utilisateur : ' . $e->getMessage());
             return false;
         }
-        return hash_equals($_SESSION['csrf_token'], $token);
     }
 
-    // ==============================================================
-    // [WORKSHOP 5.1 & 5.2] AUTHENTIFICATION · CONNEXION (LOGIN)
-    // --------------------------------------------------------------
-    // Règle du workshop :
-    // 1. Vérification des champs obligatoires
-    // 2. Recherche par e-mail préparée (pas d'injection SQL)
-    // 3. Comparaison sécurisée avec password_verify()
-    // 4. Message d'erreur générique : "E-mail ou mot de passe incorrect."
-    //    (ne jamais révéler si l'e-mail existe ou non)
-    // 5. Régénération de session (session_regenerate_id(true)) contre
-    //    la fixation de session
-    // 6. Remplissage des variables de session (user_id, username, role...)
-    // ==============================================================
-
-    /**
-     * Authentifie un utilisateur (vérification email + mot de passe hashé).
-     *
-     * Signature polyvalente :
-     * - $utilisateurC->login($_POST)          -> renvoie un tableau d'erreurs (vide [] si succès) [Workshop 5.1]
-     * - $utilisateurC->login($email, $mdp)     -> renvoie les infos utilisateur (array) ou null   [Compatibilité YallaQuest]
-     *
-     * @param array|string $input Tableau POST ou adresse e-mail
-     * @param string|null $passwordParam Mot de passe si appelé avec 2 chaînes
-     * @return array|null Tableau d'erreurs (Workshop), tableau utilisateur ou null (legacy)
-     */
-    public function login(array|string $input, ?string $passwordParam = null): mixed
+    // Mohamed : recherche d'un compte par e-mail (changeRole.php)
+    public function getUtilisateurParEmail(string $email): ?Utilisateur
     {
-        // Cas 1 : Style Workshop (appel avec tableau $_POST)
-        if (is_array($input)) {
-            $errors = [];
-
-            // CSRF si présent dans le formulaire
-            if (isset($input['csrf_token']) && !$this->verifyCsrfToken($input['csrf_token'])) {
-                $errors[] = "Token de sécurité invalide. Veuillez rafraîchir la page et réessayer.";
-                return $errors;
-            }
-
-            $email = trim((string) ($input['email'] ?? $input['mail'] ?? ''));
-            $password = (string) ($input['mot_de_passe'] ?? $input['password'] ?? '');
-
-            if ($email === '' || $password === '') {
-                $errors[] = "Veuillez saisir votre e-mail et votre mot de passe.";
-                return $errors;
-            }
-
-            if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-                $errors[] = "L'adresse e-mail n'est pas valide.";
-                return $errors;
-            }
-
-            // Vérifier QUI est l'utilisateur dans la table `utilisateur`
-            $user = $this->findByEmail($email);
-
-            // Message volontairement générique : ne révèle jamais si l'e-mail existe (Workshop 5.1)
-            if (!$user || !password_verify($password, $user->getMp())) {
-                $errors[] = "E-mail ou mot de passe incorrect.";
-                return $errors;
-            }
-
-            // Vérification du statut (actif ou bloqué)
-            if ($user->getStatut() === 'bloque') {
-                $errors[] = "Votre compte est bloqué. Veuillez contacter un administrateur.";
-                return $errors;
-            }
-
-            // Démarrage de session si nécessaire
-            if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
-                session_start();
-            }
-
-            // Protection contre la fixation de session (Workshop 5.1)
-            if (!headers_sent() && session_status() === PHP_SESSION_ACTIVE) {
-                session_regenerate_id(true);
-            }
-
-            // Clés de session du Workshop (Partie 5.1 & 5.5)
-            $_SESSION['user_id'] = $user->getId();
-            $_SESSION['username'] = $user->getUsername();
-            $_SESSION['email'] = $user->getEmail();
-            $_SESSION['role'] = $user->getRole();
-            $_SESSION['statut'] = $user->getStatut();
-            $_SESSION['last_activity'] = time();
-
-            // Rétrocompatibilité totale avec les autres modules YallaQuest
-            $_SESSION['utilisateur'] = [
-                'id_utilisateur' => $user->getId(),
-                'nom'            => $user->getNom(),
-                'prenom'         => $user->getPrenom(),
-                'mail'           => $user->getEmail(),
-                'role'           => $user->getRole(),
-                'statut'         => $user->getStatut(),
-                'total_xp'       => $user->getXp(),
-                'niveau'         => $user->getNiveau(),
-                'img_profil'     => $user->getImgProfil(),
-            ];
-
-            return []; // Succès (aucune erreur)
-        }
-
-        // Cas 2 : Appel direct login($email, $password)
-        $email = trim((string) $input);
-        $password = (string) ($passwordParam ?? '');
-
-        if ($email === '' || $password === '') {
-            return null;
-        }
-
-        $user = $this->findByEmail($email);
-        if (!$user || !password_verify($password, $user->getMp()) || $user->getStatut() === 'bloque') {
-            return null;
-        }
-
-        if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
-            session_start();
-        }
-        if (!headers_sent() && session_status() === PHP_SESSION_ACTIVE) {
-            session_regenerate_id(true);
-        }
-
-        $_SESSION['user_id'] = $user->getId();
-        $_SESSION['username'] = $user->getUsername();
-        $_SESSION['email'] = $user->getEmail();
-        $_SESSION['role'] = $user->getRole();
-        $_SESSION['statut'] = $user->getStatut();
-        $_SESSION['last_activity'] = time();
-
-        $_SESSION['utilisateur'] = [
-            'id_utilisateur' => $user->getId(),
-            'nom'            => $user->getNom(),
-            'prenom'         => $user->getPrenom(),
-            'mail'           => $user->getEmail(),
-            'role'           => $user->getRole(),
-            'statut'         => $user->getStatut(),
-            'total_xp'       => $user->getXp(),
-            'niveau'         => $user->getNiveau(),
-            'img_profil'     => $user->getImgProfil(),
-        ];
-
-        return $_SESSION['utilisateur'];
+        $stmt = $this->db->prepare('SELECT * FROM utilisateur WHERE mail = :mail LIMIT 1');
+        $stmt->execute(['mail' => trim($email)]);
+        $row = $stmt->fetch();
+        return $row ? Utilisateur::fromArray($row) : null;
     }
 
-    // ==============================================================
-    // [WORKSHOP 5.1] DÉCONNEXION (LOGOUT)
-    // --------------------------------------------------------------
-    // Vide la session, supprime le cookie PHPSESSID et détruit la session.
-    // ==============================================================
-    public function logout(): void
+    // Mohamed : changement de rôle, avec la règle de Darine (pas de rétrogradation de soi-même)
+    public function changerRole(int $id, string $nouveauRole): bool
     {
-        if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
-            session_start();
+        if ($id < 1 || !in_array($nouveauRole, ['user', 'admin'], true)
+            || !empty($this->verifierChangementRole($id, $nouveauRole))) {
+            return false;
         }
-
-        $_SESSION = [];
-
-        if (!headers_sent() && ini_get('session.use_cookies')) {
-            $params = session_get_cookie_params();
-            setcookie(
-                session_name(),
-                '',
-                time() - 42000,
-                $params['path'] ?? '/',
-                $params['domain'] ?? '',
-                $params['secure'] ?? false,
-                $params['httponly'] ?? true
-            );
-        }
-
-        if (session_status() === PHP_SESSION_ACTIVE) {
-            session_destroy();
+        try {
+            $stmt = $this->db->prepare('UPDATE utilisateur SET role = :role WHERE id_utilisateur = :id');
+            $stmt->execute(['role' => $nouveauRole, 'id' => $id]);
+            return $stmt->rowCount() === 1;
+        } catch (PDOException $e) {
+            error_log('Changement de rôle : ' . $e->getMessage());
+            return false;
         }
     }
 }

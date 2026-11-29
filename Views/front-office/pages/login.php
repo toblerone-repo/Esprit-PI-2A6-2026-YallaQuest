@@ -1,82 +1,40 @@
 <?php
-/* =====================================================================
-   [WORKSHOP 5.1, 5.2, 5.5, 7.4] Page de Connexion (Login)
-   ---------------------------------------------------------------------
-   Architecture MVC : la vue ne contient aucune requête SQL.
-   Toute la vérification d'authentification passe par le Contrôleur
-   UtilisateurC::login($_POST).
-   ===================================================================== */
-
-// [WORKSHOP 5.5] Démarrage sécurisé de la session
-ini_set('session.use_strict_mode', '1');   // Refuse les ID de session non générés par le serveur
-ini_set('session.cookie_httponly', '1');   // Inaccessible au JavaScript (anti-vol de session XSS)
-ini_set('session.cookie_samesite', 'Lax'); // Limite le CSRF
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
+// Amine : connexion via le routeur. Eya : confirmation d’inscription. Houssem : CSRF/XSS.
+require_once __DIR__ . '/../../../Controllers/AuthController.php';
+$csrfToken = AuthController::getCsrfToken();
+$cspNonce = $cspNonce ?? bin2hex(random_bytes(16));
+$currentPage = 'login';
+if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELETE'], true)
+    && !AuthController::verifyCsrfToken($_POST['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null)) {
+    http_response_code(403);
+    exit('Jeton de sécurité invalide. Rechargez la page.');
 }
 
-// [WORKSHOP 5.5] Expiration par inactivité (30 minutes)
-$sessionLifetime = 1800;
-if (isset($_SESSION['last_activity']) && (time() - $_SESSION['last_activity'] > $sessionLifetime)) {
-    $_SESSION = [];
-    session_destroy();
-    session_start();
-}
-$_SESSION['last_activity'] = time();
+/* PARTIE 5 : vue de connexion (index.php?action=login).
+   Vue seulement : la vérification est faite par AuthController::login(), appelé par le routeur,
+   qui fournit $errors (liste des erreurs) et $email (valeur à remettre dans le champ).
+   <base> : la page est servie par index.php ; les chemins restent relatifs à ce dossier. */
 
-// [WORKSHOP 7.5] En-têtes HTTP de sécurité
-if (!headers_sent()) {
-    header('X-Frame-Options: DENY');
-    header('X-Content-Type-Options: nosniff');
-    header('Referrer-Policy: strict-origin-when-cross-origin');
-}
-
-require_once __DIR__ . '/../../../Controllers/utilisateurC.php';
-$utilisateurC = new UtilisateurC();
-
-// [WORKSHOP 5.2] Si déjà connecté : redirection immédiate vers l'espace approprié
-if (UtilisateurC::isAuthenticated()) {
-    $role = $_SESSION['role'] ?? ($_SESSION['utilisateur']['role'] ?? 'user');
-    $redirect = ($role === 'admin') ? '../../back-office/pages/listuser.php' : 'page-profil.php';
-    header('Location: ' . $redirect);
+// Accès direct au fichier : on repasse par le routeur.
+if (!defined('YQ_ROUTEUR')) {
+    header('Location: ../../../index.php?action=login' . (!empty($_GET['registered']) ? '&registered=1' : ''));
     exit();
 }
 
 $pageTitle = 'Connexion · Yalla Quest';
-$erreur = '';
-$succes = '';
+$erreur = $errors[0] ?? '';
 $email = $email ?? '';
-
-if (!empty($_GET['registered'])) {
-    $succes = 'Compte créé avec succès ! Vous pouvez maintenant vous connecter.';
-}
-
-// [WORKSHOP 5.1] Traitement du formulaire POST via le Contrôleur
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $email = trim((string) ($_POST['email'] ?? ''));
-    $errors = $utilisateurC->login($_POST);
-
-    if (empty($errors)) {
-        // Authentification réussie -> Redirection selon le rôle (Workshop 5.2 & 6.4)
-        $role = $_SESSION['role'] ?? ($_SESSION['utilisateur']['role'] ?? 'user');
-        $redirect = ($role === 'admin') ? '../../back-office/pages/listuser.php' : 'page-profil.php';
-        header('Location: ' . $redirect);
-        exit();
-    } else {
-        $erreur = implode(' ', $errors);
-    }
-}
-
-// [WORKSHOP 7.4] Jeton CSRF
-$csrfToken = $utilisateurC->getCsrfToken();
 ?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+<meta name="csrf-token" content="<?= htmlspecialchars($csrfToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= htmlspecialchars($pageTitle) ?></title>
+    <base href="Views/front-office/pages/">
+    <title><?= htmlspecialchars($pageTitle, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></title>
     <link rel="stylesheet" href="../../css/front-objectifs-styles.css">
+    <link rel="stylesheet" href="../../css/session-timeout.css">
 </head>
 <body>
     <main class="auth">
@@ -89,24 +47,26 @@ $csrfToken = $utilisateurC->getCsrfToken();
                     <p class="about">« Chaque habitude est une quête. »</p>
                 </div>
 
-                <?php if ($succes !== ''): ?>
-                    <div class="alert alert-success" style="background:#e6f4ea; color:#188038; border:1px solid #b7dfc2; margin-bottom:14px; padding:10px 14px; border-radius:6px; font-size:13px;" role="status">
-                        <?= htmlspecialchars($succes) ?>
-                    </div>
+                <?php if (!empty($sessionExpiree)): ?>
+                <!-- Amine : message après déconnexion par inactivité. -->
+                <p class="session-expiree" role="status">Ta session a été fermée après une période d'inactivité. Reconnecte-toi.</p>
                 <?php endif; ?>
 
-                <div id="loginError" class="alert" role="alert"<?= $erreur === '' ? ' hidden' : '' ?>><?= htmlspecialchars($erreur) ?></div>
+                <?php if (!empty($_GET['registered']) && $erreur === ''): ?>
+                <!-- Eya : confirmation après inscription. -->
+                <div class="alert success" role="status">Compte créé avec succès, tu peux maintenant te connecter.</div>
+                <?php endif; ?>
+                <div id="loginError" class="alert" role="alert"<?= $erreur === '' ? ' hidden' : '' ?>><?= htmlspecialchars($erreur, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></div>
 
-                <form id="loginForm" method="post" action="<?= htmlspecialchars($_SERVER['REQUEST_URI'] ?? 'login.php') ?>" novalidate>
-                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
-
+                <form id="loginForm" method="post" action="../../../index.php?action=login" novalidate>
+    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
                     <div class="field">
                         <label for="email">E-mail</label>
-                        <input class="input" type="email" id="email" name="email" autocomplete="email" placeholder="yassine@esprit.tn" value="<?= htmlspecialchars($email) ?>" required>
+                        <input class="input" type="email" id="email" name="email" autocomplete="email" placeholder="yassine@esprit.tn" value="<?= htmlspecialchars($email, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
                     </div>
                     <div class="field">
                         <label for="mot_de_passe">Mot de passe</label>
-                        <input class="input" type="password" id="mot_de_passe" name="mot_de_passe" autocomplete="current-password" required>
+                        <input class="input" type="password" id="mot_de_passe" name="mot_de_passe" autocomplete="current-password">
                     </div>
                     <button type="submit" class="btn primary block">Se connecter</button>
                 </form>
@@ -116,7 +76,8 @@ $csrfToken = $utilisateurC->getCsrfToken();
         </div>
     </main>
 
-<script src="../../js/ui.js"></script>
-<script src="../../js/validation.js"></script>
+<script nonce="<?= htmlspecialchars($cspNonce ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="../../js/regex.js"></script>
+<script nonce="<?= htmlspecialchars($cspNonce ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="../../js/ui.js"></script>
+<script nonce="<?= htmlspecialchars($cspNonce ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="../../js/validation.js"></script>
 </body>
 </html>
