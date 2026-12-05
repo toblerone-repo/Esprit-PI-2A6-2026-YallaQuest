@@ -33,7 +33,7 @@ $currentPage = $currentPage ?? '';
 <?php endif; ?>
 
 <?php if ($currentPage === 'front-objectifs' || $currentPage === 'join_now' || $currentPage === 'login'): ?>
-<link rel="stylesheet" href="../../css/front-objectifs-styles.css">
+<link rel="stylesheet" href="../../css/front-objectifs-styles.css?v=<?= (int) filemtime(__DIR__ . '/../../css/front-objectifs-styles.css') ?>">
 <?php endif; ?>
 
 <?php if ($currentPage === 'modifier-profil'): ?>

@@ -66,18 +66,35 @@ function ajouterChampEtape() {
 
     if (erreur) erreur.textContent = '';
 
-    // Créer la ligne de l'étape
+    ajouterEtapeAuFormulaire(texte);
+    inputEtape.value = '';
+    inputEtape.focus();
+}
+
+function ajouterEtapeAuFormulaire(texte) {
     var div = document.createElement('div');
     div.className = 'etape-item-row';
     div.style = "display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,0.05);padding:6px 12px;border-radius:6px;margin-bottom:6px;";
-    div.innerHTML =
-        '<input type="hidden" name="etapes[]" value="' + escapeHtml(texte) + '">' +
-        '<span class="etape-item-text">🔹 ' + escapeHtml(texte) + '</span>' +
-        '<button type="button" class="btn danger sm" onclick="this.parentElement.remove();" style="padding:2px 8px;font-size:12px;">✕</button>';
 
-    listeEtapes.appendChild(div);
-    inputEtape.value = '';
-    inputEtape.focus();
+    var champ = document.createElement('input');
+    champ.type = 'hidden';
+    champ.name = 'etapes[]';
+    champ.value = texte;
+
+    var libelle = document.createElement('span');
+    libelle.className = 'etape-item-text';
+    libelle.textContent = '🔹 ' + texte;
+
+    var retirer = document.createElement('button');
+    retirer.type = 'button';
+    retirer.className = 'btn danger sm';
+    retirer.style = 'padding:2px 8px;font-size:12px;';
+    retirer.textContent = '✕';
+    retirer.setAttribute('aria-label', 'Retirer l’étape');
+    retirer.addEventListener('click', function () { div.remove(); });
+
+    div.append(champ, libelle, retirer);
+    document.getElementById('listeChampsEtapes').append(div);
 }
 
 // 4. Validation du formulaire avant envoi
@@ -181,19 +198,6 @@ function filtrerObjectifs(statut, btn) {
     });
 }
 
-// Helper pour échapper le HTML
-function escapeHtml(text) {
-    if (text === null || text === undefined) return '';
-    var map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
-    var str = text.toString();
-    var out = '';
-    for (var i = 0; i < str.length; i++) {
-        var c = str.charAt(i);
-        out += map[c] !== undefined ? map[c] : c;
-    }
-    return out;
-}
-
 // Initialisation au chargement du DOM
 document.addEventListener('DOMContentLoaded', function() {
     var inputEtape = document.getElementById('nouvelleEtapeInput');
@@ -211,4 +215,278 @@ document.addEventListener('DOMContentLoaded', function() {
     if (params.get('succes') === '1') {
         showToast('Objectif enregistré avec succès !');
     }
+});
+
+document.addEventListener('DOMContentLoaded', function initialiserAssistantObjectif() {
+    const parId = (id) => document.getElementById(id);
+    const assistant = parId('objectifAssistant');
+    if (!assistant || typeof assistant.showModal !== 'function') return;
+
+    const modalBut = parId('dlgBut');
+    const lanceurs = [parId('objectifAssistantLaunch'), parId('objectifAssistantFromForm')];
+    const titre = parId('butTitre');
+    const note = parId('butNote');
+    const categorie = parId('butCat');
+    const competence = parId('butComp');
+    const debut = parId('butDateDebut');
+    const fin = parId('butDateFin');
+    const champEtape = parId('nouvelleEtapeInput');
+    const listeEtapes = parId('listeChampsEtapes');
+    const saisie = parId('objectifAssistantInput');
+    const libelle = parId('objectifAssistantLabel');
+    const messages = parId('objectifAssistantLog');
+    const messageBienvenue = messages.firstElementChild.textContent;
+    const apercu = parId('objectifAssistantPreview');
+    const champs = parId('objectifAssistantFields');
+    const toutAppliquer = parId('objectifAssistantApplyAll');
+    const passer = parId('objectifAssistantSkip');
+    const reinitialiser = parId('objectifAssistantReset');
+    const envoyer = parId('objectifAssistantSend');
+    const statut = parId('objectifAssistantStatus');
+    let lanceurActif;
+    let idee = '';
+    let precisions = [];
+    let questionsPosees = new Set();
+    let suggestion = null;
+    let enAttente = false;
+
+    lanceurs.forEach((lanceur) => {
+        lanceur.hidden = false;
+        lanceur.addEventListener('click', () => {
+            lanceurActif = lanceur;
+            lanceur.setAttribute('aria-expanded', 'true');
+            if (!idee && !saisie.value) saisie.value = titre.value.trim().slice(0, 150);
+            assistant.showModal();
+            saisie.focus();
+        });
+    });
+    parId('objectifAssistantClose').addEventListener('click', () => assistant.close());
+    assistant.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || event.isComposing) return;
+        event.preventDefault();
+        event.stopPropagation();
+        assistant.close();
+    });
+    assistant.addEventListener('close', () => {
+        if (assistant.open || !lanceurActif) return;
+        lanceurActif.setAttribute('aria-expanded', 'false');
+        if (!modalBut.open || modalBut.contains(lanceurActif)) lanceurActif.focus();
+    });
+
+    function afficherMessage(texte, utilisateur = false) {
+        const message = document.createElement('p');
+        message.className = 'objectif-assistant-message';
+        if (utilisateur) message.classList.add('utilisateur');
+        message.textContent = texte;
+        messages.append(message);
+        message.scrollIntoView({ block: 'nearest' });
+    }
+
+    function poserQuestion(cle, question) {
+        questionsPosees.add(cle);
+        libelle.textContent = 'Ta précision';
+        passer.hidden = false;
+        afficherMessage(question);
+    }
+
+    function continuer() {
+        const texte = idee.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+        const vague = texte.split(/\s+/).length <= 2
+            || /^(?:aller mieux|me sentir mieux|m['’]ameliorer|(?:etre|rester) en forme|(?:ameliorer|travailler) ma (?:sante|forme|condition physique))\s*[.!?]*$/.test(texte);
+        if (vague && !questionsPosees.has('action')) {
+            poserQuestion('action', 'Quelle action concrète veux-tu réaliser ?');
+            return;
+        }
+        const mesurable = /\d|chaque|par (semaine|jour|mois)|tous les|toutes les|quotidien|hebdomadaire|une fois/i;
+        if (!mesurable.test([idee, ...precisions].join(' ')) && !questionsPosees.has('rythme')) {
+            poserQuestion('rythme', 'À quel rythme veux-tu avancer ? Par exemple, trois fois par semaine.');
+            return;
+        }
+        demanderSuggestions();
+    }
+
+    async function demanderSuggestions() {
+        enAttente = true;
+        envoyer.disabled = true;
+        reinitialiser.disabled = true;
+        statut.textContent = 'Préparation des suggestions…';
+        const dateSaisie = (champ) => champ.value === champ.defaultValue ? null : champ.value;
+        try {
+            const token = document.querySelector('meta[name="csrf-token"]')?.content;
+            const reponse = await fetch('api/chat-objectif.php', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-Token': token || '' },
+                body: JSON.stringify({
+                    idee,
+                    precisions,
+                    categorie_id: Number(categorie?.value) || null,
+                    competence_id: Number(competence?.value) || null,
+                    date_debut: dateSaisie(debut),
+                    date_fin: dateSaisie(fin)
+                })
+            });
+            const resultat = await reponse.json();
+            if (!reponse.ok) throw new Error(resultat.error || 'L’assistant est indisponible.');
+            suggestion = resultat;
+            afficherSuggestions();
+            statut.textContent = reponse.headers.get('X-YallaQuest-Suggestions') === 'ollama'
+                ? 'Suggestions générées par Ollama.'
+                : 'Suggestions préparées avec les règles locales.';
+        } catch (erreur) {
+            statut.textContent = erreur instanceof SyntaxError ? 'Réponse de l’assistant illisible. Réessaie.' : erreur.message;
+            if (!saisie.value) saisie.value = idee;
+        } finally {
+            enAttente = false;
+            envoyer.disabled = false;
+            reinitialiser.disabled = false;
+        }
+    }
+
+    parId('objectifAssistantForm').addEventListener('submit', (event) => {
+        event.preventDefault();
+        const texte = saisie.value.trim();
+        if (!texte || enAttente) return;
+        const clarification = !passer.hidden;
+        passer.hidden = true;
+        libelle.textContent = 'Ton idée';
+        saisie.value = '';
+        if (clarification) {
+            precisions.push(texte);
+        } else {
+            idee = texte;
+            precisions = [];
+            questionsPosees = new Set();
+            suggestion = null;
+            apercu.hidden = true;
+            reinitialiser.hidden = false;
+            statut.textContent = '';
+        }
+        afficherMessage(texte, true);
+        continuer();
+    });
+
+    passer.addEventListener('click', () => {
+        passer.hidden = true;
+        libelle.textContent = 'Ton idée';
+        saisie.focus();
+        continuer();
+    });
+    reinitialiser.addEventListener('click', () => {
+        idee = '';
+        precisions = [];
+        questionsPosees.clear();
+        suggestion = null;
+        apercu.hidden = passer.hidden = reinitialiser.hidden = true;
+        libelle.textContent = 'Ton idée';
+        statut.textContent = '';
+        saisie.value = '';
+        messages.replaceChildren();
+        afficherMessage(messageBienvenue);
+        saisie.focus();
+    });
+
+    function option(select, valeur) {
+        return select && Array.from(select.options).find((item) => item.value === String(valeur));
+    }
+
+    function valeursSuggerees() {
+        return [
+            { champ: titre, label: 'Intitulé', valeur: idee },
+            { champ: note, label: 'Motivation', valeur: suggestion.note },
+            { champ: categorie, label: 'Catégorie', valeur: String(suggestion.categorie_id) },
+            { champ: competence, label: 'Compétence', valeur: String(suggestion.competence_id) },
+            { champ: debut, label: 'Date de début', valeur: suggestion.date_debut.replace(' ', 'T') },
+            { champ: fin, label: 'Date de fin', valeur: suggestion.date_fin.replace(' ', 'T') },
+            { champ: listeEtapes, label: 'Étapes', valeur: suggestion.etapes }
+        ];
+    }
+
+    function afficherSuggestions() {
+        champs.replaceChildren();
+        valeursSuggerees().forEach(({ champ, label, valeur }) => {
+            const ligne = document.createElement('div');
+            ligne.className = 'objectif-assistant-suggestion';
+            const detail = document.createElement('div');
+            const nom = document.createElement('strong');
+            nom.textContent = label;
+            detail.append(nom);
+
+            if (champ === listeEtapes) {
+                const liste = document.createElement('ol');
+                valeur.forEach((etape) => {
+                    const item = document.createElement('li');
+                    item.textContent = etape;
+                    liste.append(item);
+                });
+                detail.append(liste);
+            } else {
+                const texte = document.createElement('p');
+                if (champ === debut || champ === fin) {
+                    const [jour, heure] = valeur.split('T');
+                    texte.textContent = jour.split('-').reverse().join('/') + ' à ' + heure;
+                } else if (champ === categorie || champ === competence) {
+                    texte.textContent = option(champ, valeur)?.textContent || 'Option indisponible';
+                } else {
+                    texte.textContent = valeur;
+                }
+                detail.append(texte);
+            }
+
+            const bouton = document.createElement('button');
+            bouton.type = 'button';
+            bouton.className = 'btn sm';
+            bouton.textContent = 'Appliquer';
+            bouton.setAttribute('aria-label', 'Appliquer ' + label.toLowerCase());
+            bouton.addEventListener('click', () => appliquer(valeursSuggerees().filter((item) => item.label === label)));
+            ligne.append(detail, bouton);
+            champs.append(ligne);
+        });
+        apercu.hidden = false;
+        parId('objectifAssistantPreviewTitle').scrollIntoView({ block: 'nearest' });
+    }
+
+    function appliquer(propositions) {
+        const changements = propositions.filter(({ champ, valeur }) => {
+            if (!champ || (champ.tagName === 'SELECT' && !option(champ, valeur))) return false;
+            return champ === listeEtapes || champ.value !== valeur;
+        });
+        const conflits = changements.filter(({ champ }) => champ !== listeEtapes && champ.value.trim() !== '');
+        const remplacer = conflits.length === 0
+            || window.confirm('Remplacer les valeurs déjà renseignées pour ' + conflits.map(({ label }) => label.toLowerCase()).join(', ') + ' ?');
+        let aAppliquer = remplacer ? changements : changements.filter((item) => !conflits.includes(item));
+        const prochainDebut = aAppliquer.find(({ champ }) => champ === debut)?.valeur ?? debut.value;
+        const prochaineFin = aAppliquer.find(({ champ }) => champ === fin)?.valeur ?? fin.value;
+        const datesAppliquees = aAppliquer.some(({ champ }) => champ === debut || champ === fin);
+        const datesIncompatibles = datesAppliquees && prochainDebut && prochaineFin && prochaineFin <= prochainDebut;
+        if (datesIncompatibles) {
+            aAppliquer = aAppliquer.filter(({ champ }) => champ !== debut && champ !== fin);
+        }
+
+        let modifie = false;
+        aAppliquer.forEach(({ champ, valeur }) => {
+            if (champ === listeEtapes) {
+                const saisies = new Set(Array.from(listeEtapes.querySelectorAll('input'), (element) => element.value.trim()));
+                saisies.add(champEtape.value.trim());
+                valeur.filter((etape) => !saisies.has(etape)).forEach((etape) => {
+                    ajouterEtapeAuFormulaire(etape);
+                    modifie = true;
+                });
+            } else {
+                champ.value = valeur;
+                modifie = true;
+            }
+        });
+        statut.textContent = modifie ? 'Suggestions ajoutées au formulaire.' : 'Aucune valeur modifiée.';
+        if (!remplacer) statut.textContent += ' Les champs remplis ont été conservés.';
+        if (datesIncompatibles) statut.textContent += ' La fin doit suivre le début. Tu peux appliquer les deux dates ensemble.';
+        if (modifie && !modalBut.open) {
+            assistant.close();
+            ouvrirModal();
+        }
+    }
+
+    toutAppliquer.addEventListener('click', () => {
+        if (suggestion) appliquer(valeursSuggerees());
+    });
 });
