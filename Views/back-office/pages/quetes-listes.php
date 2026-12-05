@@ -243,6 +243,47 @@ require_once __DIR__ . '/../partials/head.php';
         <h2 id="liste-quete-titre">Quêtes disponibles</h2>
         <div class="container">
 
+            <form action="quetes-listes.php" method="get" id="form-recherche-quetes" novalidate>
+                <div class="recherche-champ">
+                    <label for="recherche-titre">Titre</label>
+                    <input type="text" id="recherche-titre" name="recherche_titre" class="form-control" placeholder="Rechercher une quête..." >
+                </div>
+
+                <div class="recherche-champ">
+                    <label for="recherche-competence">Compétence</label>
+                    <select name="recherche_competence" id="recherche-competence" class="custom-select">
+                        <option value="">Toutes</option>
+
+                        <?php
+                        foreach ($competences as $competence) { ?>
+                            <option value="<?php echo $competence['id_competence'] ?>">
+                                <?php htmlspecialchars($competence['nom']); ?>
+                            </option>
+                        <?php  }; ?>
+
+                    </select>
+                </div>
+
+                <div class="recherche-champ">
+                    <label for="recherche-difficulte">Difficulté</label>
+
+                    <select name="recherche_difficulte" id="recherche-difficulte" class="custom-select">
+                        <option value="">Toutes</option>
+                        <option value="Facile">Facile</option>
+                        <option value="Moyenne">Moyenne</option>
+                        <option value="Difficile">Difficile</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="btn btn-rechercher" name="rechercher" value="1">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    Rechercher
+                </button>
+
+                <p id="message-recherche-quetes"></p>
+
+            </form>
+
             <table class="table-liste">
                 <tr>
                     <th>Titre</th>
