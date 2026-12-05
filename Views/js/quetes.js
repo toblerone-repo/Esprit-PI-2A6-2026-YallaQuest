@@ -260,7 +260,7 @@ $(".action-btn.supp-btn").click(function (event) {
 
 });
 
-if (nbQuetesProgrammees >= 7) {
+if (typeof nbQuetesProgrammees!=="undefined" && nbQuetesProgrammees >= 7) {
     $("#charger-1quete-btn").prop("disabled", true);
     $(".surprise-btn").prop("disabled", true);
 };
@@ -386,4 +386,22 @@ $(".action-btn.supp-categorie-btn").click(function (event) {
         .fail(function () {
             alert("Impossible de supprimer la catégorie.");
         });
+});
+
+
+const formRecherche = document.getElementById("form-recherche-quetes");
+
+formRecherche?.addEventListener("submit", function (event) {
+    const titre = document.getElementById("recherche-titre").value.trim();
+    const competence = document.getElementById("recherche-competence").value;
+    const difficulte = document.getElementById("recherche-difficulte").value;
+    const message = document.getElementById("message-recherche-quetes");
+
+    if (titre === "" && competence ==="" && difficulte === "") {
+        event.preventDefault(); 
+        message.textContent = "Veuillez renseigner au moins un critère de recherche.";
+        return;
+    }
+     message.textContent = "" ;
+
 });
