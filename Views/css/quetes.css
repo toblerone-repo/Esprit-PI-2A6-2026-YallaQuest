@@ -46,6 +46,31 @@ body {
     box-shadow 0.25s ease;
 }
 
+.quete-carte.surprise {
+  border-color: var(--gold-color);
+  outline: 5px solid var(--gold-color);
+  outline-offset: -2px;
+
+  animation: surprise-glow 3s ease-in-out infinite;
+}
+
+@keyframes surprise-glow {
+  0%,
+  100% {
+    box-shadow:
+      0 0 8px 1px color-mix(in srgb, var(--gold-color) 50%, transparent),
+      0 0 16px 3px color-mix(in srgb, var(--gold-color) 20%, transparent);
+  }
+
+  50% {
+    box-shadow:
+      0 0 14px 2px color-mix(in srgb, var(--gold-color) 70%, transparent),
+      0 0 28px 5px color-mix(in srgb, var(--gold-color) 35%, transparent);
+  }
+}
+
+
+
 .quete-carte:hover {
   z-index: 100;
   transform: translateY(-12px) rotate(0deg) scale(1.05);
@@ -129,13 +154,16 @@ body {
   align-items: center;
 }
 
-#add-form-container, #modifier-queteprog-div, #ajouter-queteprog-div, #modifier-form-container {
+#add-form-container,
+#modifier-queteprog-div,
+#ajouter-queteprog-div,
+#modifier-form-container {
   display: flex;
   width: 100%;
   justify-content: center;
 }
 
-.form-container{
+.form-container {
   display: flex;
   flex-direction: column;
   width: 50%;
@@ -148,19 +176,23 @@ body {
   margin-bottom: 40px;
   background-color: var(--ivory-color);
 }
-#form-ajout-quete, #modifier-queteprog-form, #ajout-1quete-form, #form-modifier-quete,
-#form-ajout-categorie, #form-modifier-categorie {
+#form-ajout-quete,
+#modifier-queteprog-form,
+#ajout-1quete-form,
+#form-modifier-quete,
+#form-ajout-categorie,
+#form-modifier-categorie {
   display: none;
 }
 
 #modifier-queteprog-form .extension-msg {
-  text-align: center; 
+  text-align: center;
   color: var(--black-color);
   line-height: 1.6;
   margin-bottom: 20px;
 }
 
-#modifier-queteprog-form .extension-warning{
+#modifier-queteprog-form .extension-warning {
   background-color: rgba(215, 166, 75, 0.15);
   border-left: 4px solid var(--gold-color);
   border-radius: var(--radius-input);
@@ -171,12 +203,12 @@ body {
   margin-bottom: 25px;
 }
 
-#modifier-queteprog-form .btn-div-form{
+#modifier-queteprog-form .btn-div-form {
   gap: 12px;
   flex-wrap: wrap;
 }
 
-#modifier-queteprog-form .annuler-extension{
+#modifier-queteprog-form .annuler-extension {
   background: transparent;
   color: var(black);
   border: 1px solid var(--color-border);
@@ -185,10 +217,9 @@ body {
   cursor: pointer;
 }
 
-#modifier-queteprog-form .annuler-:hover{
-  background-color: rgba(21, 19, 31, 0.08);;
+#modifier-queteprog-form .annuler-:hover {
+  background-color: rgba(21, 19, 31, 0.08);
 }
-
 
 .form-title {
   font-size: 2.5rem;
@@ -200,7 +231,10 @@ body {
   font-family: var(--font-heading);
 }
 
-#quest-ajout, #quest-modifier, #categorie-ajout, #categorie-modifier {
+#quest-ajout,
+#quest-modifier,
+#categorie-ajout,
+#categorie-modifier {
   display: flex;
   flex-direction: column;
 }
@@ -266,7 +300,8 @@ body {
 }
 
 #filter-btn-div,
-#backoffice-btn-div-quete, #backoffice-btn-div-categorie {
+#backoffice-btn-div-quete,
+#backoffice-btn-div-categorie {
   margin-bottom: 20px;
   display: flex;
   justify-content: flex-end;
@@ -404,7 +439,8 @@ body {
   font-size: 5rem;
 }
 
-#liste-quete-titre, #liste-categorie-titre {
+#liste-quete-titre,
+#liste-categorie-titre {
   font-family: var(--font-heading);
   font-size: 1.75rem;
   font-weight: 400;
@@ -474,33 +510,32 @@ tr:hover td .action-btn {
 }
 
 #liste-quetes-cartes #etat-sans-programmation {
-    display: none;
+  display: none;
 }
 
-#liste-quetes-cartes.sans-programmation #etat-sans-programmation{
-    display: flex;
+#liste-quetes-cartes.sans-programmation #etat-sans-programmation {
+  display: flex;
 }
-
 
 #liste-quetes-cartes.sans-programmation #filter-btn-div,
 #liste-quetes-cartes.sans-programmation #modifier-queteprog-div,
-#liste-quetes-cartes.sans-programmation #quetes-grid, 
+#liste-quetes-cartes.sans-programmation #quetes-grid,
 #quete-prog-formulaire {
-    display: none;
+  display: none;
 }
 
-.message-erreur{
+.message-erreur {
   margin-top: 5px;
   font-size: 0.9rem;
-  color: #A8324A;
+  color: #a8324a;
 }
 
-body.page-quetes-programmation{
+body.page-quetes-programmation {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
 }
 
 .page-quetes-programmation > #liste-quetes-cartes {
-  flex-grow : 1; 
+  flex-grow: 1;
 }

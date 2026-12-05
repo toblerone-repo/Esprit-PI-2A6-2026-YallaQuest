@@ -18,7 +18,7 @@ class ProgrammationQueteC
     function readProgrammation(int $id_utilisateur)
     {
         $sql = "SELECT p.id_programmation, p.id_utilisateur, p.id_quete,
-                       p.date_debut, p.date_fin, p.statut,
+                       p.date_debut, p.date_fin, p.statut, p.surprise,
                        q.titre, q.difficulte, q.xp, co.nom AS competence
                 FROM programmation AS p
                 JOIN quete AS q ON p.id_quete = q.id_quete
@@ -46,8 +46,8 @@ class ProgrammationQueteC
 
     function insertNvProgrammation(ProgrammationQuete $prog_cree, int $id_utilisateur)
     {
-        $sql = "INSERT INTO programmation (id_quete, id_utilisateur, date_debut, date_fin, statut)
-                            VALUES (:id_quete, :id_utilisateur, :dateDebut, :dateFin, :statut)";
+        $sql = "INSERT INTO programmation (id_quete, id_utilisateur, date_debut, date_fin, statut, surprise)
+                            VALUES (:id_quete, :id_utilisateur, :dateDebut, :dateFin, :statut, :surprise)";
         $db = config::getConnexion();
 
         try {
@@ -57,7 +57,8 @@ class ProgrammationQueteC
                 'id_utilisateur' => $id_utilisateur,
                 'dateDebut' => $prog_cree->getDateDebut()->format("Y-m-d"),
                 'dateFin' => $prog_cree->getDateFin()->format("Y-m-d"),
-                'statut' => $prog_cree->getStatut()
+                'statut' => $prog_cree->getStatut(),
+                'surprise' => (int) $prog_cree->getSurprise()
             ]);
         } catch (Exception $e) {
             error_log($e->getMessage());
@@ -524,6 +525,7 @@ class ProgrammationQueteC
                     if ($strategie == Strategie::ALEATOIRE) {
                         $queteIndex = random_int(0, count($quetesCandidats) - 1);
                         $prog_cree = new ProgrammationQuete($quetesCandidats[$queteIndex]['id_quete'], $id_utilisateur);
+                        $prog_cree->setSurprise(true);
                         $this->insertNvProgrammation($prog_cree, $id_utilisateur);
                         return;
                     };
@@ -540,11 +542,13 @@ class ProgrammationQueteC
                     if (count($historiqueProgrammation) === 0) {
                         $queteIndex = random_int(0, count($quetesCandidats) - 1);
                         $prog_cree = new ProgrammationQuete($quetesCandidats[$queteIndex]['id_quete'], $id_utilisateur);
+                        $prog_cree->setSurprise(true);
                         $this->insertNvProgrammation($prog_cree, $id_utilisateur);
                         return;
                     } else {
                         if (count($quetesCandidats) === 1) {
                             $prog_cree = new ProgrammationQuete($quetesCandidats[0]['id_quete'], $id_utilisateur);
+                            $prog_cree->setSurprise(true);
                             $this->insertNvProgrammation($prog_cree, $id_utilisateur);
                         } else {
                             $predictionIA = $this->choisirQueteAvecIA($quetesCandidats, $historiqueProgrammation);
@@ -557,6 +561,7 @@ class ProgrammationQueteC
                             };
 
                             $prog_cree = new ProgrammationQuete($idQueteChoisie, $id_utilisateur);
+                            $prog_cree->setSurprise(true);
                             $this->insertNvProgrammation($prog_cree, $id_utilisateur);
                         };
                     }
