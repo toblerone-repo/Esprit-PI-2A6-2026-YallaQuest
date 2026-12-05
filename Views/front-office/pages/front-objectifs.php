@@ -9,10 +9,7 @@ if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELE
     http_response_code(403);
     exit('Jeton de sécurité invalide. Rechargez la page.');
 }
-
-require_once __DIR__ . '/../../../Controllers/AuthController.php';
-$csrfToken = AuthController::getCsrfToken();
-
+AuthController::requireRole('user');
 
 if (isset($_GET['supprimer']) || isset($_GET['toggle']) || isset($_GET['toggle_etape'])) {
     http_response_code(405);
@@ -20,10 +17,83 @@ if (isset($_GET['supprimer']) || isset($_GET['toggle']) || isset($_GET['toggle_e
     exit('Cette action doit être envoyée par POST.');
 }
 
+require_once __DIR__ . '/../../../Controllers/objectifC.php';
+$objectifC = new ObjectifC();
+$idUser = (int) ($_SESSION['user_id'] ?? 0);
+$erreurAction = '';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (isset($_POST['ajouter_objectif'])) {
+        $etapesPost = is_array($_POST['etapes'] ?? null) ? $_POST['etapes'] : [];
+        $idCree = $objectifC->ajouterObjectif(
+            $idUser,
+            (string) ($_POST['titre'] ?? ''),
+            (string) ($_POST['note'] ?? ''),
+            (int) ($_POST['id_categorie'] ?? 0),
+            (int) ($_POST['id_competence'] ?? 0),
+            (string) ($_POST['date_debut'] ?? ''),
+            (string) ($_POST['date_fin'] ?? ''),
+            $etapesPost
+        );
+        if ($idCree !== false) {
+            header('Location: front-objectifs.php?succes=1');
+            exit;
+        }
+        http_response_code(400);
+        $erreurAction = $objectifC->getLastError() ?: "Impossible d'enregistrer l'objectif.";
+    } elseif (isset($_POST['toggle_etape'])) {
+        $resToggle = $objectifC->basculerEtape((int) ($_POST['toggle_etape'] ?? 0), $idUser);
+        header('Content-Type: application/json; charset=utf-8');
+        if ($resToggle === false) {
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => $objectifC->getLastError() ?: 'Action refusée.']);
+            exit;
+        }
+        echo json_encode(['ok' => true, 'data' => $resToggle]);
+        exit;
+    } elseif (isset($_POST['supprimer'])) {
+        $okSuppr = $objectifC->supprimerObjectif((int) ($_POST['supprimer'] ?? 0), $idUser);
+        if ($okSuppr) {
+            header('Location: front-objectifs.php');
+            exit;
+        }
+        http_response_code(403);
+        $erreurAction = $objectifC->getLastError() ?: 'Suppression refusée.';
+    }
+}
+
+$categories = $objectifC->listerCategories();
+$competences = $objectifC->listerCompetences();
+$listeObjectifs = $objectifC->listerObjectifs($idUser);
+
+$totalObjectifs = count($listeObjectifs);
+$nbAVenir = 0;
+$nbEnCours = 0;
+$nbAtteints = 0;
+foreach ($listeObjectifs as $objItem) {
+    if (($objItem['statut'] ?? '') === 'atteint') {
+        $nbAtteints++;
+    } elseif (($objItem['statut'] ?? '') === 'a_venir') {
+        $nbAVenir++;
+    } else {
+        $nbEnCours++;
+    }
+}
+
+$imagesPiliers = [
+    'Activité physique' => 'endurance',
+    'Nutrition & Santé' => 'nutrition',
+    'Santé mentale' => 'focus',
+    'Sommeil & Récupération' => 'mobilite',
+    'Habitudes de vie' => 'force',
+];
+
 $currentPage = 'front-objectifs';
 $pageTitle = 'Mes objectifs · Yalla Quest';
-$niveau = (int) ($niveau ?? 1);
-$xpDansNiveau = max(0, min(100, (float) ($xpDansNiveau ?? 0)));
+// Aucune lecture ni écriture d'XP depuis le module Objectifs : barre laissée à 0.
+$niveau = 1;
+$xpTotal = 0;
+$xpDansNiveau = 0;
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -92,6 +162,9 @@ $xpDansNiveau = max(0, min(100, (float) ($xpDansNiveau ?? 0)));
     </div>
 
     <!-- Grille des cartes d'objectifs -->
+    <?php if ($erreurAction !== ''): ?>
+        <div class="alert" role="alert" style="margin-bottom:16px;"><?= htmlspecialchars($erreurAction, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></div>
+    <?php endif; ?>
     <div class="cards-grid" id="questsGrid">
         <?php if (empty($listeObjectifs)): ?>
             <div class="panel empty" style="grid-column: 1 / -1; text-align: center; padding: 48px 24px;">
@@ -100,11 +173,12 @@ $xpDansNiveau = max(0, min(100, (float) ($xpDansNiveau ?? 0)));
             </div>
         <?php else: ?>
             <?php foreach ($listeObjectifs as $obj):
-                $id = (int) $obj['id'];
-                $cat = $obj['categorie'] ?? 'Activité physique';
+                $id = (int) $obj['id_objectif'];
+                $cat = $obj['categorie_nom'] ?? 'Activité physique';
+                $comp = $obj['competence_nom'] ?? '';
                 $img = $imagesPiliers[$cat] ?? 'focus';
                 $isAtteint = ($obj['statut'] === 'atteint');
-                $etapes = ($objectifC && method_exists($objectifC, 'recupererEtapes')) ? $objectifC->recupererEtapes($id) : [];
+                $etapes = $obj['etapes'] ?? $objectifC->recupererEtapes($id);
                 $totalE = count($etapes);
                 $valideesE = 0;
                 foreach ($etapes as $e) { if ($e['est_validee']) $valideesE++; }
@@ -118,9 +192,8 @@ $xpDansNiveau = max(0, min(100, (float) ($xpDansNiveau ?? 0)));
                 <div class="body">
                     <!-- En-tête de la carte -->
                     <p class="meta">
-                        <span class="pilier"><?= htmlspecialchars($cat, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span> ·
+                        <span class="pilier"><?= htmlspecialchars($cat, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span><?php if ($comp !== ''): ?> · <span class="pilier"><?= htmlspecialchars($comp, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span><?php endif; ?> ·
                         du <strong><?= htmlspecialchars((string) ($dateDebStr), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></strong> au <strong><?= htmlspecialchars((string) ($dateFinStr), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></strong>
-                        <span class="flag">+<?= (int) ($obj['xp_recompense'] ?? 50) ?> XP</span>
                     </p>
                     <h3 class="<?= htmlspecialchars((string) ($isAtteint ? 'done' : ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"><?= htmlspecialchars($obj['titre'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></h3>
 
@@ -142,12 +215,13 @@ $xpDansNiveau = max(0, min(100, (float) ($xpDansNiveau ?? 0)));
                         <ul class="etapes-list">
                             <?php foreach ($etapes as $etape):
                                 $isEtapeValidee = (bool)$etape['est_validee'];
-                                $checkId = 'etape_' . (int) $etape['IdEO'];
+                                $etapeId = (int) $etape['id_etape_objectif'];
+                                $checkId = 'etape_' . $etapeId;
                             ?>
                             <li class="etape-row <?= htmlspecialchars((string) ($isEtapeValidee ? 'validee' : ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
                                 <input class="etape-check" type="checkbox" id="<?= htmlspecialchars((string) ($checkId), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"
                                        <?= htmlspecialchars((string) ($isEtapeValidee ? 'checked' : ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
-                                       onchange="toggleEtape(<?= htmlspecialchars((string) ((int) ($etape['IdEO'])), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>, this)">
+                                       onchange="toggleEtape(<?= htmlspecialchars((string) ($etapeId), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>, this)">
                                 <label for="<?= htmlspecialchars((string) ($checkId), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" class="etape-title"><?= htmlspecialchars($etape['titre'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></label>
                                 <?php if ($isEtapeValidee && !empty($etape['date_validation'])): ?>
                                     <span class="etape-date">✓ <?= htmlspecialchars((string) (date('d M', strtotime($etape['date_validation']))), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
@@ -168,13 +242,6 @@ $xpDansNiveau = max(0, min(100, (float) ($xpDansNiveau ?? 0)));
                             <?= htmlspecialchars((string) ($isAtteint ? 'Accompli' : ($obj['statut'] === 'a_venir' ? 'À venir' : 'En cours')), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
                         </span>
                         <div class="actions">
-                            <?php if ($isAtteint): ?>
-                                <form method="post" action="front-objectifs.php" style="display:contents">
-                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"><input type="hidden" name="toggle" value="<?= htmlspecialchars((string) ((int) $id), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"><button class="btn sm" type="submit">Reprendre</button></form>
-                            <?php else: ?>
-                                <form method="post" action="front-objectifs.php" style="display:contents">
-                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"><input type="hidden" name="toggle" value="<?= htmlspecialchars((string) ((int) $id), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"><button class="btn primary sm" type="submit">Accomplir</button></form>
-                            <?php endif; ?>
                             <form method="post" action="front-objectifs.php" style="display:contents" onsubmit="return confirm('Voulez-vous vraiment supprimer cet objectif ?');">
                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"><input type="hidden" name="supprimer" value="<?= htmlspecialchars((string) ((int) $id), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"><button class="btn danger sm icon" type="submit" title="Supprimer">
                                 <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" style="width:14px;height:14px;"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5"/></svg>
@@ -214,16 +281,31 @@ $xpDansNiveau = max(0, min(100, (float) ($xpDansNiveau ?? 0)));
                 <textarea class="input" id="butNote" name="note" rows="2" placeholder="Pourquoi ce but compte pour toi ?"></textarea>
             </div>
 
-            <!-- Pilier de santé / Catégorie -->
+            <!-- Catégorie & Compétence -->
             <div class="field">
-                <label for="butCat">Pilier bien-être</label>
-                <select class="input" id="butCat" name="categorie">
-                    <option value="Activité physique">Activité physique</option>
-                    <option value="Nutrition & Santé">Nutrition & Santé</option>
-                    <option value="Santé mentale">Santé mentale</option>
-                    <option value="Sommeil & Récupération">Sommeil & Récupération</option>
-                    <option value="Habitudes de vie">Habitudes de vie</option>
+                <label for="butCat">Catégorie <span style="color:#d9534f">*</span></label>
+                <select class="input" id="butCat" name="id_categorie" required>
+                    <option value="">Choisir…</option>
+                    <?php foreach ($categories as $catItem): ?>
+                        <option value="<?= (int) $catItem['id_categorie'] ?>"><?= htmlspecialchars($catItem['nom'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></option>
+                    <?php endforeach; ?>
                 </select>
+                <p class="field-error" id="butCatErr" style="color:#d9534f;font-size:13px;"></p>
+            </div>
+
+            <div class="field">
+                <label for="butComp">Compétence <span style="color:#d9534f">*</span></label>
+                <?php if (empty($competences)): ?>
+                    <p class="field-error" style="color:#d9534f;font-size:13px;">Aucune compétence disponible pour le moment.</p>
+                <?php else: ?>
+                    <select class="input" id="butComp" name="id_competence" required>
+                        <option value="">Choisir…</option>
+                        <?php foreach ($competences as $compItem): ?>
+                            <option value="<?= (int) $compItem['id_competence'] ?>"><?= htmlspecialchars($compItem['nom'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                <?php endif; ?>
+                <p class="field-error" id="butCompErr" style="color:#d9534f;font-size:13px;"></p>
             </div>
 
             <!-- Période : Début & Fin obligatoires -->
@@ -258,7 +340,7 @@ $xpDansNiveau = max(0, min(100, (float) ($xpDansNiveau ?? 0)));
 
         <div class="foot">
             <button class="btn" type="button" onclick="fermerModal()">Annuler</button>
-            <button class="btn primary" type="submit">Enregistrer l'objectif</button>
+            <button class="btn primary" type="submit"<?= empty($competences) ? ' disabled' : '' ?>>Enregistrer l'objectif</button>
         </div>
     </form>
 </dialog>

@@ -41,8 +41,10 @@ function ajouterEtapeAdmin() {
 
 // 3. Validation du formulaire d'assignation Admin avant envoi
 function validerAdminObjectif() {
-    var idUser = document.getElementById('adminIdUtilisateur');
+    var emailUser = document.getElementById('adminEmailUtilisateur');
     var titre = document.getElementById('adminTitre').value.trim();
+    var cat = document.getElementById('adminCat');
+    var comp = document.getElementById('adminComp');
     var debut = document.getElementById('adminDebut').value;
     var fin = document.getElementById('adminFin').value;
     var pendingTxt = document.getElementById('adminEtapeTxt');
@@ -54,13 +56,24 @@ function validerAdminObjectif() {
     
     var etapes = document.querySelectorAll('#adminListeEtapes input[name="etapes[]"]');
 
-    if (idUser && (!idUser.value.trim() || parseInt(idUser.value, 10) <= 0)) {
-        alert("Veuillez renseigner un ID d'utilisateur valide.");
-        idUser.focus();
+    var emailVal = emailUser ? emailUser.value.trim() : '';
+    if (!emailVal || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) {
+        alert("Veuillez renseigner une adresse e-mail valide pour l'aventurier.");
+        if (emailUser) emailUser.focus();
         return false;
     }
     if (!titre) {
         alert("Le titre est requis.");
+        return false;
+    }
+    if (!cat || !cat.value) {
+        alert("Veuillez choisir une catégorie.");
+        if (cat) cat.focus();
+        return false;
+    }
+    if (!comp || !comp.value) {
+        alert("Veuillez choisir une compétence.");
+        if (comp) comp.focus();
         return false;
     }
     if (!debut || !fin) {

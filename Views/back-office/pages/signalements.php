@@ -1,6 +1,6 @@
 <?php
-// Équipe : template de base. Houssem : protections CSRF/XSS sur cette interface.
 require_once __DIR__ . '/../../../Controllers/AuthController.php';
+require_once __DIR__ . '/../../../Controllers/CommunauteC.php';
 $csrfToken = AuthController::getCsrfToken();
 $cspNonce = $cspNonce ?? bin2hex(random_bytes(16));
 $currentPage = 'signalements';
@@ -11,123 +11,51 @@ if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELE
 }
 AuthController::requireRole('admin');
 
-require_once __DIR__ . '/../../../Controllers/AuthController.php';
-$csrfToken = AuthController::getCsrfToken();
-
-
-(function () {
-    // Les mêmes choix sont utilisés par le front-office et l'administration.
-    $categories = [
-        'all' => 'Tout le camp',
-        'nutrition' => 'Nutrition',
-        'mouvement' => 'Mouvement',
-        'serenite' => 'Sérénité',
-    ];
-    $publicationTypes = ['Petite victoire', 'Conseil', 'Discussion'];
-    $publicationStatuses = [
-        'published' => 'Publiée',
-        'draft' => 'Brouillon',
-        'hidden' => 'Masquée',
-    ];
-    $publicationImages = [
-        '' => 'Aucune illustration',
-        'nutrition' => 'Nutrition',
-        'endurance' => 'Endurance',
-        'mobilite' => 'Mobilité',
-        'force' => 'Force',
-        'focus' => 'Sérénité et concentration',
-    ];
-    $reportReasons = [
-        'spam' => 'Spam ou publicité',
-        'inapproprie' => 'Contenu inapproprié',
-        'dangereux' => 'Conseil potentiellement dangereux',
-        'autre' => 'Autre motif',
-    ];
-    $reportStatuses = [
-        'pending' => 'À traiter',
-        'reviewing' => 'En cours',
-        'resolved' => 'Traité',
-        'dismissed' => 'Classé sans suite',
-    ];
-    $reportDecisions = [
-        'keep' => 'Publication conservée',
-        'hide' => 'Publication masquée',
-        'delete' => 'Publication supprimée',
-    ];
-
-
-    // Données d'exemple du template : aucun enregistrement en base de données.
-    $publicationsDemo = [
-        1 => [
-            'id' => 1, 'author' => 'Amina', 'initials' => 'AM', 'category' => 'nutrition',
-            'type' => 'Conseil', 'title' => 'Un petit repas, une belle victoire',
-            'content' => 'Cette semaine, je prends le temps de cuisiner un repas simple avec des produits frais. Un petit pas qui fait du bien !',
-            'more' => 'Mon conseil : commencer avec une recette facile et avancer à son rythme.',
-            'image' => 'nutrition', 'status' => 'published', 'created_at' => '2026-11-21 09:00:00', 'updated_at' => '2026-11-21 09:00:00',
-        ],
-        2 => [
-            'id' => 2, 'author' => 'Nour', 'initials' => 'NO', 'category' => 'mouvement',
-            'type' => 'Petite victoire', 'title' => 'Mon premier tour du quartier',
-            'content' => 'Une marche de vingt minutes avec une amie. On a discuté, découvert un nouveau chemin et terminé avec le sourire.',
-            'more' => '', 'image' => 'mobilite', 'status' => 'published',
-            'created_at' => '2026-11-21 10:00:00', 'updated_at' => '2026-11-21 10:00:00',
-        ],
-        3 => [
-            'id' => 3, 'author' => 'Youssef', 'initials' => 'YO', 'category' => 'serenite',
-            'type' => 'Discussion', 'title' => 'Une pause pour souffler',
-            'content' => 'Je garde cinq minutes dans ma journée pour respirer et me recentrer. Quelles sont vos petites habitudes pour retrouver le calme ?',
-            'more' => '', 'image' => 'focus', 'status' => 'published',
-            'created_at' => '2026-11-21 11:00:00', 'updated_at' => '2026-11-21 11:00:00',
-        ],
-        4 => [
-            'id' => 4, 'author' => 'Équipe YallaQuest', 'initials' => 'ÉQ', 'category' => 'mouvement',
-            'type' => 'Conseil', 'title' => 'Préparer sa prochaine aventure',
-            'content' => 'Un exemple de brouillon pour préparer un nouveau conseil à partager avec le camp.',
-            'more' => '', 'image' => 'force', 'status' => 'draft',
-            'created_at' => '2026-11-21 12:00:00', 'updated_at' => '2026-11-21 12:00:00',
-        ],
-    ];
-    $signalementsDemo = [
-        1 => [
-            'id' => 1, 'publication_id' => 1, 'publication_title' => $publicationsDemo[1]['title'],
-            'publication_author' => 'Amina', 'publication_content' => $publicationsDemo[1]['content'],
-            'reason' => 'autre', 'details' => 'Exemple de signalement à examiner dans le template.',
-            'status' => 'pending', 'moderator_note' => '', 'decision' => null,
-            'created_at' => '2026-11-21 12:30:00', 'handled_at' => null,
-        ],
-        2 => [
-            'id' => 2, 'publication_id' => 2, 'publication_title' => $publicationsDemo[2]['title'],
-            'publication_author' => 'Nour', 'publication_content' => $publicationsDemo[2]['content'],
-            'reason' => 'spam', 'details' => 'Exemple de signalement déjà traité.',
-            'status' => 'dismissed', 'moderator_note' => 'La publication respecte la charte du camp.',
-            'decision' => 'keep', 'created_at' => '2026-11-21 13:00:00', 'handled_at' => '2026-11-21 14:00:00',
-        ],
-    ];
-    $page = (is_string($_GET['action'] ?? null) ? $_GET['action'] : 'liste');
-    $id = (is_scalar($_GET['id'] ?? null) ? (int) $_GET['id'] : 1);
-    $report = $signalementsDemo[$id] ?? $signalementsDemo[1];
-    $title = $page === 'voir' ? 'Signalement #' . $report['id'] : 'Signalements';
-    $flash = null;
-    $pageError = '';
-    $note = $report['moderator_note'];
-    $publication = $publicationsDemo[$report['publication_id']] ?? null;
-    $isOpen = $report['status'] === 'pending' || $report['status'] === 'reviewing';
-    $selectedStatus = (is_string($_GET['statut'] ?? null) ? $_GET['statut'] : 'open');
-    $search = (is_string($_GET['recherche'] ?? null) ? $_GET['recherche'] : '');
-    $publicationId = (is_scalar($_GET['publication'] ?? null) ? (int) $_GET['publication'] : 0);
+(function () use ($csrfToken, $cspNonce) {
+    $publicationStatuses = CommunauteC::STATUTS_PUBLICATION;
+    $reportReasons = CommunauteC::MOTIFS;
+    $reportStatuses = CommunauteC::STATUTS_SIGNALEMENT;
     $reportFilters = ['open' => 'À examiner', 'closed' => 'Historique', 'all' => 'Tous'] + $reportStatuses;
-    $counts = ['pending' => 0, 'reviewing' => 0, 'resolved' => 0, 'dismissed' => 0];
-    $reports = [];
-    foreach ($signalementsDemo as $item) {
-        $counts[$item['status']]++;
-        $matchesStatus = $selectedStatus === 'all' || $item['status'] === $selectedStatus;
-        if ($selectedStatus === 'open') $matchesStatus = $item['status'] === 'pending' || $item['status'] === 'reviewing';
-        if ($selectedStatus === 'closed') $matchesStatus = $item['status'] === 'resolved' || $item['status'] === 'dismissed';
-        $text = $item['publication_title'] . ' ' . $item['publication_author'] . ' ' . $item['details'];
-        if ($matchesStatus && (!$publicationId || $item['publication_id'] == $publicationId)
-            && ($search === '' || mb_stripos($text, $search, 0, 'UTF-8') !== false)) {
-            $reports[] = $item;
+    $page = CommunauteC::texte($_GET, 'action', 'liste');
+    $id = (int) filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
+    $title = 'Signalements';
+    $flash = CommunauteC::lireFlash();
+    $pageError = '';
+    try {
+        $communaute = new CommunauteC();
+        if ($page === 'liste') {
+            $selectedStatus = CommunauteC::texte($_GET, 'statut', 'open');
+            $search = CommunauteC::texte($_GET, 'recherche');
+            $publicationId = (int) filter_var($_GET['publication'] ?? null, FILTER_VALIDATE_INT);
+            $counts = $communaute->compterSignalements();
+            $reports = $communaute->listerSignalements($selectedStatus, $search, $publicationId ?: null);
+        } elseif ($page === 'voir' || $page === 'supprimer') {
+            $report = $communaute->trouverSignalement($id);
+            if ($report === null) {
+                throw new OutOfBoundsException('Ce signalement est introuvable.');
+            }
+            $title = 'Signalement #' . $id;
+            $isOpen = in_array($report['status'], ['pending', 'reviewing'], true);
+            if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+                if ($page === 'supprimer') {
+                    $communaute->supprimerSignalement($id);
+                    CommunauteC::rediriger('signalements.php', 'Signalement supprimé.');
+                }
+                $communaute->modererSignalement($id, CommunauteC::texte($_POST, 'action'));
+                CommunauteC::rediriger('signalements.php?action=voir&id=' . $id, 'Décision de modération enregistrée.');
+            }
+        } else {
+            throw new OutOfBoundsException('Cette page est introuvable.');
         }
+    } catch (OutOfBoundsException $e) {
+        http_response_code(404);
+        $pageError = $e->getMessage();
+    } catch (DomainException $e) {
+        $flash = ['type' => 'error', 'message' => $e->getMessage()];
+    } catch (PDOException $e) {
+        error_log($e->getMessage());
+        http_response_code(503);
+        $pageError = 'Impossible d’accéder aux signalements pour le moment.';
     }
     $standalone = realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)
         && realpath(get_included_files()[0] ?? '') === realpath(__FILE__);
@@ -187,7 +115,7 @@ $csrfToken = AuthController::getCsrfToken();
             <td><?= htmlspecialchars($report['publication_title'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?><small><?= htmlspecialchars($report['publication_author'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></small></td>
             <td><?php if (isset($reportReasons[$report['reason']])) { echo htmlspecialchars($reportReasons[$report['reason']], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); } else { echo htmlspecialchars($report['reason'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); } ?></td>
             <td><span class="badge status-<?= htmlspecialchars($report['status'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"><?php if (isset($reportStatuses[$report['status']])) { echo htmlspecialchars($reportStatuses[$report['status']], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); } else { echo htmlspecialchars($report['status'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); } ?></span></td>
-            <td><?= htmlspecialchars((string) (date('d/m/Y à H:i', strtotime($report['created_at']))), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
+            <td><?= htmlspecialchars((string) (date('d/m/Y', strtotime($report['created_at']))), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
             <td><a href="signalements.php?action=voir&amp;id=<?= htmlspecialchars((string) ((int) $report['id']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"><?php if ($report['status'] == 'pending' || $report['status'] == 'reviewing') { ?>Examiner<?php } else { ?>Consulter<?php } ?> →</a></td>
           </tr>
         <?php } ?>
@@ -200,24 +128,24 @@ $csrfToken = AuthController::getCsrfToken();
 <?php } elseif ($page == 'voir') { ?>
 <a href="signalements.php" class="back-link">← Signalements</a>
 <div class="page-heading">
-  <div><p class="eyebrow">Modération du camp</p><h1>Signalement #<?= htmlspecialchars((string) ((int) $report['id']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?><span>.</span></h1><p>Reçu le <?= htmlspecialchars((string) (date('d/m/Y à H:i', strtotime($report['created_at']))), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p></div>
+  <div><p class="eyebrow">Modération du camp</p><h1>Signalement #<?= htmlspecialchars((string) ((int) $report['id']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?><span>.</span></h1><p>Reçu le <?= htmlspecialchars((string) (date('d/m/Y', strtotime($report['created_at']))), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p></div>
   <span class="badge status-<?= htmlspecialchars($report['status'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"><?php if (isset($reportStatuses[$report['status']])) { echo htmlspecialchars($reportStatuses[$report['status']], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); } else { echo htmlspecialchars($report['status'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); } ?></span>
 </div>
 <div class="detail-grid">
   <div class="side-panels">
     <section class="panel">
       <h2>Motif du signalement</h2><p><strong><?php if (isset($reportReasons[$report['reason']])) { echo htmlspecialchars($reportReasons[$report['reason']], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); } else { echo htmlspecialchars($report['reason'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); } ?></strong></p>
-      <p class="story-text"><?php if ($report['details'] != '') { echo htmlspecialchars($report['details'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); } else { ?>Aucune précision ajoutée par le visiteur.<?php } ?></p>
+      <p class="story-text"><?php if (($report['details'] ?? '') !== '') { echo htmlspecialchars($report['details'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); } else { ?>Aucune précision ajoutée.<?php } ?></p>
     </section>
     <article class="panel story-panel">
-      <h2>Contenu au moment du signalement</h2>
-      <?php if ($publication) { ?><a href="publications.php?action=voir&amp;id=<?= htmlspecialchars((string) ((int) $publication['id']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" class="text-link">Voir la publication actuelle →</a><?php } ?>
+      <h2>Publication signalée</h2>
+      <a href="publications.php?action=voir&amp;id=<?= (int) $report['publication_id'] ?>" class="text-link">Voir la publication →</a>
       <div class="complement">
         <p class="muted"><?= htmlspecialchars($report['publication_author'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p>
         <h3><?= htmlspecialchars($report['publication_title'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></h3>
         <p class="story-text"><?= htmlspecialchars($report['publication_content'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p>
       </div>
-      <p class="muted"><?php if ($publication) { ?>Statut actuel : <?php if (isset($publicationStatuses[$publication['status']])) { echo htmlspecialchars($publicationStatuses[$publication['status']], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); } else { echo htmlspecialchars($publication['status'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); } ?><?php } else { ?>La publication a été supprimée.<?php } ?></p>
+      <p class="muted">Statut de la publication : <?= htmlspecialchars($publicationStatuses[$report['publication_status']] ?? $report['publication_status'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p>
     </article>
   </div>
   <aside class="side-panels">
@@ -226,27 +154,36 @@ $csrfToken = AuthController::getCsrfToken();
         <h2>Traiter le signalement</h2>
         <form id="community-moderation-form" action="signalements.php?action=voir&amp;id=<?= htmlspecialchars((string) ((int) $report['id']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" method="post" class="form-panel" novalidate>
                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
-          <div><label for="community-admin-note">Note de modération</label><textarea id="community-admin-note" name="note" rows="5"><?= htmlspecialchars($note, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></textarea></div>
-          <button type="submit" name="action" value="review" class="button-secondary"><?php if ($report['status'] == 'reviewing') { ?>Enregistrer la note<?php } else { ?>Prendre en charge<?php } ?></button>
+          <?php if ($report['status'] === 'pending') { ?>
+            <button type="submit" name="action" value="review" class="button-secondary">Prendre en charge</button>
+          <?php } ?>
           <button type="submit" name="action" value="keep" class="button">Conserver et classer</button>
           <button type="submit" name="action" value="hide" class="button-danger">Masquer la publication</button>
         </form>
       </section>
     <?php } else { ?>
       <section class="panel">
-        <h2>Signalement clôturé</h2><p><?php if (isset($reportDecisions[$report['decision']])) { echo htmlspecialchars($reportDecisions[$report['decision']], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); } else { ?>Décision enregistrée<?php } ?></p>
-        <?php if ($report['handled_at']) { ?><p class="muted"><?= htmlspecialchars((string) (date('d/m/Y à H:i', strtotime($report['handled_at']))), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p><?php } ?>
-        <h3>Note de modération</h3><p class="story-text"><?php if ($report['moderator_note'] != '') { echo htmlspecialchars($report['moderator_note'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); } else { ?>Aucune note ajoutée.<?php } ?></p>
+        <h2>Signalement clôturé</h2>
+        <p><?= htmlspecialchars($reportStatuses[$report['status']] ?? $report['status'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p>
         <a href="signalements.php?statut=closed" class="button-secondary">Consulter l’historique</a>
       </section>
     <?php } ?>
+    <a href="signalements.php?action=supprimer&amp;id=<?= (int) $report['id'] ?>" class="button-danger">Supprimer le signalement</a>
     <section class="panel charter-panel"><h2>La charte en trois mots</h2><p>Bienveillance. Partage. Respect du rythme de chacun.</p></section>
   </aside>
 </div>
+<?php } elseif ($page === 'supprimer') { ?>
+<section class="panel delete-panel">
+  <h1>Supprimer le signalement #<?= (int) $report['id'] ?> ?</h1>
+  <p>Le signalement concernant « <?= htmlspecialchars($report['publication_title'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?> » sera supprimé définitivement.</p>
+  <form action="signalements.php?action=supprimer&amp;id=<?= (int) $report['id'] ?>" method="post">
+    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+    <div class="actions"><button type="submit" class="button-danger">Confirmer la suppression</button><a href="signalements.php?action=voir&amp;id=<?= (int) $report['id'] ?>" class="button-secondary">Annuler</a></div>
+  </form>
+</section>
 <?php } ?>
   <?php } ?>
 </div>
-<script nonce="<?= htmlspecialchars($cspNonce ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="../../js/communaute-validation.js" defer></script>
 <?php if ($standalone) { ?>
 <?php include_once __DIR__ . '/../partials/footer.php'; ?>
 </body>

@@ -11,154 +11,21 @@ if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELE
 }
 AuthController::requireAuth();
 
-require_once __DIR__ . '/../../../Controllers/guildeC.php';
-require_once __DIR__ . '/../../../Controllers/utilisateurC.php';
+require_once __DIR__ . '/../../../Controllers/guildePageC.php';
 
-/* Vue = affichage uniquement : SQL et règles dans Controllers/guildeC.php.
+/* Vue = affichage uniquement. GuildePageC traite les formulaires et prépare toutes les données ($guildes, $maGuilde...).
    Une <section class="yq-view"> par adresse : #guildes, #g<id> (une par guilde), #quetes,
    #creer-guilde et #proposer (les deux formulaires). Sans adresse, la section .yq-default s'affiche. */
 
-$guildeC = new GuildeC();
-$idUser = (int) $_SESSION['user_id'];
-$e = static fn ($v): string => htmlspecialchars((string) $v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+$page = GuildePageC::afficher((int) $_SESSION['user_id']);
+extract($page, EXTR_SKIP);
 
-$erreursGuilde = [];
-$erreursQuete = [];
-$oldGuilde = ['nom' => '', 'description' => ''];
-$oldQuete = ['titre' => '', 'difficulte' => '', 'xp' => '50', 'id_categorie' => '', 'id_competence' => '', 'date_limite_vote' => ''];
-$vueFormulaire = null;   // formulaire (ou guilde) à réafficher avec ses erreurs
-$messageErreur = null;   // erreur d'une action sans formulaire à remplir (rejoindre, voter)
-
-if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
-    $formulaire = (string) ($_POST['form'] ?? '');
-
-    if ($formulaire === 'guilde') {
-        $vueFormulaire = 'creer-guilde';
-        $oldGuilde = [
-            'nom' => GuildeC::espaces((string) ($_POST['nom'] ?? '')),
-            'description' => trim((string) ($_POST['description'] ?? '')),
-        ];
-        $erreursGuilde = $guildeC->verifierGuilde($oldGuilde, $idUser);
-        if (empty($erreursGuilde)) {
-            $guilde = new Guilde($oldGuilde['nom'], $oldGuilde['description'], $idUser);
-            if ($guildeC->creerGuilde($guilde)) {
-                header('Location: guildes.php?ok=guilde#g' . $guilde->getId(), true, 303);
-                exit;
-            }
-            $erreursGuilde['general'] = 'La guilde n’a pas pu être créée. Vérifiez que vous n’êtes pas déjà membre d’une guilde, puis réessayez.';
-        }
-    } elseif ($formulaire === 'proposition') {
-        $vueFormulaire = 'proposer';
-        foreach (array_keys($oldQuete) as $champ) {
-            $oldQuete[$champ] = trim((string) ($_POST[$champ] ?? ''));
-        }
-        $oldQuete['titre'] = GuildeC::espaces($oldQuete['titre']);
-        $erreursQuete = $guildeC->verifierProposition($oldQuete, $idUser);
-        $idGuildeMembre = $guildeC->getIdGuildeDuMembre($idUser);
-        if (empty($erreursQuete) && $idGuildeMembre !== null) {
-            $quete = new Quete($oldQuete['titre'], $oldQuete['difficulte'], (int) $oldQuete['xp']);
-            $quete->setIdCat((int) $oldQuete['id_categorie']);
-            $quete->setIdComp((int) $oldQuete['id_competence']);
-            $proposition = new Proposition($idGuildeMembre, 0, '', $oldQuete['date_limite_vote']);
-            if ($guildeC->proposerQuete($quete, $proposition)) {
-                header('Location: guildes.php?ok=proposition#g' . $idGuildeMembre, true, 303);
-                exit;
-            }
-            $erreursQuete['general'] = 'La quête n’a pas pu être proposée. Réessayez.';
-        }
-    } elseif ($formulaire === 'rejoindre') {
-        $idG = ctype_digit((string) ($_POST['id_guilde'] ?? '')) ? (int) $_POST['id_guilde'] : 0;
-        $erreurs = $guildeC->verifierAdhesion($idG, $idUser);
-        if (empty($erreurs)) {
-            if ($guildeC->rejoindreGuilde($idG, $idUser)) {
-                header('Location: guildes.php?ok=adhesion#g' . $idG, true, 303);
-                exit;
-            }
-            $erreurs['general'] = 'Vous n’avez pas pu rejoindre cette guilde. Réessayez.';
-        }
-        $messageErreur = $erreurs['general'];
-        $vueFormulaire = 'g' . $idG;
-    } elseif ($formulaire === 'vote') {
-        $idP = ctype_digit((string) ($_POST['id_proposition'] ?? '')) ? (int) $_POST['id_proposition'] : 0;
-        $reponse = (string) ($_POST['reponse'] ?? '');
-        $prop = $guildeC->getProposition($idP);
-        $erreurs = $guildeC->verifierVote($idP, $reponse, $idUser);
-        if (empty($erreurs)) {
-            if ($guildeC->voter($idP, $idUser, $reponse)) {
-                header('Location: guildes.php?ok=vote#g' . (int) $prop['id_guilde'], true, 303);
-                exit;
-            }
-            $erreurs['general'] = 'Votre vote n’a pas pu être enregistré. Réessayez.';
-        }
-        $messageErreur = $erreurs['general'];
-        $vueFormulaire = $prop ? 'g' . (int) $prop['id_guilde'] : 'guildes';
-    }
-}
-
-// ---------- Données affichées ----------
-$aujourdhui = $guildeC->aujourdhui();
-$kicker = GuildeC::jourFr($aujourdhui);
-$guildes = $guildeC->listGuildes();
-$idMaGuilde = $guildeC->getIdGuildeDuMembre($idUser);
-$maGuilde = null;
-foreach ($guildes as $g) {
-    if ((int) $g['id_guilde'] === $idMaGuilde) {
-        $maGuilde = $g;
-    }
-}
-$propositions = $guildeC->listPropositions();
-$propsParGuilde = [];
-foreach ($propositions as $p) {
-    $propsParGuilde[(int) $p['id_guilde']][] = $p;
-}
-$membresParGuilde = [];
-foreach ($guildes as $g) {
-    $membresParGuilde[(int) $g['id_guilde']] = $guildeC->getMembres((int) $g['id_guilde']);
-}
-$votes = $guildeC->listVotes();
-$monVote = static function (int $idProposition) use ($votes, $idUser): ?array {
-    foreach ($votes[$idProposition] ?? [] as $v) {
-        if ((int) $v['id_utilisateur'] === $idUser) {
-            return $v;
-        }
-    }
-    return null;
-};
-// Propositions de ma guilde encore ouvertes où je n'ai pas voté
-$aVoter = 0;
-if ($maGuilde) {
-    foreach ($propsParGuilde[(int) $maGuilde['id_guilde']] ?? [] as $p) {
-        $aVoter += ($p['statut'] === 'en_vote' && $monVote((int) $p['id_proposition']) === null) ? 1 : 0;
-    }
-}
-$competences = $guildeC->listCompetences();
-$categories = $guildeC->listCategories();
-
-$moi = (new UtilisateurC())->getUtilisateur($idUser);
-$monNom = $moi ? GuildeC::nomAffiche($moi->getPseudo(), $moi->getPrenom(), $moi->getNom()) : 'membre';
-
-$dateMin = (new DateTimeImmutable($aujourdhui))->modify('+1 day')->format('Y-m-d');
-$dateMax = (new DateTimeImmutable($aujourdhui))->modify('+' . GuildeC::VOTE_JOURS_MAX . ' days')->format('Y-m-d');
-if ($oldQuete['date_limite_vote'] === '') {
-    $oldQuete['date_limite_vote'] = (new DateTimeImmutable($aujourdhui))->modify('+7 days')->format('Y-m-d');
-}
-
-$vueParDefaut = $vueFormulaire ?? ($maGuilde ? 'g' . (int) $maGuilde['id_guilde'] : 'guildes');
-$vuesExistantes = array_merge(['guildes', 'quetes', 'creer-guilde', 'proposer'], array_map(static fn ($g) => 'g' . (int) $g['id_guilde'], $guildes));
-if (!in_array($vueParDefaut, $vuesExistantes, true)) {
-    $vueParDefaut = 'guildes';
-}
-$messageOk = [
-    'guilde' => 'Votre guilde a été créée. Vous en êtes le premier membre.',
-    'proposition' => 'Votre quête a été proposée à la guilde. Le vote est ouvert.',
-    'adhesion' => 'Bienvenue dans la guilde ! Vous pouvez maintenant voter et proposer des quêtes.',
-    'vote' => 'Votre vote est enregistré. Vous pouvez le modifier jusqu’à la clôture.',
-][$_GET['ok'] ?? ''] ?? null;
+require __DIR__ . '/../includes/guildeMetiers/aidesVue.php';
 
 $libelleStatut = ['en_vote' => 'En vote', 'adoptee' => 'Adoptée', 'rejetee' => 'Rejetée'];
 
 // Navigation commune à toutes les vues
-$nav = static function (string $route) use ($e, $maGuilde, $aVoter, $monNom): void {
+$nav = static function (string $route) use ($e, $maGuilde, $aVoter, $monNom, $metiersActifs): void {
     $courant = static fn (string $r): string => $r === $route ? ' aria-current="page"' : '';
     ?>
     <nav class="guildnav" aria-label="Navigation">
@@ -166,6 +33,7 @@ $nav = static function (string $route) use ($e, $maGuilde, $aVoter, $monNom): vo
       <div class="navlinks">
         <a class="nav-item" href="#guildes" data-route="guildes"<?= $courant('guildes') ?>><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 2.5h10v5.5c0 3-2.2 5-5 6-2.8-1-5-3-5-6z"></path></svg>Toutes les guildes</a>
         <a class="nav-item" href="#quetes" data-route="quetes"<?= $courant('quetes') ?>><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 2.5h7.5L13 5v8.5H3z"></path><path d="M5.5 7h5M5.5 9.5h5M5.5 12h3"></path></svg>Quêtes</a>
+        <?php if ($metiersActifs && !$maGuilde): ?><a class="nav-item" href="#recommandations" data-route="recommandations"<?= $courant('recommandations') ?>>Pour toi</a><?php endif; ?>
         <p class="group-label">Ma guilde</p>
         <div class="my-guilds">
           <?php if ($maGuilde): $r = 'g' . (int) $maGuilde['id_guilde']; ?>
@@ -183,15 +51,36 @@ $nav = static function (string $route) use ($e, $maGuilde, $aVoter, $monNom): vo
     <?php
 };
 
+// Onglets de « Ma guilde » (métiers)
+$onglets = static function (string $route) use ($e, $maGuilde, $monRole, $jeSuisOfficier): void {
+    if ($monRole === null) {
+        return;
+    }
+    $id = (int) $maGuilde['id_guilde'];
+    $liste = ['g' . $id => 'Quêtes', 'niveau' => 'Niveau', 'classement' => 'Classement', 'evenements' => 'Événements', 'membres' => 'Membres'];
+    if ($jeSuisOfficier) {
+        $liste += ['candidatures' => 'Candidatures', 'reglages' => 'Réglages'];
+    }
+    echo '<div class="tabs" role="tablist" aria-label="Ma guilde">';
+    foreach ($liste as $r => $l) {
+        echo '<a role="tab" href="#' . $r . '" aria-selected="' . ($r === $route ? 'true' : 'false') . '">' . $e($l) . '</a>';
+    }
+    echo '</div>';
+};
+
 // Message d'erreur sous un champ
 $erreurChamp = static function (array $erreurs, string $champ) use ($e): void {
     if (isset($erreurs[$champ])) {
         echo '<span class="field-error" id="err-' . $e($champ) . '">' . $e($erreurs[$champ]) . '</span>';
     }
 };
-$boutonRejoindre = static function (array $g, string $classe) use ($e, $csrfToken): void {
-    if ((int) $g['nb_membres'] >= GuildeC::MEMBRES_MAX) {
+$boutonRejoindre = static function (array $g, string $classe) use ($e, $csrfToken, $capacites, $surCandidature): void {
+    if ((int) $g['nb_membres'] >= $capacites[(int) $g['id_guilde']]) {
         echo '<span class="pill full">Complète</span>';
+        return;
+    }
+    if ($surCandidature[(int) $g['id_guilde']]) {
+        echo '<a class="' . $e($classe) . '" href="#postuler-' . (int) $g['id_guilde'] . '">Postuler</a>';
         return;
     } ?>
     <form method="post" action="guildes.php#g<?= (int) $g['id_guilde'] ?>" class="inline-form">
@@ -206,7 +95,7 @@ $invalide = static fn (array $erreurs, string $champ): string =>
     isset($erreurs[$champ]) ? ' aria-invalid="true" aria-describedby="err-' . $champ . '"' : '';
 ?>
 <!DOCTYPE html>
-<html lang="fr" data-yq-page="guildes">
+<html lang="fr" data-yq-page="guildes"<?= $levelUp !== null ? ' data-level-up="' . (int) $levelUp . '"' : '' ?>>
 <head>
 <meta name="csrf-token" content="<?= $e($csrfToken) ?>">
   <?php
@@ -214,6 +103,7 @@ $invalide = static fn (array $erreurs, string $champ): string =>
     $currentPage = 'guildes';
     require_once __DIR__ . '/../includes/head.php';
   ?>
+<link rel="stylesheet" href="../../css/guilde-metiers.css">
 <!-- Effets (scroll & souris) : styles dans Views/css/guilde.css, scripts dans Views/js/effects/. Pour les désactiver,
      retirer le script fx-boot ci-dessous et le bloc « Effets » en bas de page. -->
 <script nonce="<?= $e($cspNonce ?? '') ?>">/* masque #canvas le temps que les effets démarrent (jamais plus de 2,5 s, jamais en mouvement réduit) */
@@ -234,7 +124,7 @@ $invalide = static fn (array $erreurs, string $champ): string =>
 
     <!-- ===================== Toutes les guildes ===================== -->
     <section class="yq-view<?= $vueParDefaut === 'guildes' ? ' yq-default' : '' ?>" id="guildes">
-      <div class="title-row"><div><p class="kicker"><?= $e($kicker) ?> · guildes</p><h1>Guildes</h1><p class="about">Une seule guilde par membre, <?= GuildeC::MEMBRES_MAX ?> membres au plus.</p>
+      <div class="title-row"><div><p class="kicker"><?= $e($kicker) ?> · guildes</p><h1>Guildes</h1><p class="about">Une seule guilde par membre, <?= GuildeC::MEMBRES_MAX ?> membres<?= $metiersActifs ? ' au départ' : ' au plus' ?>.</p>
         <p class="sub"><?php if ($maGuilde): ?>Vous êtes membre de <a class="glink" href="#g<?= (int) $maGuilde['id_guilde'] ?>"><strong><?= $e($maGuilde['nom']) ?></strong></a>.<?php if ($aVoter > 0): ?> <strong><?= $aVoter ?> vote<?= $aVoter > 1 ? 's' : '' ?> vous attend<?= $aVoter > 1 ? 'ent' : '' ?>.</strong><?php endif; ?><?php else: ?>Vous n’avez pas encore de guilde : rejoignez-en une ou créez la vôtre.<?php endif; ?></p></div>
         <div class="actions"><?php if (!$maGuilde): ?><a class="btn primary" href="#creer-guilde">Créer une guilde</a><?php else: ?><a class="btn primary" href="#proposer">Proposer une quête</a><?php endif; ?></div>
       </div>
@@ -250,7 +140,7 @@ $invalide = static fn (array $erreurs, string $champ): string =>
             <td class="id"><span class="gcell"><img src="../../img/competences/<?= $e(GuildeC::image(null, $id)) ?>" alt=""><span><a class="glink" href="#g<?= $id ?>"><strong><?= $e($g['nom']) ?></strong></a><?php if ((string) $g['description'] !== ''): ?><span class="desc"><?= $e($g['description']) ?></span><?php endif; ?></span></span></td>
             <td class="hide-sm"><?= (int) $g['id_utilisateur_createur'] === $idUser ? 'vous' : $e($g['createur']) ?></td>
             <td class="hide-sm"><?= $e(GuildeC::dateFr($g['date_creation'])) ?></td>
-            <td class="n hide-sm"><?= (int) $g['nb_membres'] ?> / <?= GuildeC::MEMBRES_MAX ?></td>
+            <td class="n hide-sm"><?= (int) $g['nb_membres'] ?> / <?= $capacites[$id] ?></td>
             <td class="n second"><?php if ((int) $g['nb_en_vote'] > 0): ?><span class="pill lilac"><?= (int) $g['nb_en_vote'] ?> en vote</span><?php else: ?>0 en vote<?php endif; ?></td>
             <td class="end"><span class="row-actions"><a class="btn" href="#g<?= $id ?>"><?= $estMienne ? 'Ouvrir' : 'Voir' ?></a><?php if (!$maGuilde) { $boutonRejoindre($g, 'btn primary'); } ?></span></td>
           </tr>
@@ -283,7 +173,7 @@ $invalide = static fn (array $erreurs, string $champ): string =>
           <?php else: $boutonRejoindre($g, 'btn primary'); endif; ?>
         </div>
       </div>
-      <?php $nav('g' . $id); ?>
+      <?php $nav('g' . $id); if ($estMienne) { $onglets('g' . $id); } ?>
       <div class="split">
         <section class="stack" aria-labelledby="h-props--g<?= $id ?>">
           <h2 id="h-props--g<?= $id ?>" class="sr">Propositions de quêtes</h2>
@@ -298,7 +188,7 @@ $invalide = static fn (array $erreurs, string $champ): string =>
               $sansVote = max(0, $nbMembres - $p['pour'] - $p['contre']);
               $pImg = GuildeC::image($p['visuel'], (int) $p['id_quete']);
               $joursRestants = (int) (new DateTimeImmutable($aujourdhui))->diff(new DateTimeImmutable($p['date_limite_vote']))->format('%r%a');
-              $vote = $monVote($pid);
+              $vote = $mesVotes[$pid] ?? null;
               $votants = $votes[$pid] ?? [];
           ?>
           <article class="proposal" aria-labelledby="t-p<?= $pid ?>">
@@ -343,8 +233,8 @@ $invalide = static fn (array $erreurs, string $champ): string =>
         <aside class="rail">
           <section aria-labelledby="h-mem--g<?= $id ?>"><h2 id="h-mem--g<?= $id ?>">Membres</h2>
             <div class="panel yq-st-1">
-              <?php $wCap = min(100, $nbMembres * 100 / GuildeC::MEMBRES_MAX); ?>
-              <div class="cap"><span><b><?= $nbMembres ?> / <?= GuildeC::MEMBRES_MAX ?> membres</b> · fondée par <?= (int) $g['id_utilisateur_createur'] === $idUser ? 'vous' : $e($g['createur']) ?> le <?= $e(GuildeC::dateFr($g['date_creation'])) ?></span><div class="capbar"><i data-w="<?= $wCap ?>" style="width:<?= $wCap ?>%"></i></div></div>
+              <?php $wCap = min(100, $nbMembres * 100 / $capacites[$id]); ?>
+              <div class="cap"><span><b><?= $nbMembres ?> / <?= $capacites[$id] ?> membres</b> · fondée par <?= (int) $g['id_utilisateur_createur'] === $idUser ? 'vous' : $e($g['createur']) ?> le <?= $e(GuildeC::dateFr($g['date_creation'])) ?></span><div class="capbar"><i data-w="<?= $wCap ?>" style="width:<?= $wCap ?>%"></i></div></div>
               <div class="rows">
                 <?php foreach ($membres as $m): $estMoi = (int) $m['id_utilisateur'] === $idUser; $fondateur = (int) $m['id_utilisateur'] === (int) $g['id_utilisateur_createur']; ?>
                   <div class="row<?= $estMoi ? ' me' : '' ?>"><span class="avatar sm" aria-hidden="true"><?= $e(GuildeC::initiales($m['nom_affiche'])) ?></span>
@@ -367,6 +257,8 @@ $invalide = static fn (array $erreurs, string $champ): string =>
       </div>
     </section>
     <?php endforeach; ?>
+
+    <?php if ($metiersActifs) { require __DIR__ . '/../includes/guildeMetiers/affichage.php'; } ?>
 
     <!-- ===================== Quêtes proposées ===================== -->
     <section class="yq-view" id="quetes">
@@ -495,6 +387,17 @@ $invalide = static fn (array $erreurs, string $champ): string =>
     </section>
   </main>
 </div>
+<?php if ($metiersActifs): $n = $e($cspNonce ?? ''); require __DIR__ . '/../includes/guildeMetiers/chatbotVue.php'; ?>
+<!-- Métiers : Chart.js et FullCalendar (versions fixées, empreintes vérifiées par le navigateur) -->
+<script nonce="<?= $n ?>" src="../../js/guildeMetiers/niveauXp.js"></script>
+<script nonce="<?= $n ?>" src="../../js/guildeMetiers/chatbot.js"></script>
+<?php if ($maGuilde): ?>
+<script nonce="<?= $n ?>" src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.js" integrity="sha384-G436+Z2nlA8+PNoeRvWdxKbvOf8E/y+lYxqht2iBwNHTQDV5CJr3+AGVj8fGZi5t" crossorigin="anonymous"></script>
+<script nonce="<?= $n ?>" src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js" integrity="sha384-B1OFx8Gy9GjPu8UbUyXbGQpzll9ubAUQ9agInFJ8NnD7nYG1u/CLR+Sqr5yifl4q" crossorigin="anonymous"></script>
+<script nonce="<?= $n ?>" src="https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.15/locales/fr.global.min.js" integrity="sha384-JAvKXRZVkNs+jHQB9thGYPx3J0NTR+B8/bjh00vSzKTuOs7TZUN3ioWKYalj2Yhb" crossorigin="anonymous"></script>
+<script nonce="<?= $n ?>" src="../../js/guildeMetiers/classement.js"></script>
+<script nonce="<?= $n ?>" src="../../js/guildeMetiers/evenements.js"></script>
+<?php endif; endif; ?>
 <!-- Effets : bibliothèques locales (Views/lib/), avec un CDN de secours si un fichier manque -->
 <script nonce="<?= $e($cspNonce ?? '') ?>" src="../../lib/gsap/gsap.min.js"></script>
 <script nonce="<?= $e($cspNonce ?? '') ?>">window.gsap || document.write('<script nonce="<?= $e($cspNonce ?? '') ?>" src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"><\/script>');</script>

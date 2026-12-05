@@ -1,5 +1,4 @@
 <?php
-// Dorra : profil et avatar. Houssem : protection XSS/CSRF.
 require_once __DIR__ . '/../../../Controllers/AuthController.php';
 $csrfToken = AuthController::getCsrfToken();
 $cspNonce = $cspNonce ?? bin2hex(random_bytes(16));
@@ -15,19 +14,6 @@ if (session_status() === PHP_SESSION_NONE) {
     require_once __DIR__ . '/../../../session.php';
 }
 
-// $utilisateur = [
-//     'prenom' => 'Camille',
-//     'nom' => 'Martin',
-//     'mail' => 'camille.demo@gmail.com',
-//     'mot_de_passe_hash' => password_hash('MotDePasseDemo123!', PASSWORD_DEFAULT),
-//     'total_xp' => 2450,
-//     'niveau' => 8,
-//     'derniere_prolongation_at' => '2026-11-21',
-//     'id_totem' => 3,
-//     'date_obtention_totem' => '2026-11-14',
-//     'img_profil' => 'chat',
-//     'chemin' => '../../img/avatars/chat.png',
-// ];
 
 $id = $_SESSION['user_id'] ?? null;
 if ($id === null) {
@@ -37,7 +23,10 @@ if ($id === null) {
 include_once __DIR__ . '/../../../Controllers/utilisateurC.php';
 $utilisateurC = new UtilisateurC();
 $utilisateur = $utilisateurC->getProfilUtilisateur((int) $id);
-if (!$utilisateur) { http_response_code(404); exit('Compte introuvable.'); }
+if (!$utilisateur) { 
+    http_response_code(404); 
+    exit('Compte introuvable.'); 
+}
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -142,6 +131,7 @@ if (!$utilisateur) { http_response_code(404); exit('Compte introuvable.'); }
                 </div>
 
                 <div class="infos-totem">
+                    <?php if (isset($utilisateur['id_totem'])) {?>
                     <h3 class="nom-totem">
                         Totem n°<?= htmlspecialchars((string) ($utilisateur['id_totem']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
                     </h3>
@@ -154,6 +144,9 @@ if (!$utilisateur) { http_response_code(404); exit('Compte introuvable.'); }
                         <i class="bi bi-calendar3"></i>
                         Obtenu le <?= htmlspecialchars($utilisateur['date_obtention_totem'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
                     </p>
+                    <?php } else {?>
+                    <p class="texte-secondaire">Aucun totem obtenu pour le moment.</p>
+                    <?php } ?>
                 </div>
 
             </div>
@@ -172,7 +165,7 @@ if (!$utilisateur) { http_response_code(404); exit('Compte introuvable.'); }
             </p>
 
             <p class="date-prolongation">
-                <?= htmlspecialchars($utilisateur['derniere_prolongation_at'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
+                <?= $utilisateur['derniere_prolongation_at']? htmlspecialchars($utilisateur['derniere_prolongation_at']) : "Pas de prolongation" ?>
             </p>
 
             <div class="information-prolongation">

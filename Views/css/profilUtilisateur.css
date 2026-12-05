@@ -1,4 +1,3 @@
-/* Dorra : présentation du profil et des avatars. */
 :root {
   --fond-profil: #15131f;
   --fond-carte: #211d2b;
@@ -11,11 +10,18 @@
 }
 
 .page-profil {
+  --fond-carte: #121212;
+  --bordure-profil: #262626;
+  --texte-secondaire: #a8a8a8;
+  --texte-discret: #a8a8a8;
+  --police-titre-profil: "Playfair Display", Georgia, serif;
+
   min-height: 100vh;
   margin: 0;
-  background: var(--fond-profil);
+  background: #000;
   color: var(--texte-principal);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: "Inter", Arial, sans-serif;
+  line-height: 1.5;
 }
 
 .conteneur-profil {
@@ -24,6 +30,10 @@
 
 .entete-profil {
   margin-bottom: 2rem;
+}
+
+.page-profil .entete-profil {
+  text-align: center;
 }
 
 .surtitre-profil {
@@ -41,6 +51,14 @@
   font-weight: 400;
 }
 
+.page-profil :is(.titre-profil, .titre-carte, .valeur-statistique, .date-prolongation) {
+  font-family: var(--police-titre-profil);
+}
+
+.page-profil .titre-profil {
+  line-height: 1.1;
+}
+
 .sous-titre-profil {
   color: var(--texte-secondaire);
   font-size: 0.95rem;
@@ -52,6 +70,10 @@
   background: var(--fond-carte);
   border: 1px solid var(--bordure-profil);
   border-radius: 15px;
+}
+
+.page-profil .carte-profil {
+  border-radius: 16px;
 }
 
 .ligne-identite {
@@ -122,6 +144,28 @@
 
 .bouton-modifier-profil:hover {
   background: #f4d8f8;
+}
+
+.page-profil .bouton-modifier-profil {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: auto;
+  min-height: 44px;
+  padding: 0 22px;
+  border-radius: 999px;
+  color: #000;
+  transition: background-color 150ms ease;
+}
+
+.page-profil .bouton-modifier-profil:hover {
+  background-color: #f3d7f7;
+}
+
+.page-profil .bouton-modifier-profil:focus-visible {
+  outline: 2px solid var(--lilas-principal);
+  outline-offset: 3px;
 }
 
 .grille-statistiques {
@@ -195,6 +239,10 @@
   background: #342b32;
   color: var(--or-doux);
   font-size: 3rem;
+}
+
+.page-profil .illustration-totem {
+  background: #1b1b1b;
 }
 
 .nom-totem {
@@ -288,6 +336,10 @@
 
   .carte-profil {
     padding: 1.2rem;
+  }
+
+  .page-profil .bouton-modifier-profil {
+    width: 100%;
   }
 
   .avatar-profil {
@@ -554,13 +606,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .page-profil .bouton-modifier-profil,
   .page-modifier-profil .btn.primary {
     transition: none;
   }
 }
 
-span {
-  color: red;
+.message-erreur-modifier {
+  color: #D98288;
 }
 
 .warning-border {

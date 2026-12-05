@@ -1,6 +1,6 @@
 <?php
-// Équipe : template de base. Houssem : protections CSRF/XSS sur cette interface.
 require_once __DIR__ . '/../../../Controllers/AuthController.php';
+require_once __DIR__ . '/../../../Controllers/CommunauteC.php';
 $csrfToken = AuthController::getCsrfToken();
 $cspNonce = $cspNonce ?? bin2hex(random_bytes(16));
 $currentPage = 'publications';
@@ -11,142 +11,85 @@ if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELE
 }
 AuthController::requireRole('admin');
 
-require_once __DIR__ . '/../../../Controllers/AuthController.php';
-$csrfToken = AuthController::getCsrfToken();
-
-
-(function () {
-    // Les mêmes choix sont utilisés par le front-office et l'administration.
-    $categories = [
-        'all' => 'Tout le camp',
-        'nutrition' => 'Nutrition',
-        'mouvement' => 'Mouvement',
-        'serenite' => 'Sérénité',
-    ];
-    $publicationTypes = ['Petite victoire', 'Conseil', 'Discussion'];
-    $publicationStatuses = [
-        'published' => 'Publiée',
-        'draft' => 'Brouillon',
-        'hidden' => 'Masquée',
-    ];
-    $publicationImages = [
-        '' => 'Aucune illustration',
-        'nutrition' => 'Nutrition',
-        'endurance' => 'Endurance',
-        'mobilite' => 'Mobilité',
-        'force' => 'Force',
-        'focus' => 'Sérénité et concentration',
-    ];
-    $reportReasons = [
-        'spam' => 'Spam ou publicité',
-        'inapproprie' => 'Contenu inapproprié',
-        'dangereux' => 'Conseil potentiellement dangereux',
-        'autre' => 'Autre motif',
-    ];
-    $reportStatuses = [
-        'pending' => 'À traiter',
-        'reviewing' => 'En cours',
-        'resolved' => 'Traité',
-        'dismissed' => 'Classé sans suite',
-    ];
-    $reportDecisions = [
-        'keep' => 'Publication conservée',
-        'hide' => 'Publication masquée',
-        'delete' => 'Publication supprimée',
-    ];
-
-
-    // Données d'exemple du template : aucun enregistrement en base de données.
-    $publicationsDemo = [
-        1 => [
-            'id' => 1, 'author' => 'Amina', 'initials' => 'AM', 'category' => 'nutrition',
-            'type' => 'Conseil', 'title' => 'Un petit repas, une belle victoire',
-            'content' => 'Cette semaine, je prends le temps de cuisiner un repas simple avec des produits frais. Un petit pas qui fait du bien !',
-            'more' => 'Mon conseil : commencer avec une recette facile et avancer à son rythme.',
-            'image' => 'nutrition', 'status' => 'published', 'created_at' => '2026-11-21 09:00:00', 'updated_at' => '2026-11-21 09:00:00',
-        ],
-        2 => [
-            'id' => 2, 'author' => 'Nour', 'initials' => 'NO', 'category' => 'mouvement',
-            'type' => 'Petite victoire', 'title' => 'Mon premier tour du quartier',
-            'content' => 'Une marche de vingt minutes avec une amie. On a discuté, découvert un nouveau chemin et terminé avec le sourire.',
-            'more' => '', 'image' => 'mobilite', 'status' => 'published',
-            'created_at' => '2026-11-21 10:00:00', 'updated_at' => '2026-11-21 10:00:00',
-        ],
-        3 => [
-            'id' => 3, 'author' => 'Youssef', 'initials' => 'YO', 'category' => 'serenite',
-            'type' => 'Discussion', 'title' => 'Une pause pour souffler',
-            'content' => 'Je garde cinq minutes dans ma journée pour respirer et me recentrer. Quelles sont vos petites habitudes pour retrouver le calme ?',
-            'more' => '', 'image' => 'focus', 'status' => 'published',
-            'created_at' => '2026-11-21 11:00:00', 'updated_at' => '2026-11-21 11:00:00',
-        ],
-        4 => [
-            'id' => 4, 'author' => 'Équipe YallaQuest', 'initials' => 'ÉQ', 'category' => 'mouvement',
-            'type' => 'Conseil', 'title' => 'Préparer sa prochaine aventure',
-            'content' => 'Un exemple de brouillon pour préparer un nouveau conseil à partager avec le camp.',
-            'more' => '', 'image' => 'force', 'status' => 'draft',
-            'created_at' => '2026-11-21 12:00:00', 'updated_at' => '2026-11-21 12:00:00',
-        ],
-    ];
-    $signalementsDemo = [
-        1 => [
-            'id' => 1, 'publication_id' => 1, 'publication_title' => $publicationsDemo[1]['title'],
-            'publication_author' => 'Amina', 'publication_content' => $publicationsDemo[1]['content'],
-            'reason' => 'autre', 'details' => 'Exemple de signalement à examiner dans le template.',
-            'status' => 'pending', 'moderator_note' => '', 'decision' => null,
-            'created_at' => '2026-11-21 12:30:00', 'handled_at' => null,
-        ],
-        2 => [
-            'id' => 2, 'publication_id' => 2, 'publication_title' => $publicationsDemo[2]['title'],
-            'publication_author' => 'Nour', 'publication_content' => $publicationsDemo[2]['content'],
-            'reason' => 'spam', 'details' => 'Exemple de signalement déjà traité.',
-            'status' => 'dismissed', 'moderator_note' => 'La publication respecte la charte du camp.',
-            'decision' => 'keep', 'created_at' => '2026-11-21 13:00:00', 'handled_at' => '2026-11-21 14:00:00',
-        ],
-    ];
-    $page = (is_string($_GET['action'] ?? null) ? $_GET['action'] : 'liste');
-    $id = (is_scalar($_GET['id'] ?? null) ? (int) $_GET['id'] : 1);
-    $publication = $publicationsDemo[$id] ?? $publicationsDemo[1];
-    $titles = ['liste' => 'Publications', 'voir' => 'Détail de la publication', 'ajouter' => 'Nouvelle publication', 'modifier' => 'Modifier la publication', 'supprimer' => 'Supprimer la publication', 'tableau-de-bord' => 'Tableau de bord'];
+(function () use ($csrfToken, $cspNonce) {
+    $publicationTypes = CommunauteC::TYPES;
+    $publicationStatuses = CommunauteC::STATUTS_PUBLICATION;
+    $reportReasons = CommunauteC::MOTIFS;
+    $reportStatuses = CommunauteC::STATUTS_SIGNALEMENT;
+    $page = CommunauteC::texte($_GET, 'action', 'liste');
+    $id = (int) filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT);
+    $titles = ['liste' => 'Publications', 'voir' => 'Détail de la publication', 'ajouter' => 'Nouvelle publication',
+        'modifier' => 'Modifier la publication', 'supprimer' => 'Supprimer la publication', 'tableau-de-bord' => 'Tableau de bord'];
     $title = $titles[$page] ?? 'Publications';
-    $flash = null;
-    $pageError = '';
-    $allPublications = array_values($publicationsDemo);
-    $search = (is_string($_GET['recherche'] ?? null) ? $_GET['recherche'] : '');
-    $selectedStatus = (is_string($_GET['statut'] ?? null) ? $_GET['statut'] : 'all');
-    $selectedCategory = (is_string($_GET['categorie'] ?? null) ? $_GET['categorie'] : 'all');
-    $counts = ['published' => 0, 'draft' => 0, 'hidden' => 0];
-    $categoryCounts = ['nutrition' => 0, 'mouvement' => 0, 'serenite' => 0];
-    $publications = [];
-    foreach ($allPublications as $item) {
-        $counts[$item['status']]++;
-        if ($item['status'] === 'published') $categoryCounts[$item['category']]++;
-        $item['report_count'] = 0;
-        foreach ($signalementsDemo as $report) {
-            if ($report['publication_id'] == $item['id']) $item['report_count']++;
-        }
-        $text = $item['title'] . ' ' . $item['author'] . ' ' . $item['content'];
-        if (($selectedStatus === 'all' || $item['status'] === $selectedStatus)
-            && ($selectedCategory === 'all' || $item['category'] === $selectedCategory)
-            && ($search === '' || mb_stripos($text, $search, 0, 'UTF-8') !== false)) {
-            $publications[] = $item;
-        }
-    }
-    $relatedReports = [];
-    $openReports = [];
-    foreach ($signalementsDemo as $report) {
-        if ($report['publication_id'] == $publication['id']) $relatedReports[] = $report;
-        if ($report['status'] === 'pending' || $report['status'] === 'reviewing') $openReports[] = $report;
-    }
-    $publicationCounts = $counts;
-    $recentPublications = array_slice($allPublications, 0, 5);
-    $recentReports = array_slice($openReports, 0, 4);
     $isEdit = $page === 'modifier';
     $submitLabel = $isEdit ? 'Enregistrer les modifications' : 'Créer la publication';
-    $data = $isEdit ? $publication : [
-        'author' => 'Équipe YallaQuest', 'title' => '', 'content' => '', 'more' => '',
-        'category' => 'nutrition', 'type' => 'Petite victoire', 'image' => '', 'status' => 'draft',
-    ];
-    $data['image'] = $data['image'] ?? '';
+    $isPost = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
+    $flash = CommunauteC::lireFlash();
+    $pageError = '';
+    try {
+        $communaute = new CommunauteC();
+        if (!isset($titles[$page])) {
+            throw new OutOfBoundsException('Cette page est introuvable.');
+        }
+        if (in_array($page, ['voir', 'modifier', 'supprimer'], true)) {
+            $publication = $communaute->trouverPublication($id);
+            if ($publication === null) {
+                throw new OutOfBoundsException('Cette publication est introuvable.');
+            }
+        }
+
+        if ($page === 'ajouter' || $isEdit) {
+            $auteurs = $communaute->listerAuteurs();
+            $data = [
+                'title' => $publication['title'] ?? '', 'content' => $publication['content'] ?? '',
+                'sources' => $publication['sources'] ?? '', 'type' => $publication['type'] ?? $publicationTypes[0],
+                'author_id' => $publication['author_id'] ?? $_SESSION['user_id'],
+                'status' => $publication['status'] ?? 'draft',
+            ];
+            if ($isPost) {
+                foreach (array_keys($data) as $key) {
+                    $data[$key] = CommunauteC::texte($_POST, $key);
+                }
+                if (!isset($auteurs[$data['author_id']])) {
+                    throw new DomainException('Choisis un auteur dans la liste des utilisateurs.');
+                }
+                $modele = CommunauteC::preparerPublication($data, (int) $data['author_id'], $data['status']);
+                if ($isEdit) {
+                    $modele->setIdPublication($id);
+                    $communaute->modifierPublication($modele);
+                } else {
+                    $id = $communaute->ajouterPublication($modele);
+                }
+                CommunauteC::rediriger('publications.php?action=voir&id=' . $id, $isEdit ? 'Publication modifiée.' : 'Publication créée.');
+            }
+        } elseif ($page === 'supprimer' && $isPost) {
+            $communaute->supprimerPublication($id);
+            CommunauteC::rediriger('publications.php', 'Publication supprimée.');
+        } elseif ($page === 'voir') {
+            $relatedReports = $communaute->listerSignalements(publication: $id);
+        } elseif ($page === 'liste') {
+            $search = CommunauteC::texte($_GET, 'recherche');
+            $selectedStatus = CommunauteC::texte($_GET, 'statut', 'all');
+            $selectedType = CommunauteC::texte($_GET, 'type', 'all');
+            $counts = $communaute->compterPublications();
+            $publications = $communaute->listerPublications($selectedStatus, $selectedType, $search);
+        } elseif ($page === 'tableau-de-bord') {
+            $counts = $communaute->compterPublications();
+            $reportCounts = $communaute->compterSignalements();
+            $typeCounts = $communaute->compterPublicationsParType();
+            $recentPublications = $communaute->listerPublications(limite: 5);
+            $recentReports = $communaute->listerSignalements('open', limite: 4);
+        }
+    } catch (OutOfBoundsException $e) {
+        http_response_code(404);
+        $pageError = $e->getMessage();
+    } catch (DomainException $e) {
+        $flash = ['type' => 'error', 'message' => $e->getMessage()];
+    } catch (PDOException $e) {
+        error_log($e->getMessage());
+        http_response_code(503);
+        $pageError = 'Impossible d’accéder aux publications pour le moment.';
+    }
     $standalone = realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)
         && realpath(get_included_files()[0] ?? '') === realpath(__FILE__);
 ?>
@@ -175,7 +118,7 @@ $csrfToken = AuthController::getCsrfToken();
   <a href="publications.php?action=ajouter" class="button">Nouvelle publication +</a>
 </div>
 <div class="stat-grid">
-  <article class="stat-card"><p>Total</p><strong><?= htmlspecialchars((string) (count($allPublications)), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></strong></article>
+  <article class="stat-card"><p>Total</p><strong><?= htmlspecialchars((string) (array_sum($counts)), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></strong></article>
   <?php foreach ($publicationStatuses as $key => $label) { ?>
     <article class="stat-card"><p><?= htmlspecialchars($label, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p><strong><?= htmlspecialchars((string) ((int) ($counts[$key])), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></strong></article>
   <?php } ?>
@@ -188,8 +131,9 @@ $csrfToken = AuthController::getCsrfToken();
       <option value="all">Tous les statuts</option>
       <?php foreach ($publicationStatuses as $key => $label) { ?><option value="<?= htmlspecialchars((string) ($key), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" <?php if ($selectedStatus == $key) { ?>selected<?php } ?>><?= htmlspecialchars($label, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></option><?php } ?>
     </select></div>
-    <div><label for="community-admin-category">Catégorie</label><select id="community-admin-category" name="categorie">
-      <?php foreach ($categories as $key => $label) { ?><option value="<?= htmlspecialchars((string) ($key), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" <?php if ($selectedCategory == $key) { ?>selected<?php } ?>><?= htmlspecialchars($label, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></option><?php } ?>
+    <div><label for="community-filter-type">Type</label><select id="community-filter-type" name="type">
+      <option value="all">Tous les types</option>
+      <?php foreach ($publicationTypes as $type) { ?><option <?php if ($selectedType === $type) { ?>selected<?php } ?>><?= htmlspecialchars($type, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></option><?php } ?>
     </select></div>
     <button type="submit" class="button">Filtrer</button>
     <a href="publications.php" class="text-link">Réinitialiser</a>
@@ -197,13 +141,13 @@ $csrfToken = AuthController::getCsrfToken();
   <div class="table-scroll">
     <table>
       <caption><?= htmlspecialchars((string) (count($publications)), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?> publication<?php if (count($publications) > 1) { ?>s<?php } ?> affichée<?php if (count($publications) > 1) { ?>s<?php } ?></caption>
-      <thead><tr><th scope="col">Publication</th><th scope="col">Auteur</th><th scope="col">Catégorie</th><th scope="col">Statut</th><th scope="col">Signalements</th><th scope="col">Actions</th></tr></thead>
+      <thead><tr><th scope="col">Publication</th><th scope="col">Auteur</th><th scope="col">Type</th><th scope="col">Statut</th><th scope="col">Signalements</th><th scope="col">Actions</th></tr></thead>
       <tbody>
         <?php foreach ($publications as $publication) { ?>
           <tr>
-            <td><a href="publications.php?action=voir&amp;id=<?= htmlspecialchars((string) ((int) $publication['id']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"><?= htmlspecialchars($publication['title'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></a><small><?= htmlspecialchars($publication['type'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></small></td>
+            <td><a href="publications.php?action=voir&amp;id=<?= htmlspecialchars((string) ((int) $publication['id']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"><?= htmlspecialchars($publication['title'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></a></td>
             <td><?= htmlspecialchars($publication['author'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
-            <td><?php if (isset($categories[$publication['category']])) { echo htmlspecialchars($categories[$publication['category']], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); } else { echo htmlspecialchars($publication['category'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); } ?></td>
+            <td><?= htmlspecialchars($publication['type'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
             <td><span class="badge status-<?= htmlspecialchars($publication['status'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"><?php if (isset($publicationStatuses[$publication['status']])) { echo htmlspecialchars($publicationStatuses[$publication['status']], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); } else { echo htmlspecialchars($publication['status'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); } ?></span></td>
             <td><?= htmlspecialchars((string) ((int) $publication['report_count']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
             <td class="table-actions"><a href="publications.php?action=voir&amp;id=<?= htmlspecialchars((string) ((int) $publication['id']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Consulter</a><a href="publications.php?action=modifier&amp;id=<?= htmlspecialchars((string) ((int) $publication['id']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Modifier</a><a href="publications.php?action=supprimer&amp;id=<?= htmlspecialchars((string) ((int) $publication['id']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" class="danger-link">Supprimer</a></td>
@@ -223,19 +167,17 @@ $csrfToken = AuthController::getCsrfToken();
 </div>
 <div class="detail-grid">
   <article class="panel story-panel">
-    <div class="publication-meta"><div><strong><?= htmlspecialchars($publication['author'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></strong><small><?php if (isset($categories[$publication['category']])) { echo htmlspecialchars($categories[$publication['category']], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); } else { echo htmlspecialchars($publication['category'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); } ?></small></div><span class="badge status-<?= htmlspecialchars($publication['status'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"><?php if (isset($publicationStatuses[$publication['status']])) { echo htmlspecialchars($publicationStatuses[$publication['status']], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); } else { echo htmlspecialchars($publication['status'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); } ?></span></div>
+    <div class="publication-meta"><div><strong><?= htmlspecialchars($publication['author'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></strong></div><span class="badge status-<?= htmlspecialchars($publication['status'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"><?php if (isset($publicationStatuses[$publication['status']])) { echo htmlspecialchars($publicationStatuses[$publication['status']], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); } else { echo htmlspecialchars($publication['status'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); } ?></span></div>
     <p class="eyebrow"><?= htmlspecialchars($publication['type'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p>
     <h2><?= htmlspecialchars($publication['title'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></h2>
     <p class="story-text"><?= htmlspecialchars($publication['content'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p>
-    <?php if ($publication['more'] !== '') { ?><section class="complement"><h3>Complément</h3><p class="story-text"><?= htmlspecialchars($publication['more'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p></section><?php } ?>
-    <?php if ($publication['image'] && isset($publicationImages[$publication['image']])) { ?><img src="../../img/communaute-<?= htmlspecialchars($publication['image'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>.webp" alt="Illustration de la publication" class="story-image"><?php } ?>
+    <?php if (($publication['sources'] ?? '') !== '') { ?><section class="complement"><h3>Sources</h3><p class="story-text"><?= htmlspecialchars($publication['sources'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p></section><?php } ?>
   </article>
   <aside class="side-panels">
     <section class="panel">
       <h2>Informations</h2>
       <dl class="metadata">
-        <div><dt>Créée le</dt><dd><?= htmlspecialchars((string) (date('d/m/Y à H:i', strtotime($publication['created_at']))), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></dd></div>
-        <div><dt>Dernière modification</dt><dd><?= htmlspecialchars((string) (date('d/m/Y à H:i', strtotime($publication['updated_at']))), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></dd></div>
+        <div><dt>Date de publication</dt><dd><?= htmlspecialchars(CommunauteC::formaterDatePublication($publication['created_at']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></dd></div>
         <div><dt>Signalements reçus</dt><dd><?= htmlspecialchars((string) (count($relatedReports)), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></dd></div>
       </dl>
       <?php if ($publication['status'] === 'published') { ?><a href="../../front-office/pages/communaute.php#community-publication-<?= htmlspecialchars((string) ((int) $publication['id']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" class="button-secondary">Voir sur le site ↗</a><?php } ?>
@@ -252,27 +194,23 @@ $csrfToken = AuthController::getCsrfToken();
 
 <?php } elseif ($page == 'ajouter' || $page == 'modifier') { ?>
 <a href="publications.php" class="back-link">← Publications</a>
-<div class="page-heading"><div><h1><?= htmlspecialchars($title, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?><span>.</span></h1><p>Un récit clair, une voix et un univers.</p></div></div>
+<div class="page-heading"><div><h1><?= htmlspecialchars($title, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?><span>.</span></h1></div></div>
 <form id="community-admin-publication-form" action="publications.php?action=<?= htmlspecialchars((string) ($isEdit ? 'modifier' : 'ajouter'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?><?php if ($isEdit) { ?>&amp;id=<?= htmlspecialchars((string) ((int) $publication['id']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?><?php } ?>" method="post" class="detail-grid" novalidate>
                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
   <section class="panel form-panel" aria-label="Contenu de la publication">
     <div><label for="community-admin-title">Titre</label><input id="community-admin-title" name="title" value="<?= htmlspecialchars($data['title'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" placeholder="Le titre de l’histoire"></div>
     <div class="form-columns">
-      <div><label for="community-admin-author">Auteur</label><input id="community-admin-author" name="author" value="<?= htmlspecialchars($data['author'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"></div>
-      <div><label for="community-admin-category">Catégorie</label><select id="community-admin-category" name="category">
-        <?php foreach ($categories as $key => $label) { if ($key !== 'all') { ?>
-          <option value="<?= htmlspecialchars((string) ($key), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" <?php if ($data['category'] == $key) { ?>selected<?php } ?>><?= htmlspecialchars($label, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></option>
-        <?php } } ?>
+      <div><label for="community-admin-author">Auteur</label><select id="community-admin-author" name="author_id">
+        <?php foreach ($auteurs as $authorId => $author) { ?>
+          <option value="<?= (int) $authorId ?>" <?php if ((string) $data['author_id'] === (string) $authorId) { ?>selected<?php } ?>><?= htmlspecialchars($author, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></option>
+        <?php } ?>
+      </select></div>
+      <div><label for="community-admin-type">Type de publication</label><select id="community-admin-type" name="type">
+        <?php foreach ($publicationTypes as $type) { ?><option <?php if ($data['type'] == $type) { ?>selected<?php } ?>><?= htmlspecialchars($type, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></option><?php } ?>
       </select></div>
     </div>
-    <div><label for="community-admin-type">Type de publication</label><select id="community-admin-type" name="type">
-      <?php foreach ($publicationTypes as $type) { ?><option <?php if ($data['type'] == $type) { ?>selected<?php } ?>><?= htmlspecialchars($type, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></option><?php } ?>
-    </select></div>
     <div><label for="community-admin-content">Message</label><textarea id="community-admin-content" name="content" rows="9" placeholder="Raconter une petite victoire, partager un conseil…"><?= htmlspecialchars($data['content'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></textarea></div>
-    <details class="complement" <?php if ($data['more'] != '') { ?>open<?php } ?>>
-      <summary>Ajouter un complément (facultatif)</summary>
-      <label for="community-admin-more">Texte derrière « Lire la suite »</label><textarea id="community-admin-more" name="more" rows="4"><?= htmlspecialchars($data['more'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></textarea>
-    </details>
+    <div><label for="community-admin-sources">Sources (facultatif)</label><textarea id="community-admin-sources" name="sources" rows="3"><?= htmlspecialchars($data['sources'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></textarea></div>
   </section>
   <aside class="panel form-panel" aria-label="Options de publication">
     <h2>Visibilité</h2>
@@ -280,9 +218,6 @@ $csrfToken = AuthController::getCsrfToken();
       <?php foreach ($publicationStatuses as $key => $label) { ?><option value="<?= htmlspecialchars((string) ($key), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" <?php if ($data['status'] == $key) { ?>selected<?php } ?>><?= htmlspecialchars($label, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></option><?php } ?>
     </select></div>
     <p class="muted">Publiée : visible dans la communauté.<br>Brouillon : conservée dans l’administration.<br>Masquée : retirée du fil.</p>
-    <div><label for="community-admin-image">Illustration</label><select id="community-admin-image" name="image">
-      <?php foreach ($publicationImages as $key => $label) { ?><option value="<?= htmlspecialchars((string) ($key), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" <?php if ($data['image'] == $key) { ?>selected<?php } ?>><?= htmlspecialchars($label, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></option><?php } ?>
-    </select></div>
     <button type="submit" class="button"><?= htmlspecialchars($submitLabel, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></button>
     <a href="publications.php" class="button-secondary">Annuler</a>
   </aside>
@@ -292,8 +227,8 @@ $csrfToken = AuthController::getCsrfToken();
 <a href="publications.php?action=voir&amp;id=<?= htmlspecialchars((string) ((int) $publication['id']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" class="back-link">← Retour à la publication</a>
 <section class="panel delete-panel">
   <h1>Supprimer cette publication ?</h1>
-  <p>Elle sera supprimée définitivement du site. Les signalements reçus resteront consultables dans l’historique, avec une copie du contenu signalé.</p>
-  <div class="complement"><strong><?= htmlspecialchars($publication['title'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></strong><p class="muted"><?= htmlspecialchars($publication['author'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?> · <?php if (isset($categories[$publication['category']])) { echo htmlspecialchars($categories[$publication['category']], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); } else { echo htmlspecialchars($publication['category'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); } ?></p></div>
+  <p>La suppression de cette publication est définitive et efface aussi ses signalements (<?= (int) $publication['report_count'] ?> au total).</p>
+  <div class="complement"><strong><?= htmlspecialchars($publication['title'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></strong><p class="muted"><?= htmlspecialchars($publication['author'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?> · <?= htmlspecialchars($publication['type'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p></div>
   <form action="publications.php?action=supprimer&amp;id=<?= htmlspecialchars((string) ((int) $publication['id']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" method="post" novalidate>
                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
     <div class="actions"><button type="submit" class="button-danger">Confirmer la suppression</button><a href="publications.php?action=voir&amp;id=<?= htmlspecialchars((string) ((int) $publication['id']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" class="button-secondary">Annuler</a></div>
@@ -304,10 +239,10 @@ $csrfToken = AuthController::getCsrfToken();
 <?php } elseif ($page == 'tableau-de-bord') { ?>
 <div class="page-heading"><div><p class="eyebrow">Vue d’ensemble du camp</p><h1>Tableau de bord<span>.</span></h1><p>Les publications et signalements de la communauté.</p></div><a href="publications.php?action=ajouter" class="button">Nouvelle publication +</a></div>
 <div class="stat-grid">
-  <article class="stat-card"><p>Publications</p><strong><?= htmlspecialchars((string) (count($publications)), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></strong></article>
-  <article class="stat-card"><p>Publiées</p><strong><?= htmlspecialchars((string) ((int) ($publicationCounts['published'])), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></strong></article>
-  <article class="stat-card"><p>Brouillons</p><strong><?= htmlspecialchars((string) ((int) ($publicationCounts['draft'])), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></strong></article>
-  <article class="stat-card"><p>Signalements ouverts</p><strong><?= htmlspecialchars((string) (count($openReports)), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></strong></article>
+  <article class="stat-card"><p>Publications</p><strong><?= (int) array_sum($counts) ?></strong></article>
+  <article class="stat-card"><p>Publiées</p><strong><?= htmlspecialchars((string) ((int) ($counts['published'])), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></strong></article>
+  <article class="stat-card"><p>Brouillons</p><strong><?= htmlspecialchars((string) ((int) ($counts['draft'])), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></strong></article>
+  <article class="stat-card"><p>Signalements ouverts</p><strong><?= htmlspecialchars((string) ($reportCounts['pending'] + $reportCounts['reviewing']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></strong></article>
 </div>
 <div class="dashboard-grid">
   <section class="panel">
@@ -322,13 +257,12 @@ $csrfToken = AuthController::getCsrfToken();
   </section>
 </div>
 <section class="panel">
-  <h2>Publications visibles par catégorie</h2>
-  <div class="category-grid"><?php foreach ($categoryCounts as $key => $count) { ?><div><p><?= htmlspecialchars($categories[$key], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p><strong><?= htmlspecialchars((string) ((int) ($count)), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></strong></div><?php } ?></div>
+  <h2>Publications visibles par type</h2>
+  <div class="category-grid"><?php foreach ($typeCounts as $type => $count) { ?><div><p><?= htmlspecialchars($type, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p><strong><?= htmlspecialchars((string) ((int) ($count)), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></strong></div><?php } ?></div>
 </section>
 <?php } ?>
   <?php } ?>
 </div>
-<script nonce="<?= htmlspecialchars($cspNonce ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="../../js/regex.js" defer></script>
 <script nonce="<?= htmlspecialchars($cspNonce ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="../../js/communaute-validation.js" defer></script>
 <?php if ($standalone) { ?>
 <?php include_once __DIR__ . '/../partials/footer.php'; ?>
