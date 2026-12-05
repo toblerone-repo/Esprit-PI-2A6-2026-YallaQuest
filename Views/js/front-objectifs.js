@@ -83,6 +83,8 @@ function ajouterChampEtape() {
 // 4. Validation du formulaire avant envoi
 function validerFormulaireObjectif() {
     var titre = document.getElementById('butTitre').value.trim();
+    var catSelect = document.getElementById('butCat');
+    var compSelect = document.getElementById('butComp');
     var dateDebut = document.getElementById('butDateDebut').value;
     var dateFin = document.getElementById('butDateFin').value;
     var etapesInputs = document.querySelectorAll('input[name="etapes[]"]');
@@ -95,10 +97,14 @@ function validerFormulaireObjectif() {
     }
 
     var errTitre = document.getElementById('butTitreErr');
+    var errCat = document.getElementById('butCatErr');
+    var errComp = document.getElementById('butCompErr');
     var errDate = document.getElementById('butDateErr');
     var errEtape = document.getElementById('etapeErr');
 
     if (errTitre) errTitre.textContent = '';
+    if (errCat) errCat.textContent = '';
+    if (errComp) errComp.textContent = '';
     if (errDate) errDate.textContent = '';
     if (errEtape) errEtape.textContent = '';
 
@@ -106,6 +112,16 @@ function validerFormulaireObjectif() {
 
     if (titre === '') {
         if (errTitre) errTitre.textContent = "Le titre de l'objectif est obligatoire.";
+        valide = false;
+    }
+
+    if (!catSelect || !catSelect.value) {
+        if (errCat) errCat.textContent = "Veuillez choisir une catégorie.";
+        valide = false;
+    }
+
+    if (!compSelect || !compSelect.value) {
+        if (errComp) errComp.textContent = "Veuillez choisir une compétence.";
         valide = false;
     }
 
@@ -129,12 +145,21 @@ function validerFormulaireObjectif() {
 // 5. Validation interactive des étapes (Cocher / Décocher)
 function toggleEtape(idEO, checkbox) {
     var val = checkbox.checked ? 1 : 0;
-    fetch('front-objectifs.php', { method: 'POST', headers: { 'X-CSRF-Token': document.querySelector('meta[name=\"csrf-token\"]').content }, body: new URLSearchParams({ toggle_etape: idEO, val: val }) })
-        .then(function() {
+    var csrfMeta = document.querySelector('meta[name="csrf-token"]');
+    fetch('front-objectifs.php', {
+        method: 'POST',
+        headers: { 'X-CSRF-Token': csrfMeta ? csrfMeta.content : '' },
+        body: new URLSearchParams({ toggle_etape: idEO, val: val })
+    })
+        .then(function(res) {
+            if (!res.ok) {
+                throw new Error('HTTP ' + res.status);
+            }
             window.location.reload();
         })
         .catch(function() {
-            window.location.href = 'front-objectifs.php?toggle_etape=' + idEO + '&val=' + val;
+            checkbox.checked = !checkbox.checked;
+            showToast('Impossible de mettre à jour cette étape.');
         });
 }
 

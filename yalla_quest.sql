@@ -82,9 +82,9 @@ CREATE TABLE `competence` (
 
 CREATE TABLE `etape_objectif` (
   `id_etape_objectif` int(10) UNSIGNED NOT NULL,
-  `titre` varchar(150) NOT NULL,
+  `titre` varchar(255) NOT NULL,
   `est_validee` tinyint(1) NOT NULL DEFAULT 0,
-  `date_validation` date DEFAULT NULL,
+  `date_validation` datetime DEFAULT NULL,
   `id_objectif` int(10) UNSIGNED NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -134,12 +134,16 @@ CREATE TABLE `images` (
 CREATE TABLE `objectif` (
   `id_objectif` int(10) UNSIGNED NOT NULL,
   `titre` varchar(150) NOT NULL,
-  `note` text NOT NULL,
-  `date_debut` date NOT NULL,
-  `date_fin` date NOT NULL,
-  `statut` varchar(30) NOT NULL,
-  `id_utilisateur` int(10) UNSIGNED NOT NULL,
-  `id_competence` int(10) UNSIGNED NOT NULL
+  `note` text DEFAULT NULL,
+  `description` text DEFAULT NULL,
+  `date_debut` datetime NOT NULL,
+  `date_fin` datetime NOT NULL,
+  `date_limite` date DEFAULT NULL,
+  `statut` enum('a_venir','en_cours','atteint') NOT NULL DEFAULT 'en_cours',
+  `date_creation` datetime NOT NULL DEFAULT current_timestamp(),
+  `id_utilisateur` int(10) UNSIGNED DEFAULT NULL,
+  `id_categorie` int(10) UNSIGNED NOT NULL,
+  `id_competence` int(10) UNSIGNED DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -187,6 +191,9 @@ CREATE TABLE `publication` (
   `sources` text DEFAULT NULL,
   `id_utilisateur` int(10) UNSIGNED NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+ALTER TABLE `publication`
+  ADD COLUMN `heure_publication` time DEFAULT NULL AFTER `date_publication`;
 
 -- --------------------------------------------------------
 
@@ -361,6 +368,7 @@ ALTER TABLE `images`
 ALTER TABLE `objectif`
   ADD PRIMARY KEY (`id_objectif`),
   ADD KEY `fk_objectif_utilisateur` (`id_utilisateur`),
+  ADD KEY `fk_objectif_categorie` (`id_categorie`),
   ADD KEY `fk_objectif_competence` (`id_competence`);
 
 --
@@ -570,6 +578,7 @@ ALTER TABLE `guilde`
 -- Constraints for table `objectif`
 --
 ALTER TABLE `objectif`
+  ADD CONSTRAINT `fk_objectif_categorie` FOREIGN KEY (`id_categorie`) REFERENCES `categorie` (`id_categorie`),
   ADD CONSTRAINT `fk_objectif_competence` FOREIGN KEY (`id_competence`) REFERENCES `competence` (`id_competence`),
   ADD CONSTRAINT `fk_objectif_utilisateur` FOREIGN KEY (`id_utilisateur`) REFERENCES `utilisateur` (`id_utilisateur`);
 
@@ -634,6 +643,119 @@ ALTER TABLE `utilisateur`
 ALTER TABLE `voter`
   ADD CONSTRAINT `fk_voter_proposition` FOREIGN KEY (`id_proposition`) REFERENCES `proposition` (`id_proposition`),
   ADD CONSTRAINT `fk_voter_utilisateur` FOREIGN KEY (`id_utilisateur`) REFERENCES `utilisateur` (`id_utilisateur`);
+
+-- --------------------------------------------------------
+-- Dorra : historique des modifications du profil
+-- --------------------------------------------------------
+CREATE TABLE historique_modifications_profil (
+    id_modification INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    id_utilisateur INT UNSIGNED NOT NULL,
+    champ_modifie ENUM('nom', 'prenom', 'mail', 'mot_de_passe', 'img_profil') NOT NULL,
+    date_modification DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id_modification),
+    KEY idx_historique_profil_date (date_modification, id_modification),
+    CONSTRAINT fk_historique_profil_utilisateur
+        FOREIGN KEY (id_utilisateur)
+        REFERENCES utilisateur (id_utilisateur)
+        ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+-- Intégration (Amine) : guildes, catégories et compétences de base
+-- pour le formulaire « Proposer une quête ».
+-- Rejouable : chaque ligne n'est ajoutée que si son nom n'existe pas encore.
+-- [Intégration] colonne id_utilisateur_maj retirée de l'INSERT competence
+-- (supprimée du schéma par Darine) ; le reste est inchangé.
+-- --------------------------------------------------------
+INSERT INTO categorie (nom, description)
+SELECT s.nom, s.description FROM (
+    SELECT 'Sport' AS nom, 'Activité physique, seul ou en groupe.' AS description
+    UNION ALL SELECT 'Bien-être', 'Respiration, sommeil et gestion du stress.'
+    UNION ALL SELECT 'Cuisine', 'Recettes saines et de saison.'
+    UNION ALL SELECT 'Découverte', 'Sortir, explorer, apprendre quelque chose de nouveau.'
+) s
+WHERE NOT EXISTS (SELECT 1 FROM categorie c WHERE c.nom = s.nom);
+
+INSERT INTO competence (nom, description, visuel, pourcentage)
+SELECT s.nom, s.description, s.visuel, NULL FROM (
+    SELECT 'Endurance' AS nom, 'Tenir un effort dans la durée.' AS description, 'endurance.jpg' AS visuel
+    UNION ALL SELECT 'Focus', 'Concentration et calme.', 'focus.jpg'
+    UNION ALL SELECT 'Force', 'Renforcement musculaire.', 'force.jpg'
+    UNION ALL SELECT 'Mobilité', 'Souplesse et étirements.', 'mobilite.jpg'
+    UNION ALL SELECT 'Nutrition', 'Bien manger, simplement.', 'nutrition.jpg'
+) s
+JOIN (SELECT MIN(id_utilisateur) AS id_admin FROM utilisateur WHERE role = 'admin') a ON a.id_admin IS NOT NULL
+WHERE NOT EXISTS (SELECT 1 FROM competence c WHERE c.nom = s.nom);
+
+-- --------------------------------------------------------
+-- Intégration (Mohamed) : module Objectifs, données de départ idempotentes
+-- [Intégration] colonne id_utilisateur_maj retirée des INSERT competence
+-- (supprimée du schéma par Darine) ; le reste est inchangé.
+-- --------------------------------------------------------
+INSERT INTO categorie (nom, description)
+SELECT 'Activité physique', 'Sport, endurance, force et mobilité'
+WHERE NOT EXISTS (SELECT 1 FROM categorie WHERE nom = 'Activité physique');
+
+INSERT INTO categorie (nom, description)
+SELECT 'Nutrition & Santé', 'Alimentation équilibrée et hydratation'
+WHERE NOT EXISTS (SELECT 1 FROM categorie WHERE nom = 'Nutrition & Santé');
+
+INSERT INTO categorie (nom, description)
+SELECT 'Santé mentale', 'Méditation, concentration et gestion du stress'
+WHERE NOT EXISTS (SELECT 1 FROM categorie WHERE nom = 'Santé mentale');
+
+INSERT INTO categorie (nom, description)
+SELECT 'Sommeil & Récupération', 'Qualité du sommeil, repos et récupération'
+WHERE NOT EXISTS (SELECT 1 FROM categorie WHERE nom = 'Sommeil & Récupération');
+
+INSERT INTO categorie (nom, description)
+SELECT 'Habitudes de vie', 'Routines quotidiennes, lecture et discipline'
+WHERE NOT EXISTS (SELECT 1 FROM categorie WHERE nom = 'Habitudes de vie');
+
+INSERT INTO competence (nom, description, visuel, pourcentage)
+SELECT 'Force', 'Renforcement musculaire', 'force.jpg', 30.00
+WHERE NOT EXISTS (SELECT 1 FROM competence WHERE nom = 'Force')
+  AND EXISTS (SELECT 1 FROM utilisateur WHERE role = 'admin');
+
+INSERT INTO competence (nom, description, visuel, pourcentage)
+SELECT 'Endurance', 'Marche, cardio', 'endurance.jpg', 30.00
+WHERE NOT EXISTS (SELECT 1 FROM competence WHERE nom = 'Endurance')
+  AND EXISTS (SELECT 1 FROM utilisateur WHERE role = 'admin');
+
+INSERT INTO competence (nom, description, visuel, pourcentage)
+SELECT 'Mobilité', 'Étirements, souplesse', 'mobilite.jpg', 10.00
+WHERE NOT EXISTS (SELECT 1 FROM competence WHERE nom = 'Mobilité')
+  AND EXISTS (SELECT 1 FROM utilisateur WHERE role = 'admin');
+
+INSERT INTO competence (nom, description, visuel, pourcentage)
+SELECT 'Focus', 'Respiration, sérénité', 'focus.jpg', 20.00
+WHERE NOT EXISTS (SELECT 1 FROM competence WHERE nom = 'Focus')
+  AND EXISTS (SELECT 1 FROM utilisateur WHERE role = 'admin');
+
+INSERT INTO competence (nom, description, visuel, pourcentage)
+SELECT 'Nutrition', 'Recettes locales, hydratation', 'nutrition.jpg', 10.00
+WHERE NOT EXISTS (SELECT 1 FROM competence WHERE nom = 'Nutrition')
+  AND EXISTS (SELECT 1 FROM utilisateur WHERE role = 'admin');
+
+-- --------------------------------------------------------
+-- Eya : Smart Journal. Bilans hebdomadaires générés chaque lundi
+-- (créée aussi automatiquement par Controllers/smartJournalC.php si elle manque).
+-- --------------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS `bilan_hebdo` (
+  `id_bilan` int(10) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_utilisateur` int(10) UNSIGNED NOT NULL,
+  `semaine_debut` date NOT NULL,
+  `donnees` text NOT NULL,
+  `conseil` text NOT NULL,
+  `source_conseil` varchar(10) NOT NULL DEFAULT 'local',
+  `date_generation` datetime NOT NULL,
+  PRIMARY KEY (`id_bilan`),
+  UNIQUE KEY `uk_bilan_semaine` (`id_utilisateur`, `semaine_debut`),
+  CONSTRAINT `fk_bilan_utilisateur` FOREIGN KEY (`id_utilisateur`)
+    REFERENCES `utilisateur` (`id_utilisateur`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;

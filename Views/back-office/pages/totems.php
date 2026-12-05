@@ -1,5 +1,5 @@
 <?php
-// Darine : totems. Houssem : protection CSRF/XSS.
+// Darine : liste des totems (CRUD). Houssem : protection CSRF/XSS.
 require_once __DIR__ . '/../../../Controllers/AuthController.php';
 $csrfToken = AuthController::getCsrfToken();
 $cspNonce = $cspNonce ?? bin2hex(random_bytes(16));
@@ -11,12 +11,19 @@ if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELE
 }
 AuthController::requireRole('admin');
 
-require_once __DIR__ . '/../../../Controllers/AuthController.php';
-$csrfToken = AuthController::getCsrfToken();
+/* [DARINE · CRUD TOTEM] Read : liste avec jointure sur la compétence
+   (comme produitlist.php du cours avec nom_categorie).
+   Ajout : addTotem.php · Modification : updateTotem.php?id=... · Suppression : deleteTotem.php (POST). */
 
+require_once __DIR__ . '/../../../Controllers/totemC.php';
+$totemC = new TotemC();
+$liste = $totemC->listTotems();
+$nbDisponibles = count($totemC->competencesDisponibles());
+
+$message = $_SESSION['flash_totems'] ?? null;
+unset($_SESSION['flash_totems']);
 
 $title = 'Totems | YallaQuest Admin';
-$currentPage = 'totems';
 require_once __DIR__ . '/../partials/head.php';
 ?>
 
@@ -27,15 +34,36 @@ require_once __DIR__ . '/../partials/head.php';
       <p class="competences-admin-sur-titre">Compétences et XP</p>
       <h1>Totems</h1>
     </div>
-    <a class="competences-admin-bouton competences-admin-bouton-principal" href="#formulaire">+ Nouveau totem</a>
+    <?php if ($nbDisponibles > 0): ?>
+      <a class="competences-admin-bouton competences-admin-bouton-principal" href="addTotem.php">+ Nouveau totem</a>
+    <?php endif; ?>
   </div>
+
+  <?php if ($message): ?>
+    <p class="competences-admin-message competences-admin-message-<?= $message['type'] === 'succes' ? 'succes' : 'erreur' ?>" role="status">
+      <?= htmlspecialchars($message['texte'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
+    </p>
+  <?php endif; ?>
 
   <section class="competences-admin-bloc">
     <div class="competences-admin-bloc-titre">
       <h2>Liste des totems</h2>
-      <p class="competences-admin-info">Un totem par compétence · débloqué quand l'XP du membre atteint le seuil</p>
+      <p class="competences-admin-info">
+        Un totem par compétence · débloqué quand l'XP du membre atteint le seuil
+        <?php if ($nbDisponibles === 0): ?>· toutes les compétences ont leur totem<?php endif; ?>
+      </p>
     </div>
 
+    <?php if (empty($liste)): ?>
+      <p class="competences-admin-vide">
+        Aucun totem pour l'instant.
+        <?php if ($nbDisponibles > 0): ?>
+          <a href="addTotem.php">Ajouter le premier totem</a>.
+        <?php else: ?>
+          Créez d'abord une <a href="addCompetence.php">compétence</a>.
+        <?php endif; ?>
+      </p>
+    <?php else: ?>
     <div class="competences-admin-tableau">
       <table>
         <tr>
@@ -47,128 +75,34 @@ require_once __DIR__ . '/../partials/head.php';
             <th>Description</th>
             <th>Actions</th>
         </tr>
+        <?php foreach ($liste as $totem) { ?>
           <tr>
-            <td>1</td>
-            <td>belier.jpg</td>
-            <td class="competences-admin-totem">Le Bélier</td>
-            <td>Force</td>
-            <td>300 XP</td>
-            <td>Symbole de puissance et de détermination</td>
+            <td><?= htmlspecialchars((string) $totem['id_totem'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
+            <td><model-viewer class="competences-admin-visuel" src="../../models/totems/<?= htmlspecialchars(rawurlencode($totem['visuel']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" alt="<?= htmlspecialchars($totem['nom'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" loading="lazy" auto-rotate></model-viewer></td>
+            <td class="competences-admin-totem"><?= htmlspecialchars($totem['nom'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
+            <td><?= htmlspecialchars($totem['nom_competence'] ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
+            <td><?= htmlspecialchars((string) $totem['seuil'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?> XP</td>
+            <td class="competences-admin-description"><?= htmlspecialchars($totem['description'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
             <td>
               <div class="competences-admin-actions">
-                <a class="competences-admin-bouton competences-admin-bouton-petit" href="#formulaire">Modifier</a>
-                <button type="button" class="competences-admin-bouton competences-admin-bouton-petit competences-admin-bouton-supprimer">Supprimer</button>
+                <a class="competences-admin-bouton competences-admin-bouton-petit" href="updateTotem.php?id=<?= urlencode((string) $totem['id_totem']) ?>">Modifier</a>
+                <form action="deleteTotem.php" method="POST" onsubmit="return confirm('Supprimer ce totem ? Les membres qui le portent le perdront.');">
+                  <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+                  <input type="hidden" name="id" value="<?= htmlspecialchars((string) $totem['id_totem'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+                  <button type="submit" class="competences-admin-bouton competences-admin-bouton-petit competences-admin-bouton-supprimer">Supprimer</button>
+                </form>
               </div>
             </td>
           </tr>
-          <tr>
-            <td>2</td>
-            <td>voile.jpg</td>
-            <td class="competences-admin-totem">La Voile</td>
-            <td>Endurance</td>
-            <td>600 XP</td>
-            <td>Avancer longtemps, porté par le souffle</td>
-            <td>
-              <div class="competences-admin-actions">
-                <a class="competences-admin-bouton competences-admin-bouton-petit" href="#formulaire">Modifier</a>
-                <button type="button" class="competences-admin-bouton competences-admin-bouton-petit competences-admin-bouton-supprimer">Supprimer</button>
-              </div>
-            </td>
-          </tr>
-          <tr>
-            <td>3</td>
-            <td>plume.jpg</td>
-            <td class="competences-admin-totem">La Plume</td>
-            <td>Mobilité</td>
-            <td>200 XP</td>
-            <td>Légèreté et liberté de mouvement</td>
-            <td>
-              <div class="competences-admin-actions">
-                <a class="competences-admin-bouton competences-admin-bouton-petit" href="#formulaire">Modifier</a>
-                <button type="button" class="competences-admin-bouton competences-admin-bouton-petit competences-admin-bouton-supprimer">Supprimer</button>
-              </div>
-            </td>
-          </tr>
-          <tr>
-            <td>4</td>
-            <td>arbre.jpg</td>
-            <td class="competences-admin-totem">L'Arbre</td>
-            <td>Focus</td>
-            <td>400 XP</td>
-            <td>Enraciné, calme et concentré</td>
-            <td>
-              <div class="competences-admin-actions">
-                <a class="competences-admin-bouton competences-admin-bouton-petit" href="#formulaire">Modifier</a>
-                <button type="button" class="competences-admin-bouton competences-admin-bouton-petit competences-admin-bouton-supprimer">Supprimer</button>
-              </div>
-            </td>
-          </tr>
-          <tr>
-            <td>5</td>
-            <td>graine.jpg</td>
-            <td class="competences-admin-totem">La Graine</td>
-            <td>Nutrition</td>
-            <td>250 XP</td>
-            <td>Ce que tu sèmes te fait grandir</td>
-            <td>
-              <div class="competences-admin-actions">
-                <a class="competences-admin-bouton competences-admin-bouton-petit" href="#formulaire">Modifier</a>
-                <button type="button" class="competences-admin-bouton competences-admin-bouton-petit competences-admin-bouton-supprimer">Supprimer</button>
-              </div>
-            </td>
-          </tr>
+        <?php } ?>
       </table>
     </div>
-  </section>
-
-  <section class="competences-admin-bloc" id="formulaire">
-    <div class="competences-admin-bloc-titre">
-      <h2>Ajouter un totem</h2>
-    </div>
-
-    <form action="#" method="post">
-                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
-      <div class="competences-admin-champs">
-        <div class="competences-admin-champ">
-          <label for="nom">Nom du totem</label>
-          <input type="text" id="nom" name="nom" maxlength="50" required data-regex="libelle" placeholder="Ex : Le Bélier">
-        </div>
-        <div class="competences-admin-champ">
-          <label for="id_competence">Compétence</label>
-          <select id="id_competence" name="id_competence" required>
-            <option value="">Choisir…</option>
-            <option value="1">Force</option>
-            <option value="2">Endurance</option>
-            <option value="3">Mobilité</option>
-            <option value="4">Focus</option>
-            <option value="5">Nutrition</option>
-          </select>
-        </div>
-        <div class="competences-admin-champ">
-          <label for="seuil">Seuil d'XP</label>
-          <input type="number" id="seuil" name="seuil" data-regex="seuil" min="0" step="10" required placeholder="Ex : 300">
-        </div>
-        <div class="competences-admin-champ">
-          <label for="visuel">Visuel du totem</label>
-          <input type="file" id="visuel" name="visuel">
-        </div>
-      </div>
-
-      <div class="competences-admin-champ">
-        <label for="description">Description</label>
-        <textarea id="description" name="description" rows="3" maxlength="255" placeholder="Ex : Symbole de puissance et de détermination"></textarea>
-      </div>
-
-      <div class="competences-admin-boutons">
-        <button type="submit" class="competences-admin-bouton competences-admin-bouton-principal">Enregistrer</button>
-        <button type="reset" class="competences-admin-bouton">Annuler</button>
-      </div>
-    </form>
+    <?php endif; ?>
   </section>
 
 </div>
 
-<script nonce="<?= htmlspecialchars($cspNonce ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="../../js/regex.js"></script>
+<script type="module" nonce="<?= htmlspecialchars($cspNonce ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="../../lib/model-viewer/model-viewer.min.js"></script>
 <?php include_once __DIR__ . '/../partials/footer.php'; ?>
 </body>
 </html>

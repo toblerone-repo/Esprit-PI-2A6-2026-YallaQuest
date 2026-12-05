@@ -32,6 +32,7 @@ $pageTitle = 'Inscrire un aventurier · Administration · Yalla Quest';
 $errors = [];
 $nom = '';
 $prenom = '';
+$pseudo = '';
 $mail = '';
 $role = 'user';
 $statut = 'actif';
@@ -41,7 +42,8 @@ $imgProfil = 'renard';
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     $nom       = trim((string) ($_POST['nom'] ?? ''));
     $prenom    = trim((string) ($_POST['prenom'] ?? ''));
-    $mail      = trim((string) ($_POST['mail'] ?? $_POST['email'] ?? ''));
+    $pseudo    = trim((string) ($_POST['pseudo'] ?? ''));
+    $mail     = trim((string) ($_POST['mail'] ?? $_POST['email'] ?? ''));
     $mdp       = (string) ($_POST['mot_de_passe'] ?? $_POST['password'] ?? '');
     $confMdp   = (string) ($_POST['confirmer_mot_de_passe'] ?? $_POST['confirm_password'] ?? '');
     $role      = (string) ($_POST['role'] ?? 'user');
@@ -52,7 +54,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     $errors = $utilisateurC->verifierAjout([
         'nom'                    => $nom,
         'prenom'                 => $prenom,
-        'mail'                   => $mail,
+        'pseudo'                 => $pseudo,
+        'mail'                 => $mail,
         'mot_de_passe'           => $mdp,
         'confirmer_mot_de_passe' => $confMdp,
         'role'                   => $role,
@@ -66,6 +69,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 
         // Création de l'objet Métier (Modèle) avec l'image par défaut "renard"
         $nouveau = new Utilisateur($nom, $prenom, $mail, $mdpHash, $imgProfil);
+        $nouveau->setPseudo($pseudo);
         $nouveau->setRole($role);
         $nouveau->setStatut($statut);
         $nouveau->setXp(0);
@@ -145,6 +149,16 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                     <?php endif; ?>
                 </div>
 
+                <!-- Pseudo -->
+                <div class="field full">
+                    <label for="pseudo">Pseudo <span class="req">*</span></label>
+                    <input class="input" type="text" id="pseudo" name="pseudo" value="<?= htmlspecialchars($pseudo, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" placeholder="Ex : YassineLeLynx" required minlength="3" maxlength="50" pattern="[a-zA-Z0-9_\-]{3,50}" autocomplete="nickname">
+                    <span class="hint">Unique et visible par les autres aventuriers. 3 à 50 caractères : lettres, chiffres, _ ou -.</span>
+                    <?php if (isset($errors['pseudo'])): ?>
+                        <span class="field-error"><?= htmlspecialchars($errors['pseudo'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
+                    <?php endif; ?>
+                </div>
+
                 <!-- E-mail -->
                 <div class="field full">
                     <label for="mail">Adresse e-mail <span class="req">*</span></label>
@@ -159,7 +173,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 <div class="field">
                     <label for="mot_de_passe">Mot de passe <span class="req">*</span></label>
                     <input class="input" type="password" id="mot_de_passe" name="mot_de_passe" placeholder="••••••••" required autocomplete="new-password">
-                    <span class="hint">6 caractères minimum.</span>
+                    <span class="hint">8 caractères minimum.</span>
                     <?php if (isset($errors['mot_de_passe'])): ?>
                         <span class="field-error"><?= htmlspecialchars($errors['mot_de_passe'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
                     <?php endif; ?>
@@ -236,6 +250,7 @@ document.addEventListener('DOMContentLoaded', function () {
     form.addEventListener('submit', function (e) {
         const prenom = document.getElementById('prenom').value.trim();
         const nom = document.getElementById('nom').value.trim();
+        const pseudo = document.getElementById('pseudo').value.trim();
         const mail = document.getElementById('mail').value.trim();
         const mdp = document.getElementById('mot_de_passe').value;
         const confMdp = document.getElementById('confirmer_mot_de_passe').value;
@@ -244,11 +259,14 @@ document.addEventListener('DOMContentLoaded', function () {
 
         if (prenom === '') erreurs.push('Le prénom est obligatoire.');
         if (nom === '') erreurs.push('Le nom est obligatoire.');
+        if (!/^[a-zA-Z0-9_\-]{3,50}$/.test(pseudo)) {
+            erreurs.push('Le pseudo doit contenir de 3 à 50 caractères (lettres, chiffres, _ ou -).');
+        }
         if (mail === '' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) {
             erreurs.push('Veuillez renseigner une adresse e-mail valide.');
         }
-        if (mdp.length < 6) {
-            erreurs.push('Le mot de passe doit contenir au moins 6 caractères.');
+        if (mdp.length < 8) {
+            erreurs.push('Le mot de passe doit contenir au moins 8 caractères.');
         }
         if (mdp !== confMdp) {
             erreurs.push('Les mots de passe ne correspondent pas.');

@@ -1,6 +1,6 @@
 <?php
-// Équipe : template de base. Houssem : protections CSRF/XSS sur cette interface.
 require_once __DIR__ . '/../../../Controllers/AuthController.php';
+require_once __DIR__ . '/../../../Controllers/CommunauteC.php';
 $csrfToken = AuthController::getCsrfToken();
 $cspNonce = $cspNonce ?? bin2hex(random_bytes(16));
 $currentPage = 'communaute';
@@ -10,118 +10,72 @@ if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELE
     exit('Jeton de sécurité invalide. Rechargez la page.');
 }
 
-require_once __DIR__ . '/../../../Controllers/AuthController.php';
-$csrfToken = AuthController::getCsrfToken();
-
-
-(function () {
-    $categories = [
-        'all' => 'Tout le camp',
-        'nutrition' => 'Nutrition',
-        'mouvement' => 'Mouvement',
-        'serenite' => 'Sérénité',
-    ];
-    $publicationTypes = ['Petite victoire', 'Conseil', 'Discussion'];
-    $publicationStatuses = [
-        'published' => 'Publiée',
-        'draft' => 'Brouillon',
-        'hidden' => 'Masquée',
-    ];
-    $publicationImages = [
-        '' => 'Aucune illustration',
-        'nutrition' => 'Nutrition',
-        'endurance' => 'Endurance',
-        'mobilite' => 'Mobilité',
-        'force' => 'Force',
-        'focus' => 'Sérénité et concentration',
-    ];
-    $reportReasons = [
-        'spam' => 'Spam ou publicité',
-        'inapproprie' => 'Contenu inapproprié',
-        'dangereux' => 'Conseil potentiellement dangereux',
-        'autre' => 'Autre motif',
-    ];
-    $reportStatuses = [
-        'pending' => 'À traiter',
-        'reviewing' => 'En cours',
-        'resolved' => 'Traité',
-        'dismissed' => 'Classé sans suite',
-    ];
-    $reportDecisions = [
-        'keep' => 'Publication conservée',
-        'hide' => 'Publication masquée',
-        'delete' => 'Publication supprimée',
-    ];
-
-
-    // Données d'exemple du template : aucun enregistrement en base de données.
-    $publicationsDemo = [
-        1 => [
-            'id' => 1, 'author' => 'Amina', 'initials' => 'AM', 'category' => 'nutrition',
-            'type' => 'Conseil', 'title' => 'Un petit repas, une belle victoire',
-            'content' => 'Cette semaine, je prends le temps de cuisiner un repas simple avec des produits frais. Un petit pas qui fait du bien !',
-            'more' => 'Mon conseil : commencer avec une recette facile et avancer à son rythme.',
-            'image' => 'nutrition', 'status' => 'published', 'created_at' => '2026-11-21 09:00:00', 'updated_at' => '2026-11-21 09:00:00',
-        ],
-        2 => [
-            'id' => 2, 'author' => 'Nour', 'initials' => 'NO', 'category' => 'mouvement',
-            'type' => 'Petite victoire', 'title' => 'Mon premier tour du quartier',
-            'content' => 'Une marche de vingt minutes avec une amie. On a discuté, découvert un nouveau chemin et terminé avec le sourire.',
-            'more' => '', 'image' => 'mobilite', 'status' => 'published',
-            'created_at' => '2026-11-21 10:00:00', 'updated_at' => '2026-11-21 10:00:00',
-        ],
-        3 => [
-            'id' => 3, 'author' => 'Youssef', 'initials' => 'YO', 'category' => 'serenite',
-            'type' => 'Discussion', 'title' => 'Une pause pour souffler',
-            'content' => 'Je garde cinq minutes dans ma journée pour respirer et me recentrer. Quelles sont vos petites habitudes pour retrouver le calme ?',
-            'more' => '', 'image' => 'focus', 'status' => 'published',
-            'created_at' => '2026-11-21 11:00:00', 'updated_at' => '2026-11-21 11:00:00',
-        ],
-        4 => [
-            'id' => 4, 'author' => 'Équipe YallaQuest', 'initials' => 'ÉQ', 'category' => 'mouvement',
-            'type' => 'Conseil', 'title' => 'Préparer sa prochaine aventure',
-            'content' => 'Un exemple de brouillon pour préparer un nouveau conseil à partager avec le camp.',
-            'more' => '', 'image' => 'force', 'status' => 'draft',
-            'created_at' => '2026-11-21 12:00:00', 'updated_at' => '2026-11-21 12:00:00',
-        ],
-    ];
-    $signalementsDemo = [
-        1 => [
-            'id' => 1, 'publication_id' => 1, 'publication_title' => $publicationsDemo[1]['title'],
-            'publication_author' => 'Amina', 'publication_content' => $publicationsDemo[1]['content'],
-            'reason' => 'autre', 'details' => 'Exemple de signalement à examiner dans le template.',
-            'status' => 'pending', 'moderator_note' => '', 'decision' => null,
-            'created_at' => '2026-11-21 12:30:00', 'handled_at' => null,
-        ],
-        2 => [
-            'id' => 2, 'publication_id' => 2, 'publication_title' => $publicationsDemo[2]['title'],
-            'publication_author' => 'Nour', 'publication_content' => $publicationsDemo[2]['content'],
-            'reason' => 'spam', 'details' => 'Exemple de signalement déjà traité.',
-            'status' => 'dismissed', 'moderator_note' => 'La publication respecte la charte du camp.',
-            'decision' => 'keep', 'created_at' => '2026-11-21 13:00:00', 'handled_at' => '2026-11-21 14:00:00',
-        ],
-    ];
+(function () use ($csrfToken, $cspNonce) {
     $pageTitle = 'Communauté — YallaQuest';
-    $unavailable = false;
-    $selectedCategory = (is_string($_GET['categorie'] ?? null) ? $_GET['categorie'] : 'all');
-    $search = (is_string($_GET['recherche'] ?? null) ? $_GET['recherche'] : '');
-    $filteredPublications = [];
-    foreach ($publicationsDemo as $publication) {
-        $text = $publication['title'] . ' ' . $publication['content'] . ' ' . $publication['author'];
-        if ($publication['status'] === 'published'
-            && ($selectedCategory === 'all' || $publication['category'] === $selectedCategory)
-            && ($search === '' || mb_stripos($text, $search, 0, 'UTF-8') !== false)) {
-            $filteredPublications[] = $publication;
-        }
+    $publicationTypes = CommunauteC::TYPES;
+    $reportReasons = CommunauteC::MOTIFS;
+    $typeFilters = ['all' => 'Tout le camp'] + array_combine($publicationTypes, $publicationTypes);
+    $selectedType = CommunauteC::texte($_GET, 'type', 'all');
+    $search = CommunauteC::texte($_GET, 'recherche');
+    $action = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' ? CommunauteC::texte($_POST, 'action') : '';
+    if ($action === 'publish' || $action === 'report') {
+        AuthController::requireAuth();
     }
-    $publicationCount = count($filteredPublications);
-    $displayPublications = $filteredPublications;
+
+    $flash = CommunauteC::lireFlash();
+    $publicationError = '';
+    $unavailable = false;
+    $filteredPublications = [];
     $preview = null;
-    $flash = null;
     $reportFormId = 0;
     $reportFormReason = '';
     $reportFormDetails = '';
-    $formValues = ['title' => '', 'content' => '', 'category' => 'nutrition', 'type' => 'Petite victoire'];
+    $formValues = ['type' => $publicationTypes[0], 'title' => '', 'content' => '', 'sources' => ''];
+    try {
+        $communaute = new CommunauteC();
+        $filteredPublications = $communaute->listerPublications('published', $selectedType, $search);
+        if ($action === 'preview' || $action === 'publish') {
+            foreach (array_keys($formValues) as $key) {
+                $formValues[$key] = CommunauteC::texte($_POST, $key);
+            }
+            if ($action === 'preview') {
+                CommunauteC::validerContenuPublication($formValues);
+                $preview = $formValues + ['id' => 'preview', 'author' => 'Toi', 'created_at' => $communaute->dateSysteme()];
+            } else {
+                $publication = CommunauteC::preparerPublication($formValues, (int) $_SESSION['user_id'], 'published');
+                $id = $communaute->ajouterPublication($publication);
+                CommunauteC::rediriger('communaute.php#community-publication-' . $id, 'Ta publication est en ligne.');
+            }
+        } elseif ($action === 'report') {
+            $reportFormId = (int) filter_var($_POST['publication_id'] ?? null, FILTER_VALIDATE_INT);
+            $reportFormReason = CommunauteC::texte($_POST, 'reason');
+            $reportFormDetails = CommunauteC::texte($_POST, 'details');
+            $signalement = new Signalement();
+            $signalement->setIdPublication($reportFormId);
+            $signalement->setIdUtilisateur((int) $_SESSION['user_id']);
+            $signalement->setMotif($reportFormReason);
+            $signalement->setCommentaire($reportFormDetails === '' ? null : $reportFormDetails);
+            $signalement->setDateSignalement(date('Y-m-d'));
+            $signalement->setStatut('pending');
+            $communaute->ajouterSignalement($signalement);
+            CommunauteC::rediriger('communaute.php#community-discussions', 'Ton signalement a été transmis à la modération.');
+        }
+    } catch (DomainException $e) {
+        if ($action === 'preview' || $action === 'publish') {
+            $publicationError = $e->getMessage();
+        } else {
+            $flash = ['type' => 'error', 'message' => $e->getMessage()];
+        }
+    } catch (PDOException $e) {
+        error_log($e->getMessage());
+        http_response_code(503);
+        $unavailable = true;
+    }
+    $publicationCount = count($filteredPublications);
+    $displayPublications = $filteredPublications;
+    if ($preview !== null) {
+        array_unshift($displayPublications, $preview);
+    }
     $standalone = realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === realpath(__FILE__)
         && realpath(get_included_files()[0] ?? '') === realpath(__FILE__);
 ?>
@@ -187,19 +141,19 @@ $csrfToken = AuthController::getCsrfToken();
       </div>
       <div class="discussion-tools">
         <nav aria-label="Filtrer les publications" class="category-filters">
-          <?php foreach ($categories as $key => $label) { ?>
-            <a href="communaute.php?categorie=<?= htmlspecialchars((string) ($key), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>&amp;recherche=<?= htmlspecialchars(urlencode($search), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>#community-discussions"
-               class="filter-chip" <?php if ($selectedCategory == $key) { ?>aria-current="true"<?php } ?>><?= htmlspecialchars($label, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></a>
+          <?php foreach ($typeFilters as $key => $label) { ?>
+            <a href="communaute.php?type=<?= htmlspecialchars(urlencode($key), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>&amp;recherche=<?= htmlspecialchars(urlencode($search), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>#community-discussions"
+               class="filter-chip" <?php if ($selectedType == $key) { ?>aria-current="true"<?php } ?>><?= htmlspecialchars($label, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></a>
           <?php } ?>
         </nav>
         <form action="communaute.php#community-discussions" method="get" class="search-form" novalidate>
-          <input type="hidden" name="categorie" value="<?= htmlspecialchars($selectedCategory, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+          <input type="hidden" name="type" value="<?= htmlspecialchars($selectedType, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
           <label for="search-publications" class="visually-hidden">Rechercher une publication</label>
           <input id="search-publications" type="search" name="recherche"
                  value="<?= htmlspecialchars($search, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" placeholder="Un mot-clé…">
           <button type="submit">Rechercher</button>
         </form>
-        <?php if ($search !== '' || $selectedCategory !== 'all') { ?>
+        <?php if ($search !== '' || $selectedType !== 'all') { ?>
           <a href="communaute.php#community-discussions" class="reset-search">Tout afficher</a>
         <?php } ?>
       </div>
@@ -214,36 +168,33 @@ $csrfToken = AuthController::getCsrfToken();
               <div class="publication-body">
                 <div class="publication-header">
                   <div class="publication-author">
-                    <span class="publication-avatar"><?= htmlspecialchars($publication['initials'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
+                    <span class="publication-avatar"><?= htmlspecialchars(mb_strtoupper(mb_substr($publication['author'], 0, 2, 'UTF-8'), 'UTF-8'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
                     <div>
                       <p class="author-name"><?= htmlspecialchars($publication['author'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p>
                       <p class="author-context"><?php if ($isPreview) { ?>Aperçu de ta publication<?php } else { ?>Autour du feu de camp<?php } ?></p>
                     </div>
                   </div>
-                  <span class="publication-category category--<?= htmlspecialchars($publication['category'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"><?php if (isset($categories[$publication['category']])) { echo htmlspecialchars($categories[$publication['category']], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); } else { echo htmlspecialchars($publication['category'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); } ?></span>
+                  <time class="publication-category" datetime="<?= htmlspecialchars(str_replace(' ', 'T', $publication['created_at']), ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars(CommunauteC::formaterDatePublication($publication['created_at']), ENT_QUOTES, 'UTF-8') ?></time>
                 </div>
-                <div class="publication-story <?php if ($publication['image']) { ?>has-image<?php } ?>">
+                <div class="publication-story">
                   <div>
                     <p class="publication-type"><?= htmlspecialchars($publication['type'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p>
                     <h3 class="publication-title"><?= htmlspecialchars($publication['title'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></h3>
                     <p class="publication-text"><?= htmlspecialchars($publication['content'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p>
                   </div>
-                  <?php if ($publication['image'] && isset($publicationImages[$publication['image']])) { ?>
-                    <img src="../../img/communaute-<?= htmlspecialchars($publication['image'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>.webp" alt="" loading="lazy" class="publication-image">
-                  <?php } ?>
                 </div>
-                <?php if ($publication['more'] !== '') { ?>
+                <?php if (($publication['sources'] ?? '') !== '') { ?>
                   <details class="publication-more">
-                    <summary>Lire la suite →</summary>
-                    <p class="publication-text"><?= htmlspecialchars($publication['more'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p>
+                    <summary>Sources</summary>
+                    <p class="publication-text"><?= htmlspecialchars($publication['sources'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p>
                   </details>
                 <?php } ?>
               </div>
-              <?php if (!$isPreview) { ?>
+              <?php if (!$isPreview && AuthController::isAuthenticated()) { ?>
                 <details class="publication-report" <?php if ($reportFormId == $publication['id']) { ?>open<?php } ?>>
                   <summary>Signaler ce contenu</summary>
                   <form id="community-report-form-<?= htmlspecialchars((string) ((int) $publication['id']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" action="communaute.php#community-discussions" method="post" class="community-report-form" novalidate>
-                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
                     <input type="hidden" name="action" value="report">
                     <input type="hidden" name="publication_id" value="<?= htmlspecialchars((string) ((int) $publication['id']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
                     <label for="community-reason-<?= htmlspecialchars((string) ((int) $publication['id']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Quel est le problème ?</label>
@@ -263,10 +214,10 @@ $csrfToken = AuthController::getCsrfToken();
               <?php } ?>
             </article>
           <?php } ?>
-          <?php if (empty($filteredPublications)) { ?>
+          <?php if (empty($displayPublications)) { ?>
             <div class="empty-publications">
-              <p><?php if ($search == '') { ?>Aucun récit n’a encore été partagé.<?php } else { ?>Aucun récit ne correspond à ta recherche.<?php } ?></p>
-              <?php if ($search == '') { ?>
+              <p><?php if ($search === '' && $selectedType === 'all') { ?>Aucun récit n’a encore été partagé.<?php } else { ?>Aucun récit ne correspond à ta recherche.<?php } ?></p>
+              <?php if ($search === '' && $selectedType === 'all') { ?>
                 <a href="#community-publier">Raconter la première aventure →</a>
               <?php } else { ?>
                 <a href="communaute.php#community-discussions">Revenir à toutes les publications →</a>
@@ -289,7 +240,7 @@ $csrfToken = AuthController::getCsrfToken();
       </div>
     </section>
     <section id="community-publier" class="page-section">
-      <details class="publish-panel" <?php if ($preview) { ?>open<?php } ?>>
+      <details class="publish-panel" <?php if ($action === 'preview' || $action === 'publish') { ?>open<?php } ?>>
         <summary class="publish-summary">
           <div>
             <p class="eyebrow">Ta voix compte</p>
@@ -298,17 +249,11 @@ $csrfToken = AuthController::getCsrfToken();
           </div>
           <span class="primary-button">Écrire ma publication +</span>
         </summary>
-        <form id="community-publication-form" action="communaute.php#community-preview" method="post" class="publish-form" novalidate>
-                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
-          <input type="hidden" name="action" value="preview">
-          <div>
-            <label for="community-category">Ton univers</label>
-            <select id="community-category" name="category">
-              <?php foreach ($categories as $key => $label) { if ($key !== 'all') { ?>
-                <option value="<?= htmlspecialchars($key, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" <?php if ($formValues['category'] == $key) { ?>selected<?php } ?>><?= htmlspecialchars($label, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></option>
-              <?php } } ?>
-            </select>
-          </div>
+        <form id="community-publication-form" action="communaute.php#community-publier" method="post" class="publish-form" novalidate>
+          <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+          <?php if ($publicationError !== '') { ?>
+            <p id="community-preview" role="alert" class="feedback feedback-error form-field-wide"><?= htmlspecialchars($publicationError, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p>
+          <?php } ?>
           <div>
             <label for="community-type">Tu partages…</label>
             <select id="community-type" name="type">
@@ -327,9 +272,18 @@ $csrfToken = AuthController::getCsrfToken();
             <textarea id="community-content" name="content" rows="5"
                       placeholder="Qu’est-ce qui t’a fait du bien ?"><?= htmlspecialchars($formValues['content'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></textarea>
           </div>
+          <div class="form-field-wide">
+            <label for="community-sources">Sources (facultatif)</label>
+            <textarea id="community-sources" name="sources" rows="2"><?= htmlspecialchars($formValues['sources'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></textarea>
+          </div>
           <div class="form-actions form-field-wide">
             <p>Les mots simples font souvent les plus belles histoires.</p>
-            <button type="submit" class="primary-button">Prévisualiser →</button>
+            <button type="submit" name="action" value="preview" formaction="communaute.php#community-preview" class="primary-button">Prévisualiser</button>
+            <?php if (AuthController::isAuthenticated()) { ?>
+              <button type="submit" name="action" value="publish" class="primary-button">Publier →</button>
+            <?php } else { ?>
+              <a href="<?= htmlspecialchars(AuthController::basePath() . '/index.php?action=login', ENT_QUOTES, 'UTF-8') ?>">Se connecter pour publier ou signaler</a>
+            <?php } ?>
           </div>
         </form>
       </details>

@@ -29,7 +29,7 @@ $currentPage = $currentPage ?? '';
 <!-- Template Stylesheet -->
 <?php if ($currentPage === 'competences'): ?>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Playfair+Display&display=swap">
-<link rel="stylesheet" href="../../css/competences.css">
+<link rel="stylesheet" href="../../css/competences.css?v=<?= (int) @filemtime(__DIR__ . '/../../css/competences.css') ?>"><!-- ?v= : recharge le CSS quand le fichier change -->
 <?php endif; ?>
 
 <?php if ($currentPage === 'front-objectifs' || $currentPage === 'join_now' || $currentPage === 'login'): ?>
@@ -58,6 +58,13 @@ $currentPage = $currentPage ?? '';
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.10.0/css/all.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.4.1/font/bootstrap-icons.css">
 <link rel="stylesheet" href="../../css/journal.css">
+<?php endif; ?>
+
+<?php if ($currentPage === 'smart-journal'): ?>
+<meta name="description" content="Smart Journal YallaQuest : calendrier d'activité et bilan hebdomadaire personnalisé.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Playfair+Display&display=swap">
+<link rel="stylesheet" href="../../css/journal.css">
+<link rel="stylesheet" href="../../css/smart-journal.css?v=<?= (int) @filemtime(__DIR__ . '/../../css/smart-journal.css') ?>">
 <?php endif; ?>
 
 <?php if ($currentPage === 'quetes-programmation'): ?>
