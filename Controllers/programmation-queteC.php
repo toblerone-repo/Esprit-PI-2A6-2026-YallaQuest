@@ -71,10 +71,7 @@ class ProgrammationQueteC
     }
 
 
-    public function choisirQueteAvecIA(
-        array $quetesCandidats,
-        array $historiqueProgrammation
-    ): ?array {
+    public function choisirQueteAvecIA(array $quetesCandidats, array $historiqueProgrammation): ?array {
         if (count($quetesCandidats) === 0) {
             return null;
         }
@@ -357,7 +354,7 @@ class ProgrammationQueteC
                     arsort($statistiquesCompetences, SORT_NUMERIC);
                     $statistiquesCompetencesIds = array_keys($statistiquesCompetences);
 
-                    //Choosing recommendation strategy
+
                     $probabilite = random_int(1, 100);
                     $idCompetenceIndex = null;
 
