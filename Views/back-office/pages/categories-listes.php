@@ -36,12 +36,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         $categorie = new Categorie($nom, $description);
 
-        $categorieC->modifierCategorie($categorie, $id_categorie); 
+        $categorieC->modifierCategorie($categorie, $id_categorie);
         header('Location: categories-listes.php');
         exit;
     } else if (isset($_POST['supprimer'])) {
         $id_categorie = $_POST['id_categorie'];
-        $categorieC->supprimerCategorie($id_categorie); 
+        $categorieC->supprimerCategorie($id_categorie);
     };
 } else if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     if (isset($_GET['id_categorie'])) {
@@ -137,7 +137,7 @@ require_once __DIR__ . '/../partials/head.php';
                 <tr>
                     <th>Nom</th>
                     <th>Description</th>
-
+                    <th>Quêtes créées</th>
 
 
                 </tr>
@@ -151,6 +151,7 @@ require_once __DIR__ . '/../partials/head.php';
                     echo "<tr>"
                         . "<td> {$nom} </td>"
                         . "<td> {$description} </td>"
+                        . "<td>" . $categorie['nb_quetes'] . "</td>"
                         . "<td class='cellule-actions'>"
                         . "<div class='actions-boutons'>"
                         . "<button data-id='{$id_categorie}' type='button' class='action-btn mod-categorie-btn' aria-label='Modifier la catégorie'> <i class='fa-solid fa-pen'></i></button>"
@@ -178,7 +179,9 @@ require_once __DIR__ . '/../partials/head.php';
 <script nonce="<?= htmlspecialchars($cspNonce ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <script nonce="<?= htmlspecialchars($cspNonce ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="https://cdn.jsdelivr.net/npm/bootstrap@4.3.1/dist/js/bootstrap.bundle.min.js"></script>
 <script nonce="<?= htmlspecialchars($cspNonce ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="../../js/regex.js"></script>
-<script nonce="<?= htmlspecialchars($cspNonce ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">const nbQuetesProgrammees = 0;</script>
+<script nonce="<?= htmlspecialchars($cspNonce ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+    const nbQuetesProgrammees = 0;
+</script>
 <script nonce="<?= htmlspecialchars($cspNonce ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="../../js/quetes.js"></script>
 
 <?php include_once __DIR__ . '/../partials/footer.php'; ?>

@@ -8,7 +8,14 @@ class CategorieC
 
     function listCategories()
     {
-        $sql = "SELECT * FROM categorie";
+        $sql = "SELECT c.*,
+        (
+            SELECT COUNT(*)
+            FROM quete AS q
+            WHERE q.id_categorie = c.id_categorie
+        ) AS nb_quetes
+        
+        FROM categorie AS c";
 
         $db = config::getConnexion();
 
