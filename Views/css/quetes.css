@@ -69,8 +69,6 @@ body {
   }
 }
 
-
-
 .quete-carte:hover {
   z-index: 100;
   transform: translateY(-12px) rotate(0deg) scale(1.05);
@@ -538,4 +536,115 @@ body.page-quetes-programmation {
 
 .page-quetes-programmation > #liste-quetes-cartes {
   flex-grow: 1;
+}
+
+#form-recherche-quetes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 190px 190px auto;
+  align-items: end;
+  gap: 12px;
+
+  width: 100%;
+  padding: 18px;
+  margin-bottom: 20px;
+
+  background-color: #121212;
+  border: 1px solid #303030;
+  border-radius: 10px;
+}
+
+#form-recherche-quetes .recherche-champ {
+  min-width: 0;
+}
+
+#form-recherche-quetes label {
+  display: block;
+  color: var(--ivory-color);
+  font-size: 0.9rem;
+  margin-bottom: 6px;
+}
+
+#form-recherche-quetes .form-control,
+#form-recherche-quetes .custom-select {
+  width: 100%;
+  height: 44px;
+
+  background-color: #121212;
+  color: white;
+
+  border: 1px solid #555555;
+  border-radius: 8px;
+}
+
+#form-recherche-quetes .form-control::placeholder {
+  color: #999999;
+}
+
+#form-recherche-quetes .custom-select option {
+  background-color: #121212;
+  color: white;
+}
+
+#form-recherche-quetes .form-control:focus,
+#form-recherche-quetes .custom-select:focus {
+  background-color: #121212;
+  color: white;
+  border-color: var(--green-color);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(123, 174, 140, 0.18);
+}
+
+#form-recherche-quetes .btn-rechercher {
+  height: 44px;
+  padding: 0 18px;
+
+  background-color: var(--green-color);
+  color: #121212;
+
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  white-space: nowrap;
+
+  cursor: pointer;
+  transition: filter 0.2s ease;
+}
+
+#form-recherche-quetes .btn-rechercher:hover {
+  background-color: var(--green-color);
+  color: #121212;
+  filter: brightness(1.1);
+}
+
+#message-recherche-quetes {
+  grid-column: 1 / -1;
+  color: #ef8e8e;
+  font-size: 0.85rem;
+  margin: 0;
+}
+
+#message-recherche-quetes:empty {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  #form-recherche-quetes {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  #form-recherche-quetes .recherche-champ:first-child,
+  #form-recherche-quetes .btn-rechercher {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 520px) {
+  #form-recherche-quetes {
+    grid-template-columns: 1fr;
+  }
+
+  #form-recherche-quetes .recherche-champ,
+  #form-recherche-quetes .btn-rechercher {
+    grid-column: 1;
+  }
 }
