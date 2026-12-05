@@ -288,14 +288,21 @@ require_once __DIR__ . '/../partials/head.php';
                     </select>
                 </div>
 
-                <button type="submit" class="btn btn-rechercher" name="rechercher" value="1">
-                    <i class="fa-solid fa-magnifying-glass"></i>
-                    Rechercher
-                </button>
+                <div class="recherche-actions">
+                    <button type="submit" class="btn btn-rechercher" name="rechercher" value="1">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        Rechercher
+                    </button>
+                    <button type="submit" class="btn btn-reinitialiser" form="form-reinitialiser-quetes">
+                        Réinitialiser
+                    </button>
+                </div>
 
                 <p id="message-recherche-quetes"></p>
 
             </form>
+
+            <form action="quetes-listes.php" method="get" id="form-reinitialiser-quetes"></form>
 
             <table class="table-liste">
                 <tr>
