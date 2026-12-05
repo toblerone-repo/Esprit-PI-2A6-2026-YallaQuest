@@ -50,11 +50,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         header('content-type: application/json');
         echo json_encode($categorieAModifier);
         exit();
+    } else if (isset($_GET['recherche_nom'])) {
+        $nom = trim($_GET['recherche_nom']);
+
+        if ($nom !== "") {
+            $categories = $categorieC->rechercherCategories($nom);
+        };
     };
 };
 
 
-$categories = $categorieC->listCategories();
+$categories = $categories ?? $categorieC->listCategories();
 
 ?>
 
@@ -132,6 +138,27 @@ require_once __DIR__ . '/../partials/head.php';
 
         <h2 id="liste-categorie-titre">Catégories de quêtes</h2>
         <div class="container">
+
+            <form action="categories-listes.php" method="get" id="form-recherche-categories" novalidate>
+                <div class="recherche-champ">
+                    <label for="recherche-nom">Nom</label>
+                    <input type="text" id="recherche-nom" name="recherche_nom" class="form-control" placeholder="Rechercher une catégorie..." value="<?php echo htmlspecialchars($nom ?? "") ?>">
+                </div>
+
+                <div class="recherche-actions">
+                    <button type="submit" class="btn btn-rechercher" name="rechercher" value="1">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        Rechercher
+                    </button>
+                    <button type="submit" class="btn btn-reinitialiser" form="form-reinitialiser-categories">
+                        Réinitialiser
+                    </button>
+                </div>
+
+                <p id="message-recherche-categories"></p>
+            </form>
+
+            <form action="categories-listes.php" method="get" id="form-reinitialiser-categories"></form>
 
             <table class="table-liste">
                 <tr>

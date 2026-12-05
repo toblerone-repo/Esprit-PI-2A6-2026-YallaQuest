@@ -405,3 +405,17 @@ formRecherche?.addEventListener("submit", function (event) {
      message.textContent = "" ;
 
 });
+
+const formRechercheCategories = document.getElementById("form-recherche-categories");
+
+formRechercheCategories?.addEventListener("submit", function (event) {
+    const nom = document.getElementById("recherche-nom").value.trim();
+    const message = document.getElementById("message-recherche-categories");
+
+    if (nom === "") {
+        event.preventDefault();
+        message.textContent = "Veuillez renseigner le nom de la catégorie.";
+        return;
+    }
+    message.textContent = "";
+});

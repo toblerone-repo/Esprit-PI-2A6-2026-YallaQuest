@@ -28,6 +28,31 @@ class CategorieC
     }
 
 
+    function rechercherCategories(string $nom)
+    {
+        $sql = "SELECT c.*,
+                       (
+                       SELECT COUNT(*)
+                       FROM quete AS q
+                       WHERE q.id_categorie = c.id_categorie
+                       ) AS nb_quetes
+                FROM categorie AS c
+                WHERE c.nom LIKE :nom";
+
+        $parametres = ['nom' => '%' . $nom . "%"];
+        $db = config::getConnexion();
+
+        try {
+            $query = $db->prepare($sql);
+            $query->execute($parametres);
+
+            return $query->fetchAll();
+        } catch (PDOException $e) {
+            error_log($e->getMessage());
+            throw new RuntimeException("Impossible de rechercher les catégories.", 0, $e);
+        };
+    }
+
     function ajouterCategorie(Categorie $categorie)
     {
         $sql = "INSERT INTO categorie (nom, description)
