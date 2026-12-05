@@ -1,4 +1,0 @@
-# Photos des membres : jamais dans Git (seuls ce fichier et le .htaccess sont suivis)
-*
-!.gitignore
-!.htaccess

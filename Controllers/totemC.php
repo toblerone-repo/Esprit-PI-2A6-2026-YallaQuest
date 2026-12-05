@@ -112,12 +112,7 @@ class TotemC {
         if (!$totem) {
             return 0;
         }
-        // [DARINE · RITUELS] Le rituel du totem et ses tentatives partent en cascade :
-        // on efface d'abord du disque les photos encore en attente.
-        require_once __DIR__ . '/rituelC.php';
-        RituelC::supprimerPreuves(
-            "SELECT tr.preuve FROM tentative_rituel tr JOIN rituel r ON r.id_rituel = tr.id_rituel
-             WHERE r.id_totem = :id AND tr.preuve IS NOT NULL", $id);
+        // [DARINE · RITUELS] Le rituel du totem et ses tentatives partent en cascade (ON DELETE CASCADE).
         $db = config::getConnexion();
         try {
             $db->beginTransaction();
@@ -263,7 +258,7 @@ class TotemC {
     // s'il n'en a éveillé aucun, il n'en porte pas.
     // [DARINE · RITUELS] Un totem est éveillé quand le seuil est atteint ET que :
     //   - le totem n'a pas de rituel, ou
-    //   - le membre a réussi son rituel (tentative 'reussie' ou 'validee' par l'admin).
+    //   - le membre a réussi son rituel (au moins une tentative 'reussie').
     public function actualiserTotemUtilisateur($idUtilisateur) {
         $db = config::getConnexion();
         try {
@@ -276,7 +271,7 @@ class TotemC {
                    AND (r.id_rituel IS NULL OR EXISTS (
                         SELECT 1 FROM tentative_rituel tr
                         WHERE tr.id_rituel = r.id_rituel AND tr.id_utilisateur = :id_tentative
-                          AND tr.statut IN ('reussie', 'validee')))
+                          AND tr.statut = 'reussie'))
                  ORDER BY t.seuil DESC, t.id_totem ASC
                  LIMIT 1"
             );
@@ -324,5 +319,27 @@ class TotemC {
             http_response_code(500);
             die('Une erreur est survenue lors du traitement des données.');
         }
+    }
+
+    // [DARINE · STATISTIQUES] En haut de la liste des totems (back-office) :
+    // nombre de membres qui portent un totem, et le totem le plus porté.
+    public function statistiques() {
+        $sql = "SELECT t.nom, COUNT(u.id_utilisateur) AS nb
+                FROM totem t
+                LEFT JOIN utilisateur u ON u.id_totem = t.id_totem
+                GROUP BY t.id_totem, t.nom
+                ORDER BY nb DESC, t.nom ASC";
+        try {
+            $lignes = config::getConnexion()->query($sql)->fetchAll();
+        } catch (PDOException $e) {
+            error_log('SQL statistiques totems : ' . $e->getMessage());
+            http_response_code(500);
+            die('Une erreur est survenue lors du traitement des données.');
+        }
+        $plus = $lignes[0] ?? null;                                 // la liste est triée par porteurs
+        return [
+            'nb_porteurs' => array_sum(array_column($lignes, 'nb')),
+            'plus' => ($plus && $plus['nb'] > 0) ? $plus['nom'] : null,
+        ];
     }
 }

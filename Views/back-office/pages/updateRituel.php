@@ -41,13 +41,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['id_totem'], $_POST['c
     // Valeurs de la base -> mêmes noms de champs que le formulaire.
     $v = [
         'id_totem' => $r['id_totem'],
-        'type' => $r['type'],
         'consigne' => $r['consigne'],
         'exercice' => $r['exercice'],
         'objectif' => $r['objectif'],
-        'requis' => $r['criteres']['requis'] ?? [],
-        'interdits' => $r['criteres']['interdits'] ?? [],
-        'min_requis' => $r['criteres']['min'] ?? '1',
     ];
 }
 

@@ -18,7 +18,7 @@ require_once __DIR__ . '/../../../Controllers/rituelC.php';
 $errors = [];
 $rituelC = new RituelC();
 $totems = $rituelC->totemsDisponibles();
-$v = $_SERVER['REQUEST_METHOD'] === 'POST' ? $_POST : ['type' => 'webcam', 'min_requis' => '1'];
+$v = $_SERVER['REQUEST_METHOD'] === 'POST' ? $_POST : [];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['id_totem'], $_POST['consigne'])) {
     $errors = $rituelC->verifierRituel($_POST);

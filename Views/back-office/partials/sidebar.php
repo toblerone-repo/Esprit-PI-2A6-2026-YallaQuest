@@ -17,7 +17,6 @@ $boSidebarPages = [
     'competences.php'    => 'Compétences',
     'totems.php'         => 'Totems',
     'rituels.php'        => "Rituels d'éveil",
-    'moderation-rituels.php' => 'Modération des rituels',
     'guilde_admin.php'   => 'Guildes',
     'back-objectifs.php' => 'Objectifs',
     'publications.php'   => 'Publications',

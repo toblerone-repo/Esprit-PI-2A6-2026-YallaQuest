@@ -16,24 +16,18 @@ AuthController::requireRole('admin');
 
 require_once __DIR__ . '/../../../Controllers/rituelC.php';
 $rituelC = new RituelC();
-// [DARINE · RECHERCHE] Recherche par nom du totem ou de la compétence + type (webcam / photo),
-// lus dans l'adresse (formulaire GET de recherche.php).
-$texteGet = fn(string $cle) => is_string($_GET[$cle] ?? null) ? mb_substr(trim($_GET[$cle]), 0, 100) : '';
-$q = $texteGet('q');
-$filtre = isset(RituelC::TYPES[$texteGet('type')]) ? $texteGet('type') : '';
-$liste = $rituelC->listRituels($q, $filtre);
-$recherche = [
-    'q' => $q, 'placeholder' => 'Nom du totem ou de la compétence…', 'nb' => count($liste),
-    'filtre' => ['nom' => 'type', 'libelle' => 'Type', 'tous' => 'Tous', 'options' => RituelC::TYPES, 'actif' => $filtre],
-];
+// [DARINE · RECHERCHE] Recherche par nom du totem ou de la compétence,
+// lue dans l'adresse (formulaire GET de recherche.php).
+$q = is_string($_GET['q'] ?? null) ? mb_substr(trim($_GET['q']), 0, 100) : '';
+$liste = $rituelC->listRituels($q);
+$recherche = ['q' => $q, 'placeholder' => 'Nom du totem ou de la compétence…', 'nb' => count($liste)];
 $nbDisponibles = count($rituelC->totemsDisponibles());
-$objets = RituelC::objets();
+$stats = $rituelC->statistiques(); // [DARINE · STATISTIQUES]
 
 $message = $_SESSION['flash_rituels'] ?? null;
 unset($_SESSION['flash_rituels']);
 
 $e = fn($texte) => htmlspecialchars((string) $texte, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-$libellesObjets = fn(array $cles) => implode(', ', array_map(fn($c) => $objets[$c] ?? $c, $cles));
 
 $title = 'Rituels | YallaQuest Admin';
 require_once __DIR__ . '/../partials/head.php';
@@ -66,6 +60,12 @@ require_once __DIR__ . '/../partials/head.php';
       </p>
     </div>
 
+    <!-- [DARINE · STATISTIQUES] -->
+    <div class="stats-chiffres">
+      <div class="stats-chiffre"><span class="stats-valeur"><?= $stats['taux'] === null ? '—' : $stats['taux'] . ' %' ?></span><span class="stats-libelle">des tentatives réussies</span></div>
+      <div class="stats-chiffre"><span class="stats-valeur"><?= $e($stats['plus_dur'] ?? '—') ?></span><span class="stats-libelle">rituel le plus difficile</span></div>
+    </div>
+
     <?php require __DIR__ . '/recherche.php'; ?>
 
     <?php if (empty($liste) && $rechercheActive): ?>
@@ -86,8 +86,7 @@ require_once __DIR__ . '/../partials/head.php';
             <th>ID</th>
             <th>Totem</th>
             <th>Compétence</th>
-            <th>Type</th>
-            <th>Épreuve</th>
+            <th>Épreuve webcam</th>
             <th>Consigne</th>
             <th>Actions</th>
         </tr>
@@ -96,16 +95,9 @@ require_once __DIR__ . '/../partials/head.php';
             <td><?= (int) $rituel['id_rituel'] ?></td>
             <td class="competences-admin-totem"><?= $e($rituel['nom_totem']) ?> <span class="rituel-seuil"><?= (int) $rituel['seuil'] ?> XP</span></td>
             <td><?= $e($rituel['nom_competence'] ?? '') ?></td>
-            <td><span class="rituel-badge rituel-badge-<?= $e($rituel['type']) ?>"><?= $rituel['type'] === 'webcam' ? '🎥 Webcam' : '📷 Photo' ?></span></td>
             <td class="rituel-epreuve">
-              <?php if ($rituel['type'] === 'webcam'): ?>
-                <?php $ex = RituelC::EXERCICES[$rituel['exercice']] ?? null; ?>
-                <?= $e($rituel['objectif']) ?> <?= $e($ex['unite'] ?? '') ?> · <?= $e($ex['libelle'] ?? $rituel['exercice']) ?>
-              <?php else: ?>
-                <?php $c = $rituel['criteres'] ?? []; ?>
-                ✅ <?= (int) ($c['min'] ?? 1) ?> parmi : <?= $e($libellesObjets($c['requis'] ?? [])) ?>
-                <?php if (!empty($c['interdits'])): ?><br>❌ <?= $e($libellesObjets($c['interdits'])) ?><?php endif; ?>
-              <?php endif; ?>
+              <?php $ex = RituelC::EXERCICES[$rituel['exercice']] ?? null; ?>
+              🎥 <?= $e($rituel['objectif']) ?> <?= $e($ex['unite'] ?? '') ?> · <?= $e($ex['libelle'] ?? $rituel['exercice']) ?>
             </td>
             <td class="competences-admin-description"><?= $e($rituel['consigne']) ?></td>
             <td>

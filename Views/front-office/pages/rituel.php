@@ -13,10 +13,10 @@ AuthController::requireAuth();
 
 /* [DARINE · RITUELS] Page du rituel : rituel.php?totem=ID
    Accessible seulement si le totem est « prêt à s'éveiller » pour le membre
-   (seuil atteint, rituel pas encore réussi, pas de photo en attente).
-   L'épreuve envoie son résultat en POST sur cette même page :
-     - rituel webcam : statut = reussie / echouee (étape 3, MoveNet)
-     - rituel photo  : envoi de la photo et du score (étape 4, COCO-SSD) */
+   (seuil atteint, rituel pas encore réussi).
+   MoveNet suit le corps dans la vidéo, Views/js/rituel-regles.js compte les répétitions ;
+   à la fin, le script envoie le résultat en POST sur cette même page : statut = reussie / echouee.
+   La vidéo reste dans le navigateur : rien n'est envoyé ni enregistré. */
 
 require_once __DIR__ . '/../../../Controllers/rituelC.php';
 
@@ -41,67 +41,23 @@ if ($rituel['etat'] === RituelC::VERROUILLE) {
 if ($rituel['etat'] === RituelC::EVEILLE) {
     $retour('succes', $rituel['nom_totem'] . ' est déjà éveillé.');
 }
-if ($rituel['etat'] === RituelC::EN_ATTENTE) {
-    $retour('succes', 'Ton rituel pour ' . $rituel['nom_totem'] . " est en attente de validation par l'équipe.");
-}
 
-// Résultat d'un rituel webcam (envoyé par le script de l'épreuve).
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && $rituel['type'] === 'webcam') {
+// Résultat du rituel (envoyé par le script de l'épreuve).
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $statut = $_POST['statut'] ?? '';
     if (!in_array($statut, ['reussie', 'echouee'], true)) {
         $retour('erreur', "Le résultat du rituel n'est pas valide.");
     }
     $rituelC->enregistrerTentative(new TentativeRituel(
-        null, $idUtilisateur, (int) $rituel['id_rituel'], null, $statut, null, $statut === 'reussie' ? 100 : 0, null
+        null, $idUtilisateur, (int) $rituel['id_rituel'], null, $statut, $statut === 'reussie' ? 100 : 0
     ));
     $statut === 'reussie'
         ? $retour('succes', '🔥 Rituel réussi ! ' . $rituel['nom_totem'] . " s'est éveillé.")
         : $retour('erreur', "Rituel interrompu. Tu peux réessayer quand tu veux.");
 }
 
-// Résultat d'un rituel photo : la page envoie la photo et la liste des objets que COCO-SSD y a vus.
-// Le score et la décision sont calculés ici, côté serveur (RituelC::evaluerPhoto).
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && $rituel['type'] === 'photo') {
-    $envoi = RituelC::enregistrerPreuve($_FILES['photo'] ?? null);
-    if ($envoi['erreur'] !== '') {
-        // Photo invalide : on reste sur la page du rituel, avec le message.
-        $_SESSION['flash_rituel_page'] = $envoi['erreur'];
-        header('Location: rituel.php?totem=' . (int) $rituel['id_totem']);
-        exit;
-    }
-    $detectes = RituelC::objetsDepuisJson($_POST['objets'] ?? '');
-    $resultat = RituelC::evaluerPhoto($rituel['criteres'] ?? [], $detectes);
-
-    // La photo n'est gardée que si l'admin doit la regarder.
-    $preuve = $resultat['statut'] === 'en_attente' ? $envoi['fichier'] : null;
-    if ($preuve === null) {
-        @unlink(RituelC::dossierPreuves() . '/' . $envoi['fichier']);
-    }
-    $rituelC->enregistrerTentative(new TentativeRituel(
-        null, $idUtilisateur, (int) $rituel['id_rituel'], null, $resultat['statut'], $preuve, $resultat['score'], null, $detectes
-    ));
-
-    $libelles = RituelC::objets();
-    $noms = fn(array $cles) => implode(', ', array_map(fn($c) => $libelles[$c] ?? $c, $cles));
-    if ($resultat['statut'] === 'reussie') {
-        $retour('succes', '📷 Photo validée (' . $resultat['score'] . '/100) ! ' . $rituel['nom_totem'] . " s'est éveillé.");
-    }
-    if ($resultat['statut'] === 'en_attente') {
-        $retour('succes', "📷 Photo envoyée (score " . $resultat['score'] . "/100) : l'équipe va la vérifier.");
-    }
-    $raison = !empty($resultat['interdits'])
-        ? 'Objet interdit sur la photo : ' . $noms($resultat['interdits']) . '.'
-        : 'Objets trouvés : ' . count($resultat['requis']) . ' sur ' . $resultat['minimum'] . ' demandé(s).';
-    $retour('erreur', 'Photo refusée (' . $resultat['score'] . '/100). ' . $raison . ' Réessaie avec une autre photo.');
-}
-
-$messagePage = $_SESSION['flash_rituel_page'] ?? null;
-unset($_SESSION['flash_rituel_page']);
-
 $e = fn($texte) => htmlspecialchars((string) $texte, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-$exercice = RituelC::EXERCICES[$rituel['exercice'] ?? ''] ?? null;
-$objets = RituelC::objets();
-$libellesObjets = fn(array $cles) => implode(', ', array_map(fn($c) => $objets[$c] ?? $c, $cles));
+$exercice = RituelC::EXERCICES[$rituel['exercice']] ?? null;
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -128,34 +84,18 @@ $libellesObjets = fn(array $cles) => implode(', ', array_map(fn($c) => $objets[$
                   alt="<?= $e($rituel['nom_totem']) ?>" auto-rotate disable-zoom></model-viewer>
 
     <div class="rituel-details">
-      <h2><?= $rituel['type'] === 'webcam' ? '🎥 Épreuve webcam' : '📷 Épreuve photo' ?></h2>
+      <h2>🎥 Épreuve webcam</h2>
       <p class="rituel-consigne"><?= $e($rituel['consigne']) ?></p>
-      <?php if ($rituel['dernier_refus'] !== null): ?>
-        <p class="competences-message competences-message-erreur">Ta dernière photo a été refusée par l'équipe<?= $rituel['dernier_refus'] !== '' ? ' : « ' . $e($rituel['dernier_refus']) . ' »' : '' ?>. Tu peux réessayer.</p>
-      <?php endif; ?>
-
-      <?php if ($rituel['type'] === 'webcam'): ?>
-        <p class="competences-part">Objectif : <strong><?= $e($rituel['objectif']) ?> <?= $e($exercice['unite'] ?? '') ?></strong> · <?= $e($exercice['libelle'] ?? '') ?></p>
-      <?php else: ?>
-        <?php $c = $rituel['criteres'] ?? []; ?>
-        <p class="competences-part">La photo doit montrer au moins <strong><?= (int) ($c['min'] ?? 1) ?></strong> de ces objets : <?= $e($libellesObjets($c['requis'] ?? [])) ?></p>
-        <?php if (!empty($c['interdits'])): ?>
-          <p class="competences-part">Interdits : <?= $e($libellesObjets($c['interdits'])) ?></p>
-        <?php endif; ?>
-      <?php endif; ?>
+      <p class="competences-part">Objectif : <strong><?= $e($rituel['objectif']) ?> <?= $e($exercice['unite'] ?? '') ?></strong> · <?= $e($exercice['libelle'] ?? '') ?></p>
     </div>
   </section>
 
-  <!-- Zone de l'épreuve : la caméra (étape 3) ou l'envoi de photo (étape 4) s'affichent ici.
+  <!-- Zone de l'épreuve : MoveNet suit le corps, Views/js/rituel-regles.js compte les répétitions.
        data-* : paramètres lus par le script de l'épreuve. -->
   <section class="competences-bloc" id="zone-epreuve"
-           data-type="<?= $e($rituel['type']) ?>"
-           data-exercice="<?= $e($rituel['exercice'] ?? '') ?>"
-           data-objectif="<?= $e($rituel['objectif'] ?? '') ?>"
-           data-criteres="<?= $e(json_encode($rituel['criteres'] ?? null)) ?>"
+           data-exercice="<?= $e($rituel['exercice']) ?>"
+           data-objectif="<?= $e($rituel['objectif']) ?>"
            data-modele="../../models/movenet/model.json">
-    <?php if ($rituel['type'] === 'webcam'): ?>
-      <!-- Rituel webcam : MoveNet suit le corps, Views/js/rituel-regles.js compte les répétitions. -->
       <div class="rituel-webcam">
         <div class="rituel-ecran">
           <video class="rituel-video" playsinline muted></video>
@@ -170,45 +110,6 @@ $libellesObjets = fn(array $cles) => implode(', ', array_map(fn($c) => $objets[$
         </div>
         <p class="competences-part">La vidéo reste sur ton appareil : rien n'est enregistré ni envoyé.</p>
       </div>
-    <?php else: ?>
-      <!-- Rituel photo : COCO-SSD repère les objets dans le navigateur ; le serveur calcule le score. -->
-      <?php $c = $rituel['criteres'] ?? []; ?>
-      <form method="POST" enctype="multipart/form-data" class="rituel-photo" id="form-photo-rituel"
-            data-modele-coco="../../models/coco-ssd/model.json"
-            data-libelles="<?= $e(json_encode(RituelC::objets(), JSON_UNESCAPED_UNICODE)) ?>">
-        <input type="hidden" name="csrf_token" value="<?= $e($csrfToken) ?>">
-        <input type="hidden" name="totem" value="<?= (int) $rituel['id_totem'] ?>">
-        <input type="hidden" name="objets" value="[]">
-
-        <?php if ($messagePage): ?>
-          <p class="competences-message competences-message-erreur" role="alert"><?= $e($messagePage) ?></p>
-        <?php endif; ?>
-
-        <label class="competences-bouton-rituel rituel-choisir">
-          📷 Choisir ou prendre une photo
-          <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" hidden>
-        </label>
-
-        <div class="rituel-ecran-photo" hidden>
-          <img class="rituel-apercu" alt="Ta photo">
-          <canvas class="rituel-cadres"></canvas>
-        </div>
-
-        <p class="rituel-message" aria-live="polite">Prends une photo bien éclairée, les objets bien visibles.</p>
-
-        <ul class="rituel-liste-objets">
-          <?php foreach ($c['requis'] ?? [] as $objet) { ?>
-            <li data-objet="<?= $e($objet) ?>" data-sorte="requis"><span class="rituel-coche">⬜</span> <?= $e($objets[$objet] ?? $objet) ?></li>
-          <?php } ?>
-          <?php foreach ($c['interdits'] ?? [] as $objet) { ?>
-            <li data-objet="<?= $e($objet) ?>" data-sorte="interdit"><span class="rituel-coche">🚫</span> <?= $e($objets[$objet] ?? $objet) ?> <small>(interdit)</small></li>
-          <?php } ?>
-        </ul>
-
-        <button type="submit" class="competences-bouton-rituel rituel-envoyer" disabled>Envoyer ma photo</button>
-        <p class="competences-part">L'analyse se fait sur ton appareil. La photo n'est gardée que si l'équipe doit la vérifier.</p>
-      </form>
-    <?php endif; ?>
   </section>
 
   <!-- Formulaire envoyé par le script de l'épreuve quand elle se termine. -->
@@ -223,18 +124,11 @@ $libellesObjets = fn(array $cles) => implode(', ', array_map(fn($c) => $objets[$
 </main>
 
 <script type="module" nonce="<?= $e($cspNonce) ?>" src="../../lib/model-viewer/model-viewer.min.js"></script>
-<?php if ($rituel['type'] === 'webcam'): ?>
-<!-- TensorFlow.js + détection de pose (copies locales dans Views/lib/tfjs/) -->
+<!-- TensorFlow.js + détection de pose (copies locales dans Views/lib/tfjs/, modèle dans Views/models/movenet/) -->
 <script nonce="<?= $e($cspNonce) ?>" src="../../lib/tfjs/tf.min.js"></script>
 <script nonce="<?= $e($cspNonce) ?>" src="../../lib/tfjs/pose-detection.min.js"></script>
 <script nonce="<?= $e($cspNonce) ?>" src="../../js/rituel-regles.js"></script>
 <script nonce="<?= $e($cspNonce) ?>" src="../../js/rituel-webcam.js"></script>
-<?php else: ?>
-<!-- TensorFlow.js + COCO-SSD (copies locales dans Views/lib/tfjs/, modèle dans Views/models/coco-ssd/) -->
-<script nonce="<?= $e($cspNonce) ?>" src="../../lib/tfjs/tf.min.js"></script>
-<script nonce="<?= $e($cspNonce) ?>" src="../../lib/tfjs/coco-ssd.min.js"></script>
-<script nonce="<?= $e($cspNonce) ?>" src="../../js/rituel-photo.js"></script>
-<?php endif; ?>
 <?php include_once __DIR__ . '/../includes/footer.php'; ?>
 </body>
 </html>

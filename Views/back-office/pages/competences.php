@@ -22,6 +22,7 @@ $q = is_string($_GET['q'] ?? null) ? mb_substr(trim($_GET['q']), 0, 100) : '';
 $liste = $competenceC->listCompetences($q);
 $recherche = ['q' => $q, 'placeholder' => 'Nom ou id…', 'nb' => count($liste)];
 $totalParts = $competenceC->totalPourcentages();
+$stats = $competenceC->statistiques(); // [DARINE · STATISTIQUES]
 
 // Message laissé par addCompetence / updateCompetence / deleteCompetence, affiché une seule fois.
 $message = $_SESSION['flash_competences'] ?? null;
@@ -56,6 +57,13 @@ require_once __DIR__ . '/../partials/head.php';
         · objectif conseillé : part de l'XP à viser dans chaque compétence
         · total des objectifs :<?= htmlspecialchars(CompetenceC::formatPourcentage($totalParts), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?> %
       </p>
+    </div>
+
+    <!-- [DARINE · STATISTIQUES] -->
+    <div class="stats-chiffres">
+      <div class="stats-chiffre"><span class="stats-valeur"><?= (int) $stats['xp_totale'] ?> XP</span><span class="stats-libelle">gagnée par les membres</span></div>
+      <div class="stats-chiffre"><span class="stats-valeur"><?= htmlspecialchars($stats['plus'] ?? '—', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span><span class="stats-libelle">compétence la plus travaillée</span></div>
+      <div class="stats-chiffre"><span class="stats-valeur"><?= htmlspecialchars($stats['moins'] ?? '—', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span><span class="stats-libelle">compétence la moins travaillée</span></div>
     </div>
 
     <?php require __DIR__ . '/recherche.php'; ?>

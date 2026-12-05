@@ -1,25 +1,20 @@
 <?php
-// Darine : modèle Rituel (table `rituel`).
+// Darine : modèle Rituel (table `rituel`) : l'épreuve webcam qui éveille un totem.
 
 class Rituel {
     private ?int $id;
     private ?int $idTotem;          // clé étrangère vers totem (un seul rituel par totem)
-    private ?string $type;          // 'webcam' ou 'photo'
     private ?string $consigne;
-    private ?string $exercice;      // rituel webcam uniquement
-    private ?int $objectif;         // rituel webcam uniquement
-    private ?array $criteres;       // rituel photo uniquement
+    private ?string $exercice;      // squats, jumping_jacks ou posture_t (RituelC::EXERCICES)
+    private ?int $objectif;         // répétitions ou secondes
 
     //Constructor
-    public function __construct(?int $id, ?int $idTotem, ?string $type, ?string $consigne,
-                                ?string $exercice, ?int $objectif, ?array $criteres) {
+    public function __construct(?int $id, ?int $idTotem, ?string $consigne, ?string $exercice, ?int $objectif) {
         $this->id = $id;
         $this->idTotem = $idTotem;
-        $this->type = $type;
         $this->consigne = $consigne;
         $this->exercice = $exercice;
         $this->objectif = $objectif;
-        $this->criteres = $criteres;
     }
 
     // Getters and Setters
@@ -37,14 +32,6 @@ class Rituel {
 
     public function setIdTotem(?int $idTotem): void {
         $this->idTotem = $idTotem;
-    }
-
-    public function getType(): ?string {
-        return $this->type;
-    }
-
-    public function setType(?string $type): void {
-        $this->type = $type;
     }
 
     public function getConsigne(): ?string {
@@ -69,13 +56,5 @@ class Rituel {
 
     public function setObjectif(?int $objectif): void {
         $this->objectif = $objectif;
-    }
-
-    public function getCriteres(): ?array {
-        return $this->criteres;
-    }
-
-    public function setCriteres(?array $criteres): void {
-        $this->criteres = $criteres;
     }
 }

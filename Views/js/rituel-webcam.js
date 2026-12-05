@@ -1,4 +1,4 @@
-// Darine : rituel webcam (étape 3). MoveNet (TensorFlow.js) suit le corps dans la vidéo,
+// Darine : rituel webcam. MoveNet (TensorFlow.js) suit le corps dans la vidéo,
 // les règles de rituel-regles.js comptent les répétitions (ou les secondes).
 /* La page rituel.php fournit :
      #zone-epreuve        data-exercice, data-objectif
@@ -9,7 +9,7 @@
   'use strict';
 
   const zone = document.getElementById('zone-epreuve');
-  if (!zone || zone.dataset.type !== 'webcam') {
+  if (!zone) {
     return;
   }
 

@@ -21,6 +21,7 @@ $q = is_string($_GET['q'] ?? null) ? mb_substr(trim($_GET['q']), 0, 100) : '';
 $liste = $totemC->listTotems($q);
 $recherche = ['q' => $q, 'placeholder' => 'Nom ou id…', 'nb' => count($liste)];
 $nbDisponibles = count($totemC->competencesDisponibles());
+$stats = $totemC->statistiques(); // [DARINE · STATISTIQUES]
 
 $message = $_SESSION['flash_totems'] ?? null;
 unset($_SESSION['flash_totems']);
@@ -54,6 +55,12 @@ require_once __DIR__ . '/../partials/head.php';
         Un totem par compétence · débloqué quand l'XP du membre atteint le seuil
         <?php if ($nbDisponibles === 0): ?>· toutes les compétences ont leur totem<?php endif; ?>
       </p>
+    </div>
+
+    <!-- [DARINE · STATISTIQUES] -->
+    <div class="stats-chiffres">
+      <div class="stats-chiffre"><span class="stats-valeur"><?= (int) $stats['nb_porteurs'] ?></span><span class="stats-libelle">membres portent un totem</span></div>
+      <div class="stats-chiffre"><span class="stats-valeur"><?= htmlspecialchars($stats['plus'] ?? '—', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span><span class="stats-libelle">totem le plus porté</span></div>
     </div>
 
     <?php require __DIR__ . '/recherche.php'; ?>
