@@ -75,7 +75,6 @@ class ProgrammationQueteC
         array $quetesCandidats,
         array $historiqueProgrammation
     ): ?array {
-        // 1. Vérifier les prérequis.
         if (count($quetesCandidats) === 0) {
             return null;
         }
@@ -87,7 +86,7 @@ class ProgrammationQueteC
             return null;
         }
 
-        // 2. Préparer les données utiles à Gemini.
+
         $candidats = [];
         $idsEligibles = [];
 
@@ -114,7 +113,7 @@ class ProgrammationQueteC
             ];
         }
 
-        // 3. Définir les instructions de recommandation.
+
         $instructions = <<<'PROMPT'
     Tu es le conseiller de quêtes bien-être de Yalla Quest.
 
@@ -138,7 +137,6 @@ class ProgrammationQueteC
         
 
 
-        // 4. Construire la requête JSON.
         try {
             $donneesJson = json_encode(
                 [
@@ -191,7 +189,7 @@ class ProgrammationQueteC
             return null;
         }
 
-        // 5. Envoyer la requête HTTP avec cURL.
+
         $url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent';
 
         $ch = curl_init($url);
@@ -238,7 +236,6 @@ class ProgrammationQueteC
 
 
 
-        // 6. Décoder les deux niveaux de JSON.
         try {
             $reponseApi = json_decode(
                 $reponse,
@@ -264,7 +261,8 @@ class ProgrammationQueteC
             return null;
         }
 
-        // 7. Valider la recommandation.
+
+
         if (
             !is_array($choix)
             || !isset($choix['id_quete'], $choix['justification'])
@@ -286,7 +284,8 @@ class ProgrammationQueteC
             return null;
         }
 
-        // 8. Retourner la recommandation.
+
+
         return [
             'id_quete' => $idChoisi,
             'justification' => $justification
@@ -304,7 +303,7 @@ class ProgrammationQueteC
             $id_quetes_programmees[] = $p['id_quete'];
         };
 
-        //Get scheduling history
+
         $db = config::getConnexion();
         $sql = "SELECT p.id_programmation, p.id_utilisateur, p.id_quete,
                        p.date_debut, p.date_fin, p.statut,
@@ -327,7 +326,7 @@ class ProgrammationQueteC
             try {
                 $listeCompetences = $competenceC->afficheCompetences();
 
-                //Get competence stats
+
                 $statistiquesCompetences = [];
                 foreach ($listeCompetences as $competence) {
                     $statistiquesCompetences[$competence['id_competence']] = 0;
@@ -388,7 +387,7 @@ class ProgrammationQueteC
                         };
                     };
 
-                    //While loop to move to the next or previous skill if no eligible quests are found in the current skill
+
                     while (!$quetesEligiblesTrouvees && (($strategie === Strategie::TOP_COMPETENCE && $idCompetenceIndex <= count($statistiquesCompetences) - 1) || ($strategie === Strategie::LEAST_COMPETENCE && $idCompetenceIndex >= 0))) {
                         $sql = "SELECT q.id_quete, q.titre, q.difficulte, q.xp,
                        q.id_categorie, q.id_competence,
@@ -404,7 +403,7 @@ class ProgrammationQueteC
                                 'id_competence' => $statistiquesCompetencesIds[$idCompetenceIndex]
                             ]);
                             $quetesCandidats = $query->fetchAll();
-                            //Filtering stage for when there are quest candidates
+
                             foreach ($quetesCandidats as $index => $quete) {
                                 if (in_array($quete['id_quete'], $id_quetes_programmees)) {
                                     unset($quetesCandidats[$index]);
@@ -432,8 +431,8 @@ class ProgrammationQueteC
                     };
 
 
-                    //Finding the least/most chosen difficulty in the user's scheduling history if they have one
-                    //All candidates remain if there is no scheduling history or if the strategy chosen is ALEATOIRE
+                    
+                    
                     if (count($historiqueProgrammation) !== 0 && $strategie !== Strategie::ALEATOIRE && count($quetesCandidats) !== 0) {
                         $statistiquesDifficultes = ['Difficile' => 0, 'Moyenne' => 0, 'Facile' => 0];
                         $sql = "SELECT c.id_competence, q.difficulte, COUNT(p.id_programmation) AS nb_quetes_programmees
@@ -464,10 +463,10 @@ class ProgrammationQueteC
                                 };
                             };
 
-                            //Sort the difficulty stats array
+
                             arsort($statistiquesDifficultes, SORT_NUMERIC);
 
-                            //Filter out the least/most chosen difficulty
+
                             $difficulteChoisie = null;
                             $statistiquesDifficultesNoms = array_keys($statistiquesDifficultes);
                             $statistiquesDifficultesIndex = null;
@@ -516,12 +515,12 @@ class ProgrammationQueteC
                             );
                         };
                     };
-                    //If no candidates are found in TOP COMPETENCE and LEAST COMPETENCE cases, we default back to random
+
                     if (!$quetesEligiblesTrouvees) {
                         return;
                     };
 
-                    //Random Selection if the strategy is ALEATOIRE
+
                     if ($strategie == Strategie::ALEATOIRE) {
                         $queteIndex = random_int(0, count($quetesCandidats) - 1);
                         $prog_cree = new ProgrammationQuete($quetesCandidats[$queteIndex]['id_quete'], $id_utilisateur);
@@ -530,7 +529,7 @@ class ProgrammationQueteC
                         return;
                     };
 
-                    //Filter scheduling history in strategies 1 and 2 if there are candidates
+
                     foreach ($historiqueProgrammation as $index => $historique) {
                         if ($historique['id_competence'] !== $statistiquesCompetencesIds[$idCompetenceIndex]) {
                             unset($historiqueProgrammation[$index]);

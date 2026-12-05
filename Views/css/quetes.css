@@ -25,8 +25,8 @@ body {
 }
 
 #quetes-grid .quete-carte-div {
-  flex: 0 0 20%;
-  max-width: 20%;
+  flex: 0 0 222px;
+  max-width: 222px;
 }
 
 .quete-carte {
@@ -668,5 +668,51 @@ body.page-quetes-programmation {
   :is(#form-recherche-quetes, #form-recherche-categories) .recherche-champ,
   :is(#form-recherche-quetes, #form-recherche-categories) .recherche-actions {
     grid-column: 1;
+  }
+}
+
+@media (max-width: 1100px) {
+  .backoffice-layout .main-content {
+    min-width: 0;
+  }
+
+  .table-liste {
+    display: block;
+    overflow-x: auto;
+  }
+
+  .table-liste > tbody {
+    display: table;
+    width: 100%;
+  }
+
+  .form-container {
+    width: min(100%, 40rem);
+  }
+
+  .quete-carte {
+    height: auto;
+    min-height: 325px;
+    overflow-wrap: anywhere;
+  }
+
+  .quete-carte-header {
+    white-space: normal;
+    flex-wrap: wrap;
+  }
+
+  #filter-btn-div {
+    flex-wrap: wrap;
+  }
+
+  #titre-acceuil {
+    font-size: clamp(2rem, 7vw, 5rem);
+    text-align: center;
+  }
+}
+
+@media (max-width: 520px) {
+  #quetes-grid {
+    justify-content: center;
   }
 }
