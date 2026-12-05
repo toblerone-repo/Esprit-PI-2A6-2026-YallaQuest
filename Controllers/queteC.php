@@ -24,6 +24,46 @@ class QueteC
         }
     }
 
+    function rechercherQuetes (string $titre, ?int $id_competence, string $difficulte) {
+        $sql = "SELECT q.id_quete, q.titre, q.difficulte, q.xp, 
+                q.id_categorie, q.id_competence, 
+                c.nom AS categorie, co.nom AS competence
+                FROM quete AS q
+                JOIN categorie AS c ON q.id_categorie = c.id_categorie
+                JOIN competence AS co ON q.id_competence =  co.id_competence
+                WHERE 1=1
+        ";
+
+        $parametres = [];
+
+        if ($titre !== "") {
+            $sql.= " AND q.titre LIKE :titre"; 
+            $parametres['titre'] = '%' .$titre . "%";
+        };
+
+        if ($id_competence !== null) {
+            $sql.= " AND q.id_competence = :id_competence";
+            $parametres['id_competence'] = $id_competence;
+        };
+
+        if ($difficulte !== "") {
+            $sql .= " AND q.difficulte = :difficulte";
+            $parametres['difficulte'] = $difficulte;
+        };
+
+        $db = config::getConnexion();
+
+        try {
+            $query = $db->prepare($sql);
+            $query->execute($parametres); 
+
+            return $query->fetchAll();
+        } catch (PDOException $e) {
+            error_log($e->getMessage());
+            throw new RuntimeException("Impossible de rechercher les quêtes.", 0, $e);
+        };
+    }
+
     function addQuete(Quete $quete)
     {
         $sql = "INSERT INTO quete (titre, difficulte, xp, id_categorie, id_competence)

@@ -67,13 +67,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         header('content-type: application/json');
         echo json_encode($queteAModifier);
         exit();
+    } else if (isset($_GET['recherche_titre'])) {
+        $titre = trim($_GET['recherche_titre']); 
+
+        $id_competence = $_GET['recherche_competence'] ?? ""; 
+        $id_competence = $id_competence === ""? null : (int) $id_competence;
+
+        $difficulte = $_GET["recherche_difficulte"] ?? ""; 
+
+        if ($titre !=="" || $id_competence !== null || $difficulte!=="") {
+            $quetes = $queteC->rechercherQuetes($titre, $id_competence, $difficulte);
+        };
     };
 };
 
 
 $competences = $competenceC->afficheCompetences();
-$quetes = $queteC->listquetes();
 $categories = $categorieC->listCategories();
+$quetes = $quetes ??  $queteC->listquetes();
+
 
 ?>
 
@@ -246,7 +258,7 @@ require_once __DIR__ . '/../partials/head.php';
             <form action="quetes-listes.php" method="get" id="form-recherche-quetes" novalidate>
                 <div class="recherche-champ">
                     <label for="recherche-titre">Titre</label>
-                    <input type="text" id="recherche-titre" name="recherche_titre" class="form-control" placeholder="Rechercher une quête..." >
+                    <input type="text" id="recherche-titre" name="recherche_titre" class="form-control" placeholder="Rechercher une quête..." value="<?php echo htmlspecialchars($titre ?? "") ?>">
                 </div>
 
                 <div class="recherche-champ">
@@ -256,7 +268,8 @@ require_once __DIR__ . '/../partials/head.php';
 
                         <?php
                         foreach ($competences as $competence) { ?>
-                            <option value="<?php echo $competence['id_competence'] ?>">
+                            <option value="<?php echo $competence['id_competence'] ?>"
+                             <?php if (($id_competence ?? null) === $competence['id_competence']) {echo 'selected';}  ?>>
                                 <?php echo htmlspecialchars($competence['nom']); ?>
                             </option>
                         <?php  }; ?>
@@ -269,9 +282,9 @@ require_once __DIR__ . '/../partials/head.php';
 
                     <select name="recherche_difficulte" id="recherche-difficulte" class="custom-select">
                         <option value="">Toutes</option>
-                        <option value="Facile">Facile</option>
-                        <option value="Moyenne">Moyenne</option>
-                        <option value="Difficile">Difficile</option>
+                        <option value="Facile" <?php echo ($difficulte ?? "") === "Facile"? "selected" : ""; ?> > Facile</option>
+                        <option value="Moyenne" <?php echo ($difficulte ?? "") === "Moyenne"? "selected" : ""; ?> >Moyenne</option>
+                        <option value="Difficile"  <?php echo ($difficulte ?? "") === "Difficile"? "selected" : ""; ?>>Difficile</option>
                     </select>
                 </div>
 
