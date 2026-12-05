@@ -9,7 +9,7 @@ if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELE
 }
 AuthController::requireRole('admin');
 
-/* [DARINE · CRUD COMPÉTENCE] Delete (comme deletecategorie.php du cours) :
+/* [DARINE · CRUD COMPÉTENCE] Delete :
    cette page n'affiche rien, elle reçoit l'id envoyé en POST par le bouton
    « Supprimer » de competences.php, appelle le contrôleur et revient à la liste. */
 

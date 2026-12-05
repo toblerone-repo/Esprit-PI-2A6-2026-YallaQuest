@@ -14,30 +14,6 @@ AuthController::requireRole('admin');
 /* =====================================================================
    [DARINE · LISTE UTILISATEURS] Back-office : liste des aventuriers
    ---------------------------------------------------------------------
-   Vue = affichage uniquement (workshop 1.3) : aucune requête SQL ici,
-   les données viennent de Controllers/utilisateurC.php.
-   Design repris de YallaQuest1 (page Aventuriers), style dans
-   Views/css/utilisateurs-admin.css (CSS externe, aucun style inline).
-
-   ---------------------------------------------------------------------
-   [DARINE · GUIDE] POUR LES AUTRES MEMBRES QUI AJOUTENT LEUR PARTIE ICI
-   ---------------------------------------------------------------------
-   Repérez les commentaires [À COMPLÉTER · partie ...] plus bas :
-     - Ajout       : bouton dans <div class="actions"> (classe "btn primary")
-     - Recherche   : formulaire juste au-dessus du tableau ; remplacez
-                     $liste par le résultat de votre méthode de recherche
-                     (elle doit renvoyer des objets Utilisateur).
-     - Modifier / Rôle / Bloquer / Supprimer : dans la cellule Actions,
-       bloc <?php else: ?> (lignes des AUTRES comptes uniquement ;
-       la ligne de l'admin connecté affiche le cadenas).
-       Classes prêtes : "btn sm" (Modifier), "btn danger sm" (Supprimer).
-     - Avant de supprimer / changer un rôle, appelez côté serveur
-       verifierSuppression() / verifierChangementRole() (voir le guide
-       en haut de Controllers/utilisateurC.php).
-   Variables disponibles dans cette page :
-     $utilisateurC, $liste (Utilisateur[]), $totalUsers, $totalAdmins,
-     $totalRegular, et dans la boucle : $u (objet Utilisateur), $soiMeme.
-     Recherche : $recherche (nom/e-mail), $roleFiltre, $idRecherche, $error.
    ===================================================================== */
 
 if (session_status() !== PHP_SESSION_ACTIVE) {

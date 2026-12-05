@@ -20,6 +20,7 @@ AuthController::requireAuth();
 require_once __DIR__ . '/../../../Controllers/utilisateurC.php';
 require_once __DIR__ . '/../../../Controllers/competenceC.php';
 require_once __DIR__ . '/../../../Controllers/totemC.php';
+require_once __DIR__ . '/../../../Controllers/rituelC.php';
 
 $idUtilisateur = (int) $_SESSION['user_id'];
 $utilisateurC = new UtilisateurC();
@@ -30,6 +31,13 @@ $utilisateur = $utilisateurC->getUtilisateur($idUtilisateur);
 $totemC->actualiserTotemUtilisateur($idUtilisateur);
 $monTotem = $totemC->getTotemUtilisateur($idUtilisateur);
 $progression = $competenceC->progressionUtilisateur($idUtilisateur);
+
+// [DARINE · RITUELS] État de chaque totem : verrouillé, prêt à s'éveiller, en attente, éveillé.
+$infosRituels = (new RituelC())->rituelsUtilisateur($idUtilisateur);
+$etatTotem = fn(array $ligne) => RituelC::etatTotem($ligne['xp_c'], $ligne['seuil'], $infosRituels[(int) $ligne['id_totem']] ?? null);
+
+$messageRituel = $_SESSION['flash_rituel'] ?? null;
+unset($_SESSION['flash_rituel']);
 
 // Les totems du tableau : une ligne par compétence qui a un totem.
 $totems = array_filter($progression, fn(array $ligne) => $ligne['id_totem'] !== null);
@@ -55,14 +63,17 @@ $cheminModele = fn($fichier) => '../../models/totems/' . rawurlencode((string) $
   <section class="competences-hero">
     <p class="competences-sur-titre">Progression · Semaine <?= $e((int) date('W')) ?></p>
     <h1>Mes compétences</h1>
-    <p class="competences-intro">Chaque quête terminée rapporte son XP à sa compétence. Atteins le seuil d'une compétence pour débloquer son totem, et suis les objectifs pour garder un bon équilibre entre tes compétences.</p>
+    <p class="competences-intro">Chaque quête terminée rapporte son XP à sa compétence. Atteins le seuil d'une compétence, puis réussis son rituel pour éveiller son totem, et suis les objectifs pour garder un bon équilibre entre tes compétences.</p>
+    <?php if ($messageRituel): ?>
+      <p class="competences-message competences-message-<?= $messageRituel['type'] === 'succes' ? 'succes' : 'erreur' ?>" role="status"><?= $e($messageRituel['texte']) ?></p>
+    <?php endif; ?>
     <p class="competences-total-xp"><strong data-compteur="<?= $e($utilisateur->getTotalXp()) ?>"><?= $e(number_format($utilisateur->getTotalXp(), 0, ',', ' ')) ?> XP</strong> au total · Niveau <?= $e($utilisateur->getNiveau()) ?></p>
   </section>
 
   <section class="competences-bloc">
     <h2>Mon totem</h2>
 
-    <!-- Le membre porte un seul totem : le plus élevé parmi ceux qu'il a débloqués. -->
+    <!-- Le membre porte un seul totem : le plus élevé parmi ceux qu'il a éveillés. -->
     <?php if ($monTotem): ?>
     <div class="competences-mon-totem">
       <!-- Modèle 3D qui tourne (on peut le faire pivoter à la souris). -->
@@ -105,7 +116,7 @@ $cheminModele = fn($fichier) => '../../models/totems/' . rawurlencode((string) $
           $seuil = $aTotem ? (int) $competence['seuil'] : 0;
           // barre : XP divisée par le seuil du totem, en pourcentage (100 % au maximum)
           $remplissage = !$aTotem ? 0 : ($seuil === 0 ? 100 : min(100, (int) round($xp * 100 / $seuil)));
-          $atteint = $aTotem && $xp >= $seuil;
+          $etat = $aTotem ? $etatTotem($competence) : null;
       ?>
       <article class="competences-carte">
         <?php if (!empty($competence['visuel'])): ?>
@@ -123,7 +134,20 @@ $cheminModele = fn($fichier) => '../../models/totems/' . rawurlencode((string) $
           </div>
           <?php if ($aTotem): ?>
             <p class="competences-xp"><strong data-compteur="<?= $e($xp) ?>"><?= $e($xp) ?> XP</strong> · seuil du totem : <?= $e($seuil) ?> XP</p>
-            <p class="competences-totem"><?= $atteint ? 'Totem atteint' : 'Totem à débloquer' ?> : <strong><?= $e($competence['nom_totem']) ?></strong></p>
+            <?php if ($etat === RituelC::EVEILLE): ?>
+              <p class="competences-totem">Totem éveillé : <strong><?= $e($competence['nom_totem']) ?></strong></p>
+            <?php elseif ($etat === RituelC::PRET): ?>
+              <p class="competences-totem competences-totem-pret">✨ <strong><?= $e($competence['nom_totem']) ?></strong> est prêt à s'éveiller</p>
+              <?php $refus = $infosRituels[(int) $competence['id_totem']]['dernier_refus'] ?? null; ?>
+              <?php if ($refus !== null): ?>
+                <p class="competences-refus">Dernière photo refusée<?= $refus !== '' ? ' : ' . $e($refus) : '' ?></p>
+              <?php endif; ?>
+              <a class="competences-bouton-rituel" href="rituel.php?totem=<?= (int) $competence['id_totem'] ?>">Lancer le rituel</a>
+            <?php elseif ($etat === RituelC::EN_ATTENTE): ?>
+              <p class="competences-totem">⏳ Rituel de <strong><?= $e($competence['nom_totem']) ?></strong> en attente de validation</p>
+            <?php else: ?>
+              <p class="competences-totem">Totem à débloquer : <strong><?= $e($competence['nom_totem']) ?></strong></p>
+            <?php endif; ?>
           <?php else: ?>
             <p class="competences-xp"><strong data-compteur="<?= $e($xp) ?>"><?= $e($xp) ?> XP</strong></p>
             <p class="competences-totem">Pas encore de totem pour cette compétence</p>
@@ -151,7 +175,8 @@ $cheminModele = fn($fichier) => '../../models/totems/' . rawurlencode((string) $
           <th>3D</th>
         </tr>
         <?php foreach ($totems as $totem) {
-            $atteint = (int) $totem['xp_c'] >= (int) $totem['seuil'];
+            $etat = $etatTotem($totem);
+            $atteint = $etat === RituelC::EVEILLE;
         ?>
         <tr>
           <td><?= $e($totem['nom_totem']) ?></td>
@@ -159,7 +184,11 @@ $cheminModele = fn($fichier) => '../../models/totems/' . rawurlencode((string) $
           <td><?= $e($totem['seuil']) ?> XP</td>
           <td>
             <?php if ($atteint): ?>
-              <span class="competences-statut competences-atteint">Atteint</span>
+              <span class="competences-statut competences-atteint">Éveillé</span>
+            <?php elseif ($etat === RituelC::PRET): ?>
+              <span class="competences-statut competences-pret">Prêt à s'éveiller</span>
+            <?php elseif ($etat === RituelC::EN_ATTENTE): ?>
+              <span class="competences-statut competences-en-attente">En attente</span>
             <?php else: ?>
               <span class="competences-statut competences-verrouille">Verrouillé</span>
             <?php endif; ?>
@@ -172,6 +201,8 @@ $cheminModele = fn($fichier) => '../../models/totems/' . rawurlencode((string) $
                       data-revelation="yq-totem-vu-<?= $e($idUtilisateur) ?>-<?= $e((int) $totem['id_totem']) ?>"
                       data-src="<?= $e($cheminModele($totem['visuel_totem'])) ?>"
                       data-nom="<?= $e($totem['nom_totem']) ?>">Voir en 3D</button>
+            <?php elseif ($etat === RituelC::PRET): ?>
+              <a class="competences-bouton-rituel" href="rituel.php?totem=<?= (int) $totem['id_totem'] ?>">Lancer le rituel</a>
             <?php else: ?>
               <span class="competences-cadenas">À débloquer</span>
             <?php endif; ?>

@@ -1,12 +1,6 @@
 <?php
 // Darine : modèle Compétence (table `competence`).
-/* =====================================================================
-   [DARINE · MVC COMPÉTENCE] Même forme que Produit / Categorie du cours
-   (gestion_produit/model) : attributs privés, constructeur, getters et
-   setters. Aucune requête SQL ici : elles sont dans Controllers/competenceC.php.
 
-   Attribut -> colonne : id -> id_competence
-   ===================================================================== */
 class Competence {
     private ?int $id;
     private ?string $nom;

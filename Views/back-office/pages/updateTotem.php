@@ -11,7 +11,7 @@ if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELE
 }
 AuthController::requireRole('admin');
 
-/* [DARINE · CRUD TOTEM] Update (comme updateproduit.php du cours) :
+/* [DARINE · CRUD TOTEM] Update:
    formulaire pré-rempli, la compétence actuelle est sélectionnée dans la liste. */
 
 require_once __DIR__ . '/../../../Controllers/totemC.php';

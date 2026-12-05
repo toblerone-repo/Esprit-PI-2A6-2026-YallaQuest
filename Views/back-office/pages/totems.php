@@ -12,12 +12,14 @@ if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELE
 AuthController::requireRole('admin');
 
 /* [DARINE · CRUD TOTEM] Read : liste avec jointure sur la compétence
-   (comme produitlist.php du cours avec nom_categorie).
    Ajout : addTotem.php · Modification : updateTotem.php?id=... · Suppression : deleteTotem.php (POST). */
 
 require_once __DIR__ . '/../../../Controllers/totemC.php';
 $totemC = new TotemC();
-$liste = $totemC->listTotems();
+// [DARINE · RECHERCHE] Recherche par nom ou id, lue dans l'adresse (formulaire GET de recherche.php).
+$q = is_string($_GET['q'] ?? null) ? mb_substr(trim($_GET['q']), 0, 100) : '';
+$liste = $totemC->listTotems($q);
+$recherche = ['q' => $q, 'placeholder' => 'Nom ou id…', 'nb' => count($liste)];
 $nbDisponibles = count($totemC->competencesDisponibles());
 
 $message = $_SESSION['flash_totems'] ?? null;
@@ -54,7 +56,11 @@ require_once __DIR__ . '/../partials/head.php';
       </p>
     </div>
 
-    <?php if (empty($liste)): ?>
+    <?php require __DIR__ . '/recherche.php'; ?>
+
+    <?php if (empty($liste) && $rechercheActive): ?>
+      <p class="competences-admin-vide">Aucun totem ne correspond à cette recherche. <a href="?">Voir tous les totems</a>.</p>
+    <?php elseif (empty($liste)): ?>
       <p class="competences-admin-vide">
         Aucun totem pour l'instant.
         <?php if ($nbDisponibles > 0): ?>

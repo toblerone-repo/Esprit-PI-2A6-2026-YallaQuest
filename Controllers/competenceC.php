@@ -1,26 +1,5 @@
 <?php
 // Darine : CRUD des compétences. Sécurité reprise de Houssem (requêtes préparées, erreurs SQL journalisées).
-/* =====================================================================
-   [DARINE · MVC COMPÉTENCE] Contrôleur Compétence
-   Même forme que CategorieC / ProduitC du cours (gestion_produit/controller) :
-   une méthode par opération du CRUD, chacune avec sa requête préparée.
-
-   $competenceC = new CompetenceC();
-   $competenceC->listCompetences()               -> liste (avec le nom du totem, jointure)
-   $competenceC->getCompetence($id)              -> tableau ou false
-   $competenceC->addCompetence($competence)      -> ajoute un objet Competence
-   $competenceC->updateCompetence($competence)   -> modifie un objet Competence
-   $competenceC->deleteCompetence($id)           -> 1 supprimée, 0 introuvable, -1 encore utilisée
-   $competenceC->verifierCompetence($_POST, $id) -> tableau d'erreurs (vide = valide)
-   $competenceC->progressionUtilisateur($idUser) -> XP du membre par compétence + totem (front-office)
-   $competenceC->ajouterXp($idUser, $idComp, $xp) -> XP d'une quête terminée (voir plus bas)
-
-   XP : une quête terminée donne son XP directement à SA compétence
-   (quete.id_competence) et au total du membre (utilisateur.total_xp).
-   Le pourcentage d'une compétence n'est PAS un calcul : c'est l'objectif
-   d'équilibre conseillé (ex. « vise 30 % de ton XP en Force »). Le membre
-   voit sa part réelle (xp_c / total_xp) à côté de cet objectif.
-   ===================================================================== */
 
 require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../Models/competence.php';
@@ -31,15 +10,30 @@ class CompetenceC {
     const EXTENSIONS_VISUEL = ['jpg', 'jpeg', 'png', 'webp'];
     const TAILLE_MAX_VISUEL = 2 * 1024 * 1024;
 
-    // jointure : on récupère aussi le nom du totem de chaque compétence
-    public function listCompetences() {
+    // jointure : on récupère aussi le nom du totem de chaque compétence.
+    // [DARINE · RECHERCHE] Recherche facultative : par nom ou par id
+    public function listCompetences($recherche = '') {
+        $conditions = [];
+        $params = [];
+        $recherche = trim((string) $recherche);
+        if ($recherche !== '') {
+            $condition = "competence.nom LIKE :q";
+            $params['q'] = '%' . addcslashes($recherche, '%_\\') . '%';   // % et _ cherchés comme du texte
+            if (ctype_digit($recherche)) {
+                $condition .= " OR competence.id_competence = :id";
+                $params['id'] = (int) $recherche;
+            }
+            $conditions[] = "($condition)";
+        }
         $sql = "SELECT competence.*, totem.nom AS nom_totem
                 FROM competence
-                LEFT JOIN totem ON totem.id_competence = competence.id_competence
-                ORDER BY competence.id_competence ASC";
+                LEFT JOIN totem ON totem.id_competence = competence.id_competence"
+             . ($conditions ? " WHERE " . implode(" AND ", $conditions) : "")
+             . " ORDER BY competence.id_competence ASC";
         $db = config::getConnexion();
         try {
-            $liste = $db->query($sql);
+            $liste = $db->prepare($sql);
+            $liste->execute($params);
             return $liste->fetchAll();
         }
         catch (Exception $e) {
@@ -210,7 +204,7 @@ class CompetenceC {
     }
 
     // ==============================================================
-    // FRONT-OFFICE : progression d'un membre (jointure, chapitre 7)
+    // FRONT-OFFICE : progression d'un membre 
     // ==============================================================
 
     // Toutes les compétences avec l'XP du membre (0 s'il n'en a pas encore)
@@ -237,18 +231,7 @@ class CompetenceC {
     }
 
     // ==============================================================
-    // XP D'UNE QUÊTE TERMINÉE (appelée par le module Quêtes)
-    // --------------------------------------------------------------
-    // Au moment où une programmation passe à « terminée » :
-    //   require_once __DIR__ . '/competenceC.php';
-    //   $competenceC = new CompetenceC();
-    //   $competenceC->ajouterXp($idUtilisateur, $quete['id_competence'], $quete['xp']);
-    //
-    // L'XP est ajoutée au total du membre ET à la compétence de la quête
-    // (la ligne exp_competence est créée la première fois), dans une
-    // transaction : les deux ou aucun. Le totem du membre est ensuite
-    // mis à jour s'il vient d'atteindre un seuil.
-    // Renvoie true si l'XP a été ajoutée.
+    // XP D'UNE QUÊTE TERMINÉE 
     // ==============================================================
     public function ajouterXp($idUtilisateur, $idCompetence, $xp) {
         $idUtilisateur = (int) $idUtilisateur;

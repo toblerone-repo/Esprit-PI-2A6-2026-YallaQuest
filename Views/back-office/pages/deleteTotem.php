@@ -9,7 +9,7 @@ if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELE
 }
 AuthController::requireRole('admin');
 
-/* [DARINE · CRUD TOTEM] Delete (comme deleteproduit.php du cours) :
+/* [DARINE · CRUD TOTEM] Delete :
    reçoit l'id en POST depuis totems.php, supprime, puis revient à la liste. */
 
 require_once __DIR__ . '/../../../Controllers/totemC.php';

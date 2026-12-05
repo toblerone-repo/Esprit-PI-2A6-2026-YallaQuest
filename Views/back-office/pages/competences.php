@@ -11,13 +11,16 @@ if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELE
 }
 AuthController::requireRole('admin');
 
-/* [DARINE · CRUD COMPÉTENCE] Read : liste (comme categorielist.php du cours).
+/* [DARINE · CRUD COMPÉTENCE] Read : liste 
    Ajout : addCompetence.php · Modification : updateCompetence.php?id=...
    Suppression : formulaire POST vers deleteCompetence.php. */
 
 require_once __DIR__ . '/../../../Controllers/competenceC.php';
 $competenceC = new CompetenceC();
-$liste = $competenceC->listCompetences();
+// [DARINE · RECHERCHE] Recherche par nom ou id, lue dans l'adresse (formulaire GET de recherche.php).
+$q = is_string($_GET['q'] ?? null) ? mb_substr(trim($_GET['q']), 0, 100) : '';
+$liste = $competenceC->listCompetences($q);
+$recherche = ['q' => $q, 'placeholder' => 'Nom ou id…', 'nb' => count($liste)];
 $totalParts = $competenceC->totalPourcentages();
 
 // Message laissé par addCompetence / updateCompetence / deleteCompetence, affiché une seule fois.
@@ -55,7 +58,11 @@ require_once __DIR__ . '/../partials/head.php';
       </p>
     </div>
 
-    <?php if (empty($liste)): ?>
+    <?php require __DIR__ . '/recherche.php'; ?>
+
+    <?php if (empty($liste) && $rechercheActive): ?>
+      <p class="competences-admin-vide">Aucune compétence ne correspond à cette recherche. <a href="?">Voir toutes les compétences</a>.</p>
+    <?php elseif (empty($liste)): ?>
       <p class="competences-admin-vide">Aucune compétence pour l'instant. <a href="addCompetence.php">Ajouter la première compétence</a>.</p>
     <?php else: ?>
     <div class="competences-admin-tableau">

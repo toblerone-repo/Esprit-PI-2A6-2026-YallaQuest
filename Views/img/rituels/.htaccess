@@ -1,0 +1,3 @@
+# Darine : photos des rituels en attente de modération (photos personnelles des membres).
+# Jamais servies directement : seul le back-office les affiche (photoRituel.php, admin uniquement).
+Require all denied

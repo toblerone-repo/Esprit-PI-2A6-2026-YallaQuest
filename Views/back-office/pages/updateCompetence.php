@@ -11,7 +11,7 @@ if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELE
 }
 AuthController::requireRole('admin');
 
-/* [DARINE · CRUD COMPÉTENCE] Update (comme updatecategorie.php du cours) :
+/* [DARINE · CRUD COMPÉTENCE] Update :
    la compétence est lue par son id (GET à l'ouverture, POST à l'envoi),
    le formulaire est pré-rempli, puis l'objet Competence est enregistré. */
 

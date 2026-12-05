@@ -1,23 +1,6 @@
 <?php
 // Darine : CRUD des totems et attribution au membre. Sécurité reprise de Houssem.
 /* =====================================================================
-   [DARINE · MVC TOTEM] Contrôleur Totem
-   Même forme que ProduitC du cours : la liste fait une jointure pour
-   afficher le nom de la compétence (comme nom_categorie pour un produit).
-
-   $totemC = new TotemC();
-   $totemC->listTotems()                       -> liste avec nom_competence (jointure)
-   $totemC->getTotem($id)                      -> tableau ou false
-   $totemC->addTotem($totem)                   -> ajoute un objet Totem
-   $totemC->updateTotem($totem)                -> modifie un objet Totem
-   $totemC->deleteTotem($id)                   -> 1 supprimé, 0 introuvable
-   $totemC->verifierTotem($_POST, $id)         -> tableau d'erreurs (vide = valide)
-   $totemC->competencesDisponibles($id)        -> compétences sans totem (+ celle du totem $id)
-   $totemC->actualiserTotemUtilisateur($idU)   -> donne au membre le totem débloqué le plus élevé
-   $totemC->getTotemUtilisateur($idU)          -> totem porté par le membre ou false
-   TotemC::enregistrerModele3d($_FILES['visuel']) -> ['fichier' => nom|null, 'erreur' => '']
-   TotemC::supprimerModele3d($nom)             -> supprime un modèle 3D envoyé (préfixe up_)
-
    Le visuel d'un totem est un modèle 3D (.glb), rangé dans Views/models/totems/.
    ===================================================================== */
 
@@ -30,15 +13,30 @@ class TotemC {
     // Visuel du totem : modèle 3D .glb (glTF 2.0 binaire), 10 Mo au maximum.
     const TAILLE_MAX_MODELE = 10 * 1024 * 1024;
 
-    public function listTotems() {
+    // [DARINE · RECHERCHE] Recherche facultative : par nom (contient le texte) ou par id (nombre exact).
+    public function listTotems($recherche = '') {
+        $conditions = [];
+        $params = [];
+        $recherche = trim((string) $recherche);
+        if ($recherche !== '') {
+            $condition = "totem.nom LIKE :q";
+            $params['q'] = '%' . addcslashes($recherche, '%_\\') . '%';
+            if (ctype_digit($recherche)) {
+                $condition .= " OR totem.id_totem = :id";
+                $params['id'] = (int) $recherche;
+            }
+            $conditions[] = "($condition)";
+        }
         // jointure : on récupère aussi le nom de la compétence de chaque totem
         $sql = "SELECT totem.*, competence.nom AS nom_competence
                 FROM totem
-                LEFT JOIN competence ON totem.id_competence = competence.id_competence
-                ORDER BY totem.id_totem ASC";
+                LEFT JOIN competence ON totem.id_competence = competence.id_competence"
+             . ($conditions ? " WHERE " . implode(" AND ", $conditions) : "")
+             . " ORDER BY totem.id_totem ASC";
         $db = config::getConnexion();
         try {
-            $liste = $db->query($sql);
+            $liste = $db->prepare($sql);
+            $liste->execute($params);
             return $liste->fetchAll();
         }
         catch (Exception $e) {
@@ -114,6 +112,12 @@ class TotemC {
         if (!$totem) {
             return 0;
         }
+        // [DARINE · RITUELS] Le rituel du totem et ses tentatives partent en cascade :
+        // on efface d'abord du disque les photos encore en attente.
+        require_once __DIR__ . '/rituelC.php';
+        RituelC::supprimerPreuves(
+            "SELECT tr.preuve FROM tentative_rituel tr JOIN rituel r ON r.id_rituel = tr.id_rituel
+             WHERE r.id_totem = :id AND tr.preuve IS NOT NULL", $id);
         $db = config::getConnexion();
         try {
             $db->beginTransaction();
@@ -255,8 +259,11 @@ class TotemC {
     // ==============================================================
 
     // Le membre porte un seul totem : le plus élevé (seuil le plus grand) parmi ceux
-    // dont il a atteint le seuil dans la compétence. Si son totem change, la date
-    // d'obtention devient aujourd'hui ; s'il n'en a débloqué aucun, il n'en porte pas.
+    // qu'il a éveillés. Si son totem change, la date d'obtention devient aujourd'hui ;
+    // s'il n'en a éveillé aucun, il n'en porte pas.
+    // [DARINE · RITUELS] Un totem est éveillé quand le seuil est atteint ET que :
+    //   - le totem n'a pas de rituel, ou
+    //   - le membre a réussi son rituel (tentative 'reussie' ou 'validee' par l'admin).
     public function actualiserTotemUtilisateur($idUtilisateur) {
         $db = config::getConnexion();
         try {
@@ -264,11 +271,16 @@ class TotemC {
                 "SELECT t.id_totem
                  FROM totem t
                  JOIN exp_competence e ON e.id_competence = t.id_competence AND e.id_utilisateur = :id
+                 LEFT JOIN rituel r ON r.id_totem = t.id_totem
                  WHERE e.xp_c >= t.seuil
+                   AND (r.id_rituel IS NULL OR EXISTS (
+                        SELECT 1 FROM tentative_rituel tr
+                        WHERE tr.id_rituel = r.id_rituel AND tr.id_utilisateur = :id_tentative
+                          AND tr.statut IN ('reussie', 'validee')))
                  ORDER BY t.seuil DESC, t.id_totem ASC
                  LIMIT 1"
             );
-            $query->execute(['id' => $idUtilisateur]);
+            $query->execute(['id' => $idUtilisateur, 'id_tentative' => $idUtilisateur]);
             $meilleur = $query->fetchColumn();
             $meilleur = $meilleur === false ? null : (int) $meilleur;
 

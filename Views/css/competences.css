@@ -386,3 +386,244 @@ body {
     font-size: 2.8rem;
   }
 }
+
+/* ----- Rituels d'éveil (Darine) ----- */
+.competences-message {
+  margin: 12px 0;
+  padding: 12px 16px;
+  font-size: 0.9rem;
+  border: 1px solid var(--bordure);
+  border-radius: 12px;
+}
+
+.competences-message-succes {
+  color: #9BE3B0;
+  border-color: #2F6B43;
+  background-color: #0F1F15;
+}
+
+.competences-message-erreur {
+  color: #F2A7A7;
+  border-color: #7A2E30;
+  background-color: #221012;
+}
+
+/* Bouton « Lancer le rituel » : doré et pulsant pour attirer l'œil */
+.competences-bouton-rituel {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 6px 16px;
+  font-size: 0.85rem;
+  font-weight: bold;
+  color: var(--noir);
+  background-color: var(--or);
+  border-radius: 20px;
+  text-decoration: none;
+  animation: rituel-pulsation 1.8s ease-in-out infinite;
+}
+
+.competences-bouton-rituel:hover {
+  background-color: var(--lilas);
+}
+
+@keyframes rituel-pulsation {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(215, 166, 75, 0.6); }
+  50%      { box-shadow: 0 0 14px 4px rgba(215, 166, 75, 0.35); }
+}
+
+.competences-totem-pret {
+  color: var(--or);
+}
+
+.competences-pret {
+  background-color: var(--or);
+  color: var(--noir);
+}
+
+.competences-en-attente {
+  background-color: var(--bordure);
+  color: var(--or);
+}
+
+/* Page du rituel */
+.rituel-bloc {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 24px;
+}
+
+.rituel-details {
+  flex: 1 1 280px;
+}
+
+.rituel-consigne {
+  margin: 8px 0 12px;
+  font-size: 1.1rem;
+}
+
+/* Le totem dort : sombre et flou tant que le rituel n'est pas réussi */
+.rituel-totem-endormi {
+  filter: brightness(0.25) blur(1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .competences-bouton-rituel {
+    animation: none;
+  }
+}
+
+/* Rituel webcam : vidéo en miroir, squelette dessiné par-dessus */
+.rituel-webcam {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.rituel-ecran {
+  position: relative;
+  width: min(640px, 100%);
+  aspect-ratio: 4 / 3;
+  background-color: var(--gris-fonce);
+  border: 1px solid var(--bordure);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.rituel-video,
+.rituel-canevas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1); /* effet miroir : plus naturel face à la caméra */
+}
+
+.rituel-compteur {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  margin: 0;
+  padding: 4px 14px;
+  font-family: var(--police-titre);
+  font-size: 2rem;
+  color: var(--or);
+  background-color: rgba(0, 0, 0, 0.6);
+  border-radius: 12px;
+}
+
+.rituel-progression {
+  width: min(640px, 100%);
+  height: 10px;
+  background-color: var(--bordure);
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+.rituel-progression-remplissage {
+  width: 0;
+  height: 100%;
+  background-color: var(--or);
+  transition: width 0.3s ease;
+}
+
+.rituel-message {
+  margin: 0;
+  min-height: 1.5em;
+  font-size: 1.1rem;
+  text-align: center;
+}
+
+.rituel-boutons {
+  display: flex;
+  gap: 12px;
+}
+
+.rituel-reussi .rituel-ecran {
+  border-color: var(--or);
+  box-shadow: 0 0 30px rgba(215, 166, 75, 0.6);
+}
+
+/* Les boutons ont un display : sans cette règle, l'attribut hidden ne les cache pas */
+.rituel-boutons [hidden] {
+  display: none;
+}
+
+/* Rituel photo : photo + cadres des objets détectés, liste des objets demandés */
+.rituel-photo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.rituel-choisir {
+  cursor: pointer;
+}
+
+.rituel-ecran-photo {
+  position: relative;
+  max-width: min(640px, 100%);
+  border: 1px solid var(--bordure);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.rituel-ecran-photo[hidden] {
+  display: none;
+}
+
+.rituel-apercu {
+  display: block;
+  max-width: 100%;
+  max-height: 480px;
+}
+
+.rituel-cadres {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.rituel-liste-objets {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rituel-liste-objets li {
+  padding: 4px 12px;
+  font-size: 0.9rem;
+  border: 1px solid var(--bordure);
+  border-radius: 20px;
+}
+
+.rituel-liste-objets li[data-sorte="requis"].rituel-objet-trouve {
+  border-color: #2F6B43;
+  color: #9BE3B0;
+}
+
+.rituel-liste-objets li[data-sorte="interdit"].rituel-objet-trouve {
+  border-color: #7A2E30;
+  color: #F2A7A7;
+}
+
+.rituel-envoyer:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  animation: none;
+}
+
+/* Motif du dernier refus de l'admin (rituel photo) */
+.competences-refus {
+  margin: 4px 0 0;
+  font-size: 0.8rem;
+  color: #F2A7A7;
+}
