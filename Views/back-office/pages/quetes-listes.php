@@ -257,7 +257,7 @@ require_once __DIR__ . '/../partials/head.php';
                         <?php
                         foreach ($competences as $competence) { ?>
                             <option value="<?php echo $competence['id_competence'] ?>">
-                                <?php htmlspecialchars($competence['nom']); ?>
+                                <?php echo htmlspecialchars($competence['nom']); ?>
                             </option>
                         <?php  }; ?>
 
