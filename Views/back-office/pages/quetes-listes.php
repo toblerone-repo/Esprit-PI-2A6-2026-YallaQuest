@@ -304,6 +304,7 @@ require_once __DIR__ . '/../partials/head.php';
                     <th>Catégorie</th>
                     <th>Difficulté</th>
                     <th>XP</th>
+                    <th>Programmations</th>
 
 
 
@@ -317,6 +318,7 @@ require_once __DIR__ . '/../partials/head.php';
                         . "<td> {$quete['categorie']}</td>"
                         . "<td> {$quete['difficulte']}</td>"
                         . "<td> {$quete['xp']}</td>"
+                        ."<td>" .$quete['nb_programmations']."</td>"
                         . "<td class='cellule-actions'>"
                         . "<div class='actions-boutons'>"
                         . "<button data-id='{$quete['id_quete']}' name='mod-btn' type='button' class='action-btn mod-btn'> <i class='fa-solid fa-pen'></i></button>"

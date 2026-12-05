@@ -10,7 +10,12 @@ class QueteC
     {
         $sql = "SELECT q.id_quete, q.titre, q.difficulte, q.xp,
                        q.id_categorie, q.id_competence,
-                       c.nom AS categorie, co.nom AS competence
+                       c.nom AS categorie, co.nom AS competence, 
+                       (
+                       SELECT COUNT(*)
+                       FROM programmation AS p 
+                       WHERE p.id_quete = q.id_quete
+                       ) AS nb_programmations
                 FROM quete AS q
                 JOIN categorie AS c ON q.id_categorie = c.id_categorie
                 JOIN competence AS co ON q.id_competence = co.id_competence";
@@ -24,10 +29,16 @@ class QueteC
         }
     }
 
-    function rechercherQuetes (string $titre, ?int $id_competence, string $difficulte) {
+    function rechercherQuetes(string $titre, ?int $id_competence, string $difficulte)
+    {
         $sql = "SELECT q.id_quete, q.titre, q.difficulte, q.xp, 
                 q.id_categorie, q.id_competence, 
-                c.nom AS categorie, co.nom AS competence
+                c.nom AS categorie, co.nom AS competence, 
+                (
+                       SELECT COUNT(*)
+                       FROM programmation AS p 
+                       WHERE p.id_quete = q.id_quete
+                       ) AS nb_programmations
                 FROM quete AS q
                 JOIN categorie AS c ON q.id_categorie = c.id_categorie
                 JOIN competence AS co ON q.id_competence =  co.id_competence
@@ -37,12 +48,12 @@ class QueteC
         $parametres = [];
 
         if ($titre !== "") {
-            $sql.= " AND q.titre LIKE :titre"; 
-            $parametres['titre'] = '%' .$titre . "%";
+            $sql .= " AND q.titre LIKE :titre";
+            $parametres['titre'] = '%' . $titre . "%";
         };
 
         if ($id_competence !== null) {
-            $sql.= " AND q.id_competence = :id_competence";
+            $sql .= " AND q.id_competence = :id_competence";
             $parametres['id_competence'] = $id_competence;
         };
 
@@ -55,7 +66,7 @@ class QueteC
 
         try {
             $query = $db->prepare($sql);
-            $query->execute($parametres); 
+            $query->execute($parametres);
 
             return $query->fetchAll();
         } catch (PDOException $e) {
@@ -135,8 +146,6 @@ class QueteC
             return $query->fetch();
         } catch (PDOException $e) {
             echo 'Error: ' . $e->getMessage();
-        }; 
+        };
     }
-
-    
 }
