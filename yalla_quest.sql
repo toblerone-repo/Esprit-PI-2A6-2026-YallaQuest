@@ -831,6 +831,25 @@ CREATE TABLE preference_publication (
 -- Fin du bloc « Mise à jour For You »
 
 
+-- --------------------------------------------------------
+-- Eya : Smart Journal. Bilans hebdomadaires générés chaque lundi
+-- (créée aussi automatiquement par Controllers/smartJournalC.php si elle manque).
+-- --------------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS `bilan_hebdo` (
+  `id_bilan` int(10) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_utilisateur` int(10) UNSIGNED NOT NULL,
+  `semaine_debut` date NOT NULL,
+  `donnees` text NOT NULL,
+  `conseil` text NOT NULL,
+  `source_conseil` varchar(10) NOT NULL DEFAULT 'local',
+  `date_generation` datetime NOT NULL,
+  PRIMARY KEY (`id_bilan`),
+  UNIQUE KEY `uk_bilan_semaine` (`id_utilisateur`, `semaine_debut`),
+  CONSTRAINT `fk_bilan_utilisateur` FOREIGN KEY (`id_utilisateur`)
+    REFERENCES `utilisateur` (`id_utilisateur`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;

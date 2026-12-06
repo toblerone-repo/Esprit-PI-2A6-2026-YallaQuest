@@ -60,6 +60,12 @@ $currentPage = $currentPage ?? '';
 <link rel="stylesheet" href="../../css/journal.css">
 <?php endif; ?>
 
+<?php if ($currentPage === 'smart-journal'): ?>
+<meta name="description" content="Smart Journal YallaQuest : calendrier d'activité et bilan hebdomadaire personnalisé.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Playfair+Display&display=swap">
+<link rel="stylesheet" href="../../css/journal.css">
+<link rel="stylesheet" href="../../css/smart-journal.css?v=<?= (int) @filemtime(__DIR__ . '/../../css/smart-journal.css') ?>">
+<?php endif; ?>
 <?php if ($currentPage === 'quetes-programmation'): ?>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
