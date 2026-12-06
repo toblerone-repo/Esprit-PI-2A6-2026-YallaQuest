@@ -158,7 +158,8 @@ CREATE TABLE `programmation` (
   `id_quete` int(10) UNSIGNED NOT NULL,
   `date_debut` date NOT NULL,
   `date_fin` date NOT NULL,
-  `statut` varchar(30) NOT NULL DEFAULT 'programmee'
+  `statut` varchar(30) NOT NULL DEFAULT 'programmee',
+  `surprise` tinyint(1) NOT NULL DEFAULT 0
 ) ;
 
 -- --------------------------------------------------------
@@ -545,7 +546,7 @@ ALTER TABLE `utilisateur`
 -- Constraints for table `activite_quete`
 --
 ALTER TABLE `activite_quete`
-  ADD CONSTRAINT `fk_activite_quete` FOREIGN KEY (`id_quete`) REFERENCES `quete` (`id_quete`),
+  ADD CONSTRAINT `fk_activite_quete` FOREIGN KEY (`id_quete`) REFERENCES `quete` (`id_quete`) ON DELETE CASCADE,
   ADD CONSTRAINT `fk_activite_type_act` FOREIGN KEY (`id_type_act`) REFERENCES `type_act` (`id_type_act`);
 
 --
@@ -586,7 +587,7 @@ ALTER TABLE `objectif`
 -- Constraints for table `programmation`
 --
 ALTER TABLE `programmation`
-  ADD CONSTRAINT `fk_programmation_quete` FOREIGN KEY (`id_quete`) REFERENCES `quete` (`id_quete`),
+  ADD CONSTRAINT `fk_programmation_quete` FOREIGN KEY (`id_quete`) REFERENCES `quete` (`id_quete`) ON DELETE CASCADE,
   ADD CONSTRAINT `fk_programmation_utilisateur` FOREIGN KEY (`id_utilisateur`) REFERENCES `utilisateur` (`id_utilisateur`);
 
 --
@@ -594,7 +595,7 @@ ALTER TABLE `programmation`
 --
 ALTER TABLE `proposition`
   ADD CONSTRAINT `fk_proposition_guilde` FOREIGN KEY (`id_guilde`) REFERENCES `guilde` (`id_guilde`),
-  ADD CONSTRAINT `fk_proposition_quete` FOREIGN KEY (`id_quete`) REFERENCES `quete` (`id_quete`);
+  ADD CONSTRAINT `fk_proposition_quete` FOREIGN KEY (`id_quete`) REFERENCES `quete` (`id_quete`) ON DELETE CASCADE;
 
 --
 -- Constraints for table `publication`
@@ -606,14 +607,14 @@ ALTER TABLE `publication`
 -- Constraints for table `quete`
 --
 ALTER TABLE `quete`
-  ADD CONSTRAINT `fk_quete_categorie` FOREIGN KEY (`id_categorie`) REFERENCES `categorie` (`id_categorie`),
+  ADD CONSTRAINT `fk_quete_categorie` FOREIGN KEY (`id_categorie`) REFERENCES `categorie` (`id_categorie`) ON DELETE CASCADE,
   ADD CONSTRAINT `fk_quete_competence` FOREIGN KEY (`id_competence`) REFERENCES `competence` (`id_competence`);
 
 --
 -- Constraints for table `realiser`
 --
 ALTER TABLE `realiser`
-  ADD CONSTRAINT `fk_realiser_activite` FOREIGN KEY (`id_activite`) REFERENCES `activite_quete` (`id_activite`),
+  ADD CONSTRAINT `fk_realiser_activite` FOREIGN KEY (`id_activite`) REFERENCES `activite_quete` (`id_activite`) ON DELETE CASCADE,
   ADD CONSTRAINT `fk_realiser_utilisateur` FOREIGN KEY (`id_utilisateur`) REFERENCES `utilisateur` (`id_utilisateur`);
 
 --
@@ -641,7 +642,7 @@ ALTER TABLE `utilisateur`
 -- Constraints for table `voter`
 --
 ALTER TABLE `voter`
-  ADD CONSTRAINT `fk_voter_proposition` FOREIGN KEY (`id_proposition`) REFERENCES `proposition` (`id_proposition`),
+  ADD CONSTRAINT `fk_voter_proposition` FOREIGN KEY (`id_proposition`) REFERENCES `proposition` (`id_proposition`) ON DELETE CASCADE,
   ADD CONSTRAINT `fk_voter_utilisateur` FOREIGN KEY (`id_utilisateur`) REFERENCES `utilisateur` (`id_utilisateur`);
 
 -- --------------------------------------------------------

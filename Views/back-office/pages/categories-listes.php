@@ -36,12 +36,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         $categorie = new Categorie($nom, $description);
 
-        $categorieC->modifierCategorie($categorie, $id_categorie); 
+        $categorieC->modifierCategorie($categorie, $id_categorie);
         header('Location: categories-listes.php');
         exit;
     } else if (isset($_POST['supprimer'])) {
         $id_categorie = $_POST['id_categorie'];
-        $categorieC->supprimerCategorie($id_categorie); 
+        $categorieC->supprimerCategorie($id_categorie);
     };
 } else if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     if (isset($_GET['id_categorie'])) {
@@ -50,11 +50,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         header('content-type: application/json');
         echo json_encode($categorieAModifier);
         exit();
+    } else if (isset($_GET['recherche_nom'])) {
+        $nom = trim($_GET['recherche_nom']);
+
+        if ($nom !== "") {
+            $categories = $categorieC->rechercherCategories($nom);
+        };
     };
 };
 
 
-$categories = $categorieC->listCategories();
+$categories = $categories ?? $categorieC->listCategories();
 
 ?>
 
@@ -133,11 +139,32 @@ require_once __DIR__ . '/../partials/head.php';
         <h2 id="liste-categorie-titre">Catégories de quêtes</h2>
         <div class="container">
 
+            <form action="categories-listes.php" method="get" id="form-recherche-categories" novalidate>
+                <div class="recherche-champ">
+                    <label for="recherche-nom">Nom</label>
+                    <input type="text" id="recherche-nom" name="recherche_nom" class="form-control" placeholder="Rechercher une catégorie..." value="<?php echo htmlspecialchars($nom ?? "") ?>">
+                </div>
+
+                <div class="recherche-actions">
+                    <button type="submit" class="btn btn-rechercher" name="rechercher" value="1">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        Rechercher
+                    </button>
+                    <button type="submit" class="btn btn-reinitialiser" form="form-reinitialiser-categories">
+                        Réinitialiser
+                    </button>
+                </div>
+
+                <p id="message-recherche-categories"></p>
+            </form>
+
+            <form action="categories-listes.php" method="get" id="form-reinitialiser-categories"></form>
+
             <table class="table-liste">
                 <tr>
                     <th>Nom</th>
                     <th>Description</th>
-
+                    <th>Quêtes créées</th>
 
 
                 </tr>
@@ -151,6 +178,7 @@ require_once __DIR__ . '/../partials/head.php';
                     echo "<tr>"
                         . "<td> {$nom} </td>"
                         . "<td> {$description} </td>"
+                        . "<td>" . $categorie['nb_quetes'] . "</td>"
                         . "<td class='cellule-actions'>"
                         . "<div class='actions-boutons'>"
                         . "<button data-id='{$id_categorie}' type='button' class='action-btn mod-categorie-btn' aria-label='Modifier la catégorie'> <i class='fa-solid fa-pen'></i></button>"
@@ -178,7 +206,9 @@ require_once __DIR__ . '/../partials/head.php';
 <script nonce="<?= htmlspecialchars($cspNonce ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <script nonce="<?= htmlspecialchars($cspNonce ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="https://cdn.jsdelivr.net/npm/bootstrap@4.3.1/dist/js/bootstrap.bundle.min.js"></script>
 <script nonce="<?= htmlspecialchars($cspNonce ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="../../js/regex.js"></script>
-<script nonce="<?= htmlspecialchars($cspNonce ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">const nbQuetesProgrammees = 0;</script>
+<script nonce="<?= htmlspecialchars($cspNonce ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+    const nbQuetesProgrammees = 0;
+</script>
 <script nonce="<?= htmlspecialchars($cspNonce ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="../../js/quetes.js"></script>
 
 <?php include_once __DIR__ . '/../partials/footer.php'; ?>

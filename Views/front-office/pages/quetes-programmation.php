@@ -288,8 +288,9 @@ $pas_de_prog = count($programmation) === 0 ? true : false;
                 $iconeStatut = $quete['statut'] == "selectionnee" ? 'fa-solid fa-circle-check' : 'fa-regular fa-circle';
                 $texteStatut = $quete['statut'] == "selectionnee" ? 'Quête sélectionnée' : 'Sélectionner cette quête';
                 $statutDesactive = $quete['statut'] == "selectionnee" ? 'disabled' : '';
+                $classeSurprise = (int) $quete['surprise'] === 1 ? ' surprise' : '';
                 echo "<div class='col-2 px-1 quete-carte-div'>"
-                    . "<div class='quete-carte p-3'>"
+                    . "<div class='quete-carte p-3{$classeSurprise}'>"
                     . "<div class='quete-carte-header'>"
                     . "<p class='quete-carte-competence'>" . htmlspecialchars($quete['competence']) . "&#183; </p>"
                     . "<p class='quete-carte-difficulte'>" . htmlspecialchars($quete['difficulte']) . "</p>"

@@ -67,13 +67,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         header('content-type: application/json');
         echo json_encode($queteAModifier);
         exit();
+    } else if (isset($_GET['recherche_titre'])) {
+        $titre = trim($_GET['recherche_titre']); 
+
+        $id_competence = $_GET['recherche_competence'] ?? ""; 
+        $id_competence = $id_competence === ""? null : (int) $id_competence;
+
+        $difficulte = $_GET["recherche_difficulte"] ?? ""; 
+
+        if ($titre !=="" || $id_competence !== null || $difficulte!=="") {
+            $quetes = $queteC->rechercherQuetes($titre, $id_competence, $difficulte);
+        };
     };
 };
 
 
 $competences = $competenceC->afficheCompetences();
-$quetes = $queteC->listquetes();
 $categories = $categorieC->listCategories();
+$quetes = $quetes ??  $queteC->listquetes();
+
 
 ?>
 
@@ -171,6 +183,7 @@ require_once __DIR__ . '/../partials/head.php';
                 <h1 class="form-title">Ajouter une quête</h1>
 
                 <form action="quetes-listes.php" method="POST" id="quest-ajout" novalidate>
+                    <input type="hidden" name="ajouter">
                     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
                     <div class="form-group">
                         <label class="quest-form-label" for="titre">Titre</label>
@@ -231,7 +244,7 @@ require_once __DIR__ . '/../partials/head.php';
 
 
                     <div class="btn-div-form">
-                        <button name="ajouter" id="add_quete_btn" type="submit" class="submit-btn btn">Enregistrer</button>
+                        <button id="add_quete_btn" type="submit" class="submit-btn btn">Enregistrer</button>
                     </div>
 
 
@@ -243,6 +256,55 @@ require_once __DIR__ . '/../partials/head.php';
         <h2 id="liste-quete-titre">Quêtes disponibles</h2>
         <div class="container">
 
+            <form action="quetes-listes.php" method="get" id="form-recherche-quetes" novalidate>
+                <div class="recherche-champ">
+                    <label for="recherche-titre">Titre</label>
+                    <input type="text" id="recherche-titre" name="recherche_titre" class="form-control" placeholder="Rechercher une quête..." value="<?php echo htmlspecialchars($titre ?? "") ?>">
+                </div>
+
+                <div class="recherche-champ">
+                    <label for="recherche-competence">Compétence</label>
+                    <select name="recherche_competence" id="recherche-competence" class="custom-select">
+                        <option value="">Toutes</option>
+
+                        <?php
+                        foreach ($competences as $competence) { ?>
+                            <option value="<?php echo $competence['id_competence'] ?>"
+                             <?php if (($id_competence ?? null) === $competence['id_competence']) {echo 'selected';}  ?>>
+                                <?php echo htmlspecialchars($competence['nom']); ?>
+                            </option>
+                        <?php  }; ?>
+
+                    </select>
+                </div>
+
+                <div class="recherche-champ">
+                    <label for="recherche-difficulte">Difficulté</label>
+
+                    <select name="recherche_difficulte" id="recherche-difficulte" class="custom-select">
+                        <option value="">Toutes</option>
+                        <option value="Facile" <?php echo ($difficulte ?? "") === "Facile"? "selected" : ""; ?> > Facile</option>
+                        <option value="Moyenne" <?php echo ($difficulte ?? "") === "Moyenne"? "selected" : ""; ?> >Moyenne</option>
+                        <option value="Difficile"  <?php echo ($difficulte ?? "") === "Difficile"? "selected" : ""; ?>>Difficile</option>
+                    </select>
+                </div>
+
+                <div class="recherche-actions">
+                    <button type="submit" class="btn btn-rechercher" name="rechercher" value="1">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        Rechercher
+                    </button>
+                    <button type="submit" class="btn btn-reinitialiser" form="form-reinitialiser-quetes">
+                        Réinitialiser
+                    </button>
+                </div>
+
+                <p id="message-recherche-quetes"></p>
+
+            </form>
+
+            <form action="quetes-listes.php" method="get" id="form-reinitialiser-quetes"></form>
+
             <table class="table-liste">
                 <tr>
                     <th>Titre</th>
@@ -250,6 +312,7 @@ require_once __DIR__ . '/../partials/head.php';
                     <th>Catégorie</th>
                     <th>Difficulté</th>
                     <th>XP</th>
+                    <th>Programmations</th>
 
 
 
@@ -263,6 +326,7 @@ require_once __DIR__ . '/../partials/head.php';
                         . "<td> " . htmlspecialchars((string) $quete['categorie'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "</td>"
                         . "<td> " . htmlspecialchars((string) $quete['difficulte'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "</td>"
                         . "<td> " . htmlspecialchars((string) $quete['xp'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "</td>"
+                        ."<td>" .$quete['nb_programmations']."</td>"
                         . "<td class='cellule-actions'>"
                         . "<div class='actions-boutons'>"
                         . "<button data-id='{$quete['id_quete']}' name='mod-btn' type='button' class='action-btn mod-btn'> <i class='fa-solid fa-pen'></i></button>"
