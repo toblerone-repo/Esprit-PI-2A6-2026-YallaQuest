@@ -71,7 +71,7 @@ class ProgrammationQueteC
     }
 
 
-    public function choisirQueteAvecIA(array $quetesCandidats, array $historiqueProgrammation): ?array {
+    public function choisirQueteAvecIA(array $quetesCandidats, array $historiqueProgrammation){
         if (count($quetesCandidats) === 0) {
             return null;
         }
