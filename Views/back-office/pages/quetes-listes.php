@@ -183,6 +183,7 @@ require_once __DIR__ . '/../partials/head.php';
                 <h1 class="form-title">Ajouter une quête</h1>
 
                 <form action="quetes-listes.php" method="POST" id="quest-ajout" novalidate>
+                    <input type="hidden" name="ajouter">
                     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
                     <div class="form-group">
                         <label class="quest-form-label" for="titre">Titre</label>
@@ -243,7 +244,7 @@ require_once __DIR__ . '/../partials/head.php';
 
 
                     <div class="btn-div-form">
-                        <button name="ajouter" id="add_quete_btn" type="submit" class="submit-btn btn">Enregistrer</button>
+                        <button id="add_quete_btn" type="submit" class="submit-btn btn">Enregistrer</button>
                     </div>
 
 
