@@ -737,6 +737,41 @@ SELECT 'Nutrition', 'Recettes locales, hydratation', 'nutrition.jpg', 10.00
 WHERE NOT EXISTS (SELECT 1 FROM competence WHERE nom = 'Nutrition')
   AND EXISTS (SELECT 1 FROM utilisateur WHERE role = 'admin');
 
+
+-- --------------------------------------------------------
+-- Darine : Rituels d'éveil des totems (module 3, métier avancé).
+-- Tables créées avec le reste de la base (plus de fichier rituels.sql séparé).
+--
+-- rituel           : l'épreuve webcam à réussir pour éveiller un totem (une par totem) :
+--                    exercice + objectif (répétitions ou secondes), vérifié par MoveNet dans le navigateur.
+-- tentative_rituel : chaque essai d'un membre : réussi ou échoué, avec son score (0 à 100).
+--                    La vidéo n'est jamais envoyée : seul le résultat est gardé.
+
+CREATE TABLE IF NOT EXISTS `rituel` (
+  `id_rituel` int(10) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_totem` int(10) UNSIGNED NOT NULL,
+  `consigne` varchar(255) NOT NULL,
+  `exercice` varchar(30) NOT NULL,
+  `objectif` smallint(5) UNSIGNED NOT NULL,
+  PRIMARY KEY (`id_rituel`),
+  UNIQUE KEY `uq_rituel_totem` (`id_totem`),
+  CONSTRAINT `fk_rituel_totem` FOREIGN KEY (`id_totem`) REFERENCES `totem` (`id_totem`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `tentative_rituel` (
+  `id_tentative` int(10) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_utilisateur` int(10) UNSIGNED NOT NULL,
+  `id_rituel` int(10) UNSIGNED NOT NULL,
+  `date_tentative` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `statut` enum('reussie','echouee') NOT NULL,
+  `score` tinyint(3) UNSIGNED DEFAULT NULL,
+  PRIMARY KEY (`id_tentative`),
+  KEY `fk_tentative_utilisateur` (`id_utilisateur`),
+  KEY `fk_tentative_rituel` (`id_rituel`),
+  CONSTRAINT `fk_tentative_utilisateur` FOREIGN KEY (`id_utilisateur`) REFERENCES `utilisateur` (`id_utilisateur`) ON DELETE CASCADE,
+  CONSTRAINT `fk_tentative_rituel` FOREIGN KEY (`id_rituel`) REFERENCES `rituel` (`id_rituel`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;

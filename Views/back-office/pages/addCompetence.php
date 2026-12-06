@@ -11,7 +11,7 @@ if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELE
 }
 AuthController::requireRole('admin');
 
-/* [DARINE · CRUD COMPÉTENCE] Create (comme addcategorie.php du cours) :
+/* [DARINE · CRUD COMPÉTENCE] Create : formulaire d'ajout d'une compétence, avec
    contrôle de saisie, création de l'objet Competence, appel du contrôleur,
    puis retour à la liste. */
 

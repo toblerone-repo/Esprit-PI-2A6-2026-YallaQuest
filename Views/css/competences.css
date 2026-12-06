@@ -235,6 +235,46 @@ body {
   color: var(--gris);
 }
 
+/* ----- Classement d'une compétence ----- */
+.competences-classement-choix {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.competences-classement-choix label {
+  font-size: 0.9rem;
+  color: var(--gris);
+}
+
+.competences-classement-choix select {
+  padding: 8px 12px;
+  border: 1px solid var(--bordure);
+  border-radius: 10px;
+  background-color: var(--gris-fonce);
+  color: var(--blanc);
+  font-family: var(--police-texte);
+}
+
+.competences-classement-choix .competences-bouton-3d {
+  margin-top: 0;
+}
+
+/* Ligne du membre connecté */
+.competences-page tr.competences-classement-moi td {
+  background-color: rgba(235, 193, 242, 0.12);
+  color: var(--lilas);
+  font-weight: bold;
+}
+
+/* « … » entre le top 10 et la ligne du membre */
+.competences-page tr.competences-classement-ecart td {
+  text-align: center;
+  color: var(--gris);
+}
+
 /* ----- Totems en 3D (<model-viewer>) ----- */
 .competences-totem-3d {
   width: 200px;
@@ -254,6 +294,7 @@ body {
   border-radius: 999px;
   background-color: rgba(235, 193, 242, 0.08);
   color: var(--lilas);
+  text-decoration: none; /* aussi utilisé sur des liens <a> : pas de soulignement */
   font-family: var(--police-texte);
   font-size: 0.9rem;
   font-weight: 600;
@@ -386,3 +427,257 @@ body {
     font-size: 2.8rem;
   }
 }
+
+/* ----- Rituels d'éveil (Darine) ----- */
+.competences-message {
+  margin: 12px 0;
+  padding: 12px 16px;
+  font-size: 0.9rem;
+  border: 1px solid var(--bordure);
+  border-radius: 12px;
+}
+
+.competences-message-succes {
+  color: #9BE3B0;
+  border-color: #2F6B43;
+  background-color: #0F1F15;
+}
+
+.competences-message-erreur {
+  color: #F2A7A7;
+  border-color: #7A2E30;
+  background-color: #221012;
+}
+
+/* Bouton « Lancer le rituel » : doré et pulsant pour attirer l'œil */
+.competences-bouton-rituel {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 6px 16px;
+  font-size: 0.85rem;
+  font-weight: bold;
+  color: var(--noir);
+  background-color: var(--or);
+  border-radius: 20px;
+  text-decoration: none;
+  animation: rituel-pulsation 1.8s ease-in-out infinite;
+}
+
+.competences-bouton-rituel:hover {
+  background-color: var(--lilas);
+}
+
+@keyframes rituel-pulsation {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(215, 166, 75, 0.6); }
+  50%      { box-shadow: 0 0 14px 4px rgba(215, 166, 75, 0.35); }
+}
+
+.competences-totem-pret {
+  color: var(--or);
+}
+
+.competences-pret {
+  background-color: var(--or);
+  color: var(--noir);
+}
+
+/* Page du rituel */
+.rituel-bloc {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 24px;
+}
+
+.rituel-details {
+  flex: 1 1 280px;
+}
+
+.rituel-consigne {
+  margin: 8px 0 12px;
+  font-size: 1.1rem;
+}
+
+/* Le totem dort : sombre et flou tant que le rituel n'est pas réussi */
+.rituel-totem-endormi {
+  filter: brightness(0.25) blur(1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .competences-bouton-rituel {
+    animation: none;
+  }
+}
+
+/* Rituel webcam : vidéo en miroir, squelette dessiné par-dessus */
+.rituel-webcam {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.rituel-ecran {
+  position: relative;
+  width: min(640px, 100%);
+  aspect-ratio: 4 / 3;
+  background-color: var(--gris-fonce);
+  border: 1px solid var(--bordure);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.rituel-video,
+.rituel-canevas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1); /* effet miroir : plus naturel face à la caméra */
+}
+
+.rituel-compteur {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  margin: 0;
+  padding: 4px 14px;
+  font-family: var(--police-titre);
+  font-size: 2rem;
+  color: var(--or);
+  background-color: rgba(0, 0, 0, 0.6);
+  border-radius: 12px;
+}
+
+.rituel-progression {
+  width: min(640px, 100%);
+  height: 10px;
+  background-color: var(--bordure);
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+.rituel-progression-remplissage {
+  width: 0;
+  height: 100%;
+  background-color: var(--or);
+  transition: width 0.3s ease;
+}
+
+.rituel-message {
+  margin: 0;
+  min-height: 1.5em;
+  font-size: 1.1rem;
+  text-align: center;
+}
+
+.rituel-boutons {
+  display: flex;
+  gap: 12px;
+}
+
+.rituel-reussi .rituel-ecran {
+  border-color: var(--or);
+  box-shadow: 0 0 30px rgba(215, 166, 75, 0.6);
+}
+
+/* Les boutons ont un display : sans cette règle, l'attribut hidden ne les cache pas */
+.rituel-boutons [hidden] {
+  display: none;
+}
+
+
+/* ----- Bibliothèque des totems (pages/bibliotheque-totems.php) ----- */
+.biblio-retour {
+  display: inline-block;
+  margin-bottom: 12px;
+  color: var(--lilas);
+  text-decoration: none;
+}
+
+.biblio-collection {
+  max-width: 420px;
+  margin: 20px 0;
+}
+
+.biblio-collection p {
+  margin: 0 0 8px;
+  color: var(--blanc);
+}
+
+.biblio-filtres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+.biblio-filtres a {
+  padding: 6px 14px;
+  border: 1px solid var(--bordure);
+  border-radius: 20px;
+  color: var(--gris);
+  text-decoration: none;
+}
+
+.biblio-filtres a[aria-current] {
+  border-color: var(--lilas);
+  color: var(--lilas);
+}
+
+.biblio-grille {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 20px;
+}
+
+.biblio-carte {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--bordure);
+  border-radius: 16px;
+  background-color: var(--gris-fonce);
+  overflow: hidden;
+}
+
+.biblio-carte-eveillee {
+  border-color: var(--lilas);
+}
+
+.biblio-modele {
+  width: 100%;
+  height: 220px;
+  background-color: var(--noir);
+}
+
+/* Totem pas encore éveillé : on ne montre que sa forme, en noir sur un halo */
+.biblio-silhouette {
+  background-color: transparent; /* sinon le filtre noircit aussi le fond et cache la forme */
+  filter: brightness(0) drop-shadow(0 0 8px rgba(235, 193, 242, 0.7));
+}
+
+.biblio-infos {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 16px;
+}
+
+.biblio-infos .competences-barre {
+  width: 100%;
+}
+
+.biblio-carte h2 {
+  margin: 0;
+  font-size: 1.3rem;
+  color: var(--blanc);
+}
+
+.biblio-competence,
+.biblio-description {
+  margin: 0;
+  font-size: 0.9rem;
+}
+

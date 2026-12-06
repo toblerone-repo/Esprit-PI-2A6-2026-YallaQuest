@@ -20,6 +20,7 @@ AuthController::requireAuth();
 require_once __DIR__ . '/../../../Controllers/utilisateurC.php';
 require_once __DIR__ . '/../../../Controllers/competenceC.php';
 require_once __DIR__ . '/../../../Controllers/totemC.php';
+require_once __DIR__ . '/../../../Controllers/rituelC.php';
 
 $idUtilisateur = (int) $_SESSION['user_id'];
 $utilisateurC = new UtilisateurC();
@@ -31,8 +32,28 @@ $totemC->actualiserTotemUtilisateur($idUtilisateur);
 $monTotem = $totemC->getTotemUtilisateur($idUtilisateur);
 $progression = $competenceC->progressionUtilisateur($idUtilisateur);
 
-// Les totems du tableau : une ligne par compétence qui a un totem.
+// [DARINE · RITUELS] État de chaque totem : verrouillé, prêt à s'éveiller, éveillé.
+$infosRituels = (new RituelC())->rituelsUtilisateur($idUtilisateur);
+$etatTotem = fn(array $ligne) => RituelC::etatTotem($ligne['xp_c'], $ligne['seuil'], $infosRituels[(int) $ligne['id_totem']] ?? null);
+
+$messageRituel = $_SESSION['flash_rituel'] ?? null;
+unset($_SESSION['flash_rituel']);
+
+// Les totems éveillés servent à l'annonce « Nouveau totem débloqué ! » : une ligne par compétence qui a un totem.
 $totems = array_filter($progression, fn(array $ligne) => $ligne['id_totem'] !== null);
+
+// [DARINE · CLASSEMENT] Compétence affichée : celle choisie dans la liste (?classement=ID),
+// sinon celle où le membre a le plus d'XP.
+$nomsCompetences = array_column($progression, 'nom', 'id_competence');
+$choix = $_GET['classement'] ?? '';
+if (is_string($choix) && ctype_digit($choix) && isset($nomsCompetences[(int) $choix])) {
+    $idClassement = (int) $choix;
+} else {
+    $meilleure = $progression;
+    usort($meilleure, fn($a, $b) => (int) $b['xp_c'] <=> (int) $a['xp_c']);
+    $idClassement = $meilleure ? (int) $meilleure[0]['id_competence'] : null;
+}
+$classement = $idClassement !== null ? $competenceC->classementCompetence($idClassement, $idUtilisateur) : [];
 
 $e = fn($texte) => htmlspecialchars((string) $texte, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
@@ -55,14 +76,17 @@ $cheminModele = fn($fichier) => '../../models/totems/' . rawurlencode((string) $
   <section class="competences-hero">
     <p class="competences-sur-titre">Progression · Semaine <?= $e((int) date('W')) ?></p>
     <h1>Mes compétences</h1>
-    <p class="competences-intro">Chaque quête terminée rapporte son XP à sa compétence. Atteins le seuil d'une compétence pour débloquer son totem, et suis les objectifs pour garder un bon équilibre entre tes compétences.</p>
+    <p class="competences-intro">Chaque quête terminée rapporte son XP à sa compétence. Atteins le seuil d'une compétence, puis réussis son rituel pour éveiller son totem, et suis les objectifs pour garder un bon équilibre entre tes compétences.</p>
+    <?php if ($messageRituel): ?>
+      <p class="competences-message competences-message-<?= $messageRituel['type'] === 'succes' ? 'succes' : 'erreur' ?>" role="status"><?= $e($messageRituel['texte']) ?></p>
+    <?php endif; ?>
     <p class="competences-total-xp"><strong data-compteur="<?= $e($utilisateur->getTotalXp()) ?>"><?= $e(number_format($utilisateur->getTotalXp(), 0, ',', ' ')) ?> XP</strong> au total · Niveau <?= $e($utilisateur->getNiveau()) ?></p>
   </section>
 
   <section class="competences-bloc">
     <h2>Mon totem</h2>
 
-    <!-- Le membre porte un seul totem : le plus élevé parmi ceux qu'il a débloqués. -->
+    <!-- Le membre porte un seul totem : le plus élevé parmi ceux qu'il a éveillés. -->
     <?php if ($monTotem): ?>
     <div class="competences-mon-totem">
       <!-- Modèle 3D qui tourne (on peut le faire pivoter à la souris). -->
@@ -105,7 +129,7 @@ $cheminModele = fn($fichier) => '../../models/totems/' . rawurlencode((string) $
           $seuil = $aTotem ? (int) $competence['seuil'] : 0;
           // barre : XP divisée par le seuil du totem, en pourcentage (100 % au maximum)
           $remplissage = !$aTotem ? 0 : ($seuil === 0 ? 100 : min(100, (int) round($xp * 100 / $seuil)));
-          $atteint = $aTotem && $xp >= $seuil;
+          $etat = $aTotem ? $etatTotem($competence) : null;
       ?>
       <article class="competences-carte">
         <?php if (!empty($competence['visuel'])): ?>
@@ -123,7 +147,14 @@ $cheminModele = fn($fichier) => '../../models/totems/' . rawurlencode((string) $
           </div>
           <?php if ($aTotem): ?>
             <p class="competences-xp"><strong data-compteur="<?= $e($xp) ?>"><?= $e($xp) ?> XP</strong> · seuil du totem : <?= $e($seuil) ?> XP</p>
-            <p class="competences-totem"><?= $atteint ? 'Totem atteint' : 'Totem à débloquer' ?> : <strong><?= $e($competence['nom_totem']) ?></strong></p>
+            <?php if ($etat === RituelC::EVEILLE): ?>
+              <p class="competences-totem">Totem éveillé : <strong><?= $e($competence['nom_totem']) ?></strong></p>
+            <?php elseif ($etat === RituelC::PRET): ?>
+              <p class="competences-totem competences-totem-pret">✨ <strong><?= $e($competence['nom_totem']) ?></strong> est prêt à s'éveiller</p>
+              <a class="competences-bouton-rituel" href="rituel.php?totem=<?= (int) $competence['id_totem'] ?>">Lancer le rituel</a>
+            <?php else: ?>
+              <p class="competences-totem">Totem à débloquer : <strong><?= $e($competence['nom_totem']) ?></strong></p>
+            <?php endif; ?>
           <?php else: ?>
             <p class="competences-xp"><strong data-compteur="<?= $e($xp) ?>"><?= $e($xp) ?> XP</strong></p>
             <p class="competences-totem">Pas encore de totem pour cette compétence</p>
@@ -135,52 +166,71 @@ $cheminModele = fn($fichier) => '../../models/totems/' . rawurlencode((string) $
     <?php endif; ?>
   </section>
 
-  <section class="competences-bloc">
-    <h2>Les totems</h2>
+  <!-- [DARINE · CLASSEMENT] Top 10 d'une compétence ; le membre connecté est surligné
+       (et ajouté en bas s'il n'est pas dans le top 10). -->
+  <section class="competences-bloc" id="classement">
+    <h2>Classement</h2>
 
-    <?php if (empty($totems)): ?>
-      <p class="competences-intro">Aucun totem n'a encore été créé.</p>
+    <?php if ($idClassement === null): ?>
+      <p class="competences-intro">Aucune compétence n'a encore été créée.</p>
+    <?php else: ?>
+    <form method="GET" action="#classement" class="competences-classement-choix">
+      <label for="classement-competence">Compétence</label>
+      <select id="classement-competence" name="classement">
+        <?php foreach ($nomsCompetences as $id => $nom) { ?>
+          <option value="<?= (int) $id ?>" <?= (int) $id === $idClassement ? 'selected' : '' ?>><?= $e($nom) ?></option>
+        <?php } ?>
+      </select>
+      <button type="submit" class="competences-bouton-3d">Voir</button>
+    </form>
+
+    <?php if (empty($classement)): ?>
+      <p class="competences-intro">Personne n'a encore gagné d'XP en <?= $e($nomsCompetences[$idClassement]) ?>. Sois le premier !</p>
     <?php else: ?>
     <div class="competences-tableau">
       <table>
         <tr>
-          <th>Totem</th>
-          <th>Compétence</th>
-          <th>Seuil</th>
-          <th>Statut</th>
-          <th>3D</th>
+          <th>Rang</th>
+          <th>Membre</th>
+          <th>XP</th>
+          <th>Totem porté</th>
         </tr>
-        <?php foreach ($totems as $totem) {
-            $atteint = (int) $totem['xp_c'] >= (int) $totem['seuil'];
+        <?php $rangPrecedent = 0; ?>
+        <?php foreach ($classement as $ligne) {
+            $rang = (int) $ligne['rang'];
+            $moi = (int) $ligne['id_utilisateur'] === $idUtilisateur;
         ?>
-        <tr>
-          <td><?= $e($totem['nom_totem']) ?></td>
-          <td><?= $e($totem['nom']) ?></td>
-          <td><?= $e($totem['seuil']) ?> XP</td>
-          <td>
-            <?php if ($atteint): ?>
-              <span class="competences-statut competences-atteint">Atteint</span>
-            <?php else: ?>
-              <span class="competences-statut competences-verrouille">Verrouillé</span>
-            <?php endif; ?>
-          </td>
-          <td>
-            <!-- Le modèle 3D est une récompense : visible seulement quand le totem est atteint. -->
-            <?php if ($atteint): ?>
-              <!-- data-revelation : l'annonce « Nouveau totem débloqué ! » s'ouvre une fois pour chaque totem atteint -->
-              <button type="button" class="competences-bouton-3d" data-totem-3d
-                      data-revelation="yq-totem-vu-<?= $e($idUtilisateur) ?>-<?= $e((int) $totem['id_totem']) ?>"
-                      data-src="<?= $e($cheminModele($totem['visuel_totem'])) ?>"
-                      data-nom="<?= $e($totem['nom_totem']) ?>">Voir en 3D</button>
-            <?php else: ?>
-              <span class="competences-cadenas">À débloquer</span>
-            <?php endif; ?>
-          </td>
+        <?php if ($rang > $rangPrecedent + 1 && $rangPrecedent >= 10): ?>
+          <tr class="competences-classement-ecart"><td colspan="4">…</td></tr>
+        <?php endif; ?>
+        <tr class="<?= $moi ? 'competences-classement-moi' : '' ?>">
+          <td><?= $rang <= 3 ? ['🥇', '🥈', '🥉'][$rang - 1] : $e($rang) ?></td>
+          <td><?= $e($ligne['pseudo']) ?><?= $moi ? ' (toi)' : '' ?></td>
+          <td><?= $e($ligne['xp_c']) ?> XP</td>
+          <td><?= $e($ligne['nom_totem'] ?? '—') ?></td>
         </tr>
-        <?php } ?>
+        <?php $rangPrecedent = $rang; } ?>
       </table>
     </div>
     <?php endif; ?>
+    <?php endif; ?>
+  </section>
+
+  <section class="competences-bloc">
+    <h2>Les totems</h2>
+    <!-- [DARINE · BIBLIOTHÈQUE] Tous les totems, leur état et leur modèle 3D sont dans la bibliothèque. -->
+    <p><a class="competences-bouton-3d" href="bibliotheque-totems.php">Ouvrir la bibliothèque des totems</a></p>
+
+    <?php /* Annonce « Nouveau totem débloqué ! » (totem-3d.js) : une marque cachée par totem éveillé.
+             La fenêtre s'ouvre une seule fois pour chacun (clé data-revelation retenue dans localStorage). */ ?>
+    <?php foreach ($totems as $totem): ?>
+      <?php if ($etatTotem($totem) === RituelC::EVEILLE): ?>
+        <span hidden data-totem-3d
+              data-revelation="yq-totem-vu-<?= $e($idUtilisateur) ?>-<?= $e((int) $totem['id_totem']) ?>"
+              data-src="<?= $e($cheminModele($totem['visuel_totem'])) ?>"
+              data-nom="<?= $e($totem['nom_totem']) ?>"></span>
+      <?php endif; ?>
+    <?php endforeach; ?>
   </section>
 
 </main>

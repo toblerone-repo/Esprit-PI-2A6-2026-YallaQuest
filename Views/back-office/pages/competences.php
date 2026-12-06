@@ -11,14 +11,18 @@ if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELE
 }
 AuthController::requireRole('admin');
 
-/* [DARINE · CRUD COMPÉTENCE] Read : liste (comme categorielist.php du cours).
+/* [DARINE · CRUD COMPÉTENCE] Read : liste 
    Ajout : addCompetence.php · Modification : updateCompetence.php?id=...
    Suppression : formulaire POST vers deleteCompetence.php. */
 
 require_once __DIR__ . '/../../../Controllers/competenceC.php';
 $competenceC = new CompetenceC();
-$liste = $competenceC->listCompetences();
+// [DARINE · RECHERCHE] Recherche par nom ou id, lue dans l'adresse (formulaire GET de recherche.php).
+$q = is_string($_GET['q'] ?? null) ? mb_substr(trim($_GET['q']), 0, 100) : '';
+$liste = $competenceC->listCompetences($q);
+$recherche = ['q' => $q, 'placeholder' => 'Nom ou id…', 'nb' => count($liste)];
 $totalParts = $competenceC->totalPourcentages();
+$stats = $competenceC->statistiques(); // [DARINE · STATISTIQUES]
 
 // Message laissé par addCompetence / updateCompetence / deleteCompetence, affiché une seule fois.
 $message = $_SESSION['flash_competences'] ?? null;
@@ -55,7 +59,18 @@ require_once __DIR__ . '/../partials/head.php';
       </p>
     </div>
 
-    <?php if (empty($liste)): ?>
+    <!-- [DARINE · STATISTIQUES] -->
+    <div class="stats-chiffres">
+      <div class="stats-chiffre"><span class="stats-valeur"><?= (int) $stats['xp_totale'] ?> XP</span><span class="stats-libelle">gagnée par les membres</span></div>
+      <div class="stats-chiffre"><span class="stats-valeur"><?= htmlspecialchars($stats['plus'] ?? '—', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span><span class="stats-libelle">compétence la plus travaillée</span></div>
+      <div class="stats-chiffre"><span class="stats-valeur"><?= htmlspecialchars($stats['moins'] ?? '—', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span><span class="stats-libelle">compétence la moins travaillée</span></div>
+    </div>
+
+    <?php require __DIR__ . '/recherche.php'; ?>
+
+    <?php if (empty($liste) && $rechercheActive): ?>
+      <p class="competences-admin-vide">Aucune compétence ne correspond à cette recherche. <a href="?">Voir toutes les compétences</a>.</p>
+    <?php elseif (empty($liste)): ?>
       <p class="competences-admin-vide">Aucune compétence pour l'instant. <a href="addCompetence.php">Ajouter la première compétence</a>.</p>
     <?php else: ?>
     <div class="competences-admin-tableau">

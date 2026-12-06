@@ -17,6 +17,7 @@ $navbarPages = [
 ];
 $navbarAlias = [
     'modifier-profil.php' => 'page-profil.php',
+    'bibliotheque-totems.php' => 'competences.php', // [DARINE · BIBLIOTHÈQUE]
 ];
 $navbarCurrent = basename($_SERVER['SCRIPT_NAME'] ?? '');
 $navbarCurrent = $navbarAlias[$navbarCurrent] ?? $navbarCurrent;
