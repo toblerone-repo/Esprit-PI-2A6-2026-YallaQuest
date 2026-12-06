@@ -241,7 +241,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 
 <?php include_once __DIR__ . '/../partials/footer.php'; ?>
 
-<script>
+<script nonce="<?= htmlspecialchars($cspNonce, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
 // Contrôle de validation côté client pour améliorer l'expérience utilisateur
 document.addEventListener('DOMContentLoaded', function () {
     const form = document.getElementById('addUserForm');

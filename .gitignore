@@ -1,2 +1,4 @@
 .DS_Store
 compte-test.md
+.venv/
+__pycache__/

@@ -31,7 +31,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $xp = filter_var($_POST['xp'] ?? '', FILTER_VALIDATE_INT);
         $titre = trim($_POST['titre'] ?? '');
         if ($titre === '' || $xp === false || $xp <= 0) {
-            echo "<script>alert('Entrez un titre et un entier xp strictement positif.'); window.location.href='quetes-listes.php'; </script>";
+            echo "<script nonce='$cspNonce'>alert('Entrez un titre et un entier xp strictement positif.'); window.location.href='quetes-listes.php'; </script>";
             exit();
         };
 
@@ -48,7 +48,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $xp = filter_var($_POST['xp'] ?? '', FILTER_VALIDATE_INT);
         $titre = trim($_POST['titre'] ?? '');
         if ($titre === '' || $xp === false || $xp <= 0) {
-            echo "<script>alert('Entrez un titre et un entier xp strictement positif.'); window.location.href='quetes-listes.php'; </script>";
+            echo "<script nonce='$cspNonce'>alert('Entrez un titre et un entier xp strictement positif.'); window.location.href='quetes-listes.php'; </script>";
             exit();
         };
 
@@ -258,11 +258,11 @@ require_once __DIR__ . '/../partials/head.php';
                 <?php
                 foreach ($quetes as $quete) {
                     echo "<tr>"
-                        . "<td> {$quete['titre']} </td>"
-                        . "<td> {$quete['competence']}</td>"
-                        . "<td> {$quete['categorie']}</td>"
-                        . "<td> {$quete['difficulte']}</td>"
-                        . "<td> {$quete['xp']}</td>"
+                        . "<td> " . htmlspecialchars((string) $quete['titre'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . " </td>"
+                        . "<td> " . htmlspecialchars((string) $quete['competence'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "</td>"
+                        . "<td> " . htmlspecialchars((string) $quete['categorie'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "</td>"
+                        . "<td> " . htmlspecialchars((string) $quete['difficulte'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "</td>"
+                        . "<td> " . htmlspecialchars((string) $quete['xp'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "</td>"
                         . "<td class='cellule-actions'>"
                         . "<div class='actions-boutons'>"
                         . "<button data-id='{$quete['id_quete']}' name='mod-btn' type='button' class='action-btn mod-btn'> <i class='fa-solid fa-pen'></i></button>"

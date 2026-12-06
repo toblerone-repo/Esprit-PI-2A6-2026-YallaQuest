@@ -54,7 +54,7 @@ declare(strict_types=1);
  *
  * Le CSRF ne verifie pas les droits : chaque action doit aussi verifier
  * l'utilisateur connecte et ses autorisations dans le module concerne.
- * Les en-tetes HTTP de securite sont deja declares dans index.php.
+ * Les en-tetes HTTP de securite sont envoyes par Controllers/securite.php (inclus ici).
  * Les methodes d'authentification de ce controleur restent a integrer dans leur lot.
  */
 
@@ -63,6 +63,7 @@ declare(strict_types=1);
    Le modèle (Models/utilisateur.php) ne fait que porter les données.
    Utilisé par le routeur index.php (actions login, logout, dashboard). */
 
+require_once __DIR__ . '/securite.php';
 include_once __DIR__ . '/../config.php';
 include_once __DIR__ . '/../Models/utilisateur.php';
 

@@ -11,7 +11,7 @@ if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELE
 }
 AuthController::requireRole('admin');
 
-require_once __DIR__ . '/../../../Controllers/guildeC.php';
+require_once __DIR__ . '/../../../Controllers/guildePageC.php';
 
 /* Yalla Quest · Back-Office : administration des guildes.
    Les guildes sont créées et les quêtes proposées depuis le front-office (guildes.php) ;
@@ -19,14 +19,7 @@ require_once __DIR__ . '/../../../Controllers/guildeC.php';
 $pageTitle = 'Guildes · Administration · Yalla Quest';
 $e = static fn ($v): string => htmlspecialchars((string) $v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
-$guildeC = new GuildeC();
-$guildes = $guildeC->listGuildes();
-$propositions = $guildeC->listPropositions();
-
-$nbMembres = array_sum(array_map(static fn ($g) => (int) $g['nb_membres'], $guildes));
-$nbEnVote = count(array_filter($propositions, static fn ($p) => $p['statut'] === 'en_vote'));
-$nbAdoptees = count(array_filter($propositions, static fn ($p) => $p['statut'] === 'adoptee'));
-$places = count($guildes) * GuildeC::MEMBRES_MAX;
+extract(GuildePageC::afficherAdmin(), EXTR_SKIP);
 $statuts = [
     'en_vote' => ['En vote', 'pill lilac'],
     'adoptee' => ['Adoptée', 'pill gold'],
@@ -42,7 +35,7 @@ require_once __DIR__ . '/../partials/head.php';
         <div>
             <p class="kicker">Administration · guildes</p>
             <h1>Guildes</h1>
-            <p class="about">Une seule guilde par membre, <?= GuildeC::MEMBRES_MAX ?> membres au plus.</p>
+            <p class="about">Une seule guilde par membre, <?= GuildeC::MEMBRES_MAX ?> membres au départ, plus selon le niveau.</p>
             <p class="sub"><strong><?= count($guildes) ?> guilde<?= count($guildes) > 1 ? 's' : '' ?>, <?= $nbMembres ?> membre<?= $nbMembres > 1 ? 's' : '' ?>.</strong> <?= $nbEnVote ?> proposition<?= $nbEnVote > 1 ? 's' : '' ?> de quêtes <?= $nbEnVote > 1 ? 'sont' : 'est' ?> en vote.</p>
         </div>
     </div>
@@ -69,7 +62,7 @@ require_once __DIR__ . '/../partials/head.php';
                     <td class="id"><span class="gcell"><img src="../../img/competences/<?= $e(GuildeC::image(null, $id)) ?>" alt=""><span><strong><?= $e($g['nom']) ?></strong><?php if ((string) $g['description'] !== ''): ?><span class="desc"><?= $e($g['description']) ?></span><?php endif; ?></span></span></td>
                     <td class="hide-sm"><?= $e($g['createur']) ?></td>
                     <td class="hide-sm"><?= $e(GuildeC::dateFr($g['date_creation'])) ?></td>
-                    <td class="n hide-sm"><?= (int) $g['nb_membres'] ?> / <?= GuildeC::MEMBRES_MAX ?></td>
+                    <td class="n hide-sm"><?= (int) $g['nb_membres'] ?> / <?= $g['capacite'] ?></td>
                     <td class="n second"><span class="pill<?= (int) $g['nb_en_vote'] > 0 ? ' lilac' : '' ?>"><?= (int) $g['nb_en_vote'] ?> en vote</span></td>
                     <td class="n hide-sm"><?= (int) $g['nb_propositions'] ?></td>
                 </tr>

@@ -2,6 +2,7 @@
 include_once(__DIR__ . '/../config.php');
 include_once(__DIR__ . '/../Models/programmation-quete.php');
 include_once(__DIR__ . '/../Models/quete.php');
+require_once(__DIR__ . '/queteC.php');
 
 class ProgrammationQueteC
 {
@@ -50,7 +51,7 @@ class ProgrammationQueteC
 
         try {
             $quetes = new QueteC();
-            $liste = $quetes->listquetes();
+            $liste = $quetes->listquetes(true);
 
 
             if (count($liste) !== 0) {
@@ -136,7 +137,7 @@ class ProgrammationQueteC
 
 
         $sql = "SELECT q.id_quete FROM quete AS q
-                    WHERE q.id_competence = :id_comp AND q.difficulte = :difficulte";
+                    WHERE q.id_competence = :id_comp AND q.difficulte = :difficulte AND " . QueteC::DISPONIBLE;
 
 
         try {
@@ -206,7 +207,7 @@ class ProgrammationQueteC
 
         for ($i = 1; $i < (count($donnees) / 2) + 1; $i++) {
             $sql = "SELECT q.id_quete FROM quete AS q
-                    WHERE q.id_competence = :id_comp AND q.difficulte = :difficulte";
+                    WHERE q.id_competence = :id_comp AND q.difficulte = :difficulte AND " . QueteC::DISPONIBLE;
 
 
             try {
