@@ -19,6 +19,7 @@ $boSidebarPages = [
     'rituels.php'        => "Rituels d'éveil",
     'guilde_admin.php'   => 'Guildes',
     'back-objectifs.php' => 'Objectifs',
+    '../../front-office/pages/front-objectifs.php' => 'Mes objectifs',
     'publications.php'   => 'Publications',
     'signalements.php'   => 'Signalements'
 ];

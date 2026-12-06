@@ -24,7 +24,7 @@ if (isset($_SESSION['last_activity'], $_SESSION['user_id']) && time() - $_SESSIO
     $_SESSION['last_activity'] = time();
     // Un formulaire envoyé après l'expiration porte l'ancien jeton : au lieu de « Jeton de sécurité
     // invalide », on renvoie vers la connexion avec le message d'inactivité.
-    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET' && !headers_sent()) {
+    if (empty($sessionResponseJson) && ($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET' && !headers_sent()) {
         $yqScript = str_replace('\\', '/', (string) ($_SERVER['SCRIPT_NAME'] ?? '/index.php'));
         $yqViews = strpos($yqScript, '/Views/');
         $yqBase = rtrim($yqViews === false ? dirname($yqScript) : substr($yqScript, 0, $yqViews), '/.');

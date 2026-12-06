@@ -9,7 +9,11 @@ if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELE
     http_response_code(403);
     exit('Jeton de sécurité invalide. Rechargez la page.');
 }
-AuthController::requireRole('user');
+AuthController::requireAuth();
+if (!in_array($_SESSION['role'] ?? '', ['user', 'admin'], true)) {
+    http_response_code(403);
+    exit('Accès refusé : permissions insuffisantes.');
+}
 
 if (isset($_GET['supprimer']) || isset($_GET['toggle']) || isset($_GET['toggle_etape'])) {
     http_response_code(405);
@@ -90,6 +94,11 @@ $imagesPiliers = [
 
 $currentPage = 'front-objectifs';
 $pageTitle = 'Mes objectifs · Yalla Quest';
+$nomAventurier = trim((string) ($_SESSION['utilisateur']['prenom'] ?? ''));
+if ($nomAventurier === '') {
+    $nomAventurier = trim((string) ($_SESSION['username'] ?? ''));
+}
+$salutationAssistant = $nomAventurier !== '' ? "Salut, $nomAventurier !" : 'Salut !';
 // Aucune lecture ni écriture d'XP depuis le module Objectifs : barre laissée à 0.
 $niveau = 1;
 $xpTotal = 0;
@@ -165,7 +174,7 @@ $xpDansNiveau = 0;
     <?php if ($erreurAction !== ''): ?>
         <div class="alert" role="alert" style="margin-bottom:16px;"><?= htmlspecialchars($erreurAction, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></div>
     <?php endif; ?>
-    <div class="cards-grid" id="questsGrid">
+    <div class="obj-list" id="questsGrid">
         <?php if (empty($listeObjectifs)): ?>
             <div class="panel empty" style="grid-column: 1 / -1; text-align: center; padding: 48px 24px;">
                 <h3>Aucun objectif pour le moment</h3>
@@ -256,6 +265,9 @@ $xpDansNiveau = 0;
 </main>
 </div>
 
+<button class="btn primary objectif-assistant-launch" id="objectifAssistantLaunch" type="button"
+        aria-haspopup="dialog" aria-controls="objectifAssistant" aria-expanded="false" hidden>Assistant</button>
+
 <!-- Boîte de dialogue : Formulaire d'ajout d'objectif -->
 <dialog class="dlg" id="dlgBut" aria-labelledby="dlgButTitle">
     <form method="POST" action="front-objectifs.php" onsubmit="return validerFormulaireObjectif()">
@@ -273,6 +285,8 @@ $xpDansNiveau = 0;
                 <label for="butTitre">Intitulé du but <span style="color:#d9534f">*</span></label>
                 <input class="input" type="text" id="butTitre" name="titre" placeholder="Ex. Méditer 10 minutes chaque matin" required>
                 <p class="field-error" id="butTitreErr" style="color:#d9534f;font-size:13px;"></p>
+                <button class="btn sm objectif-assistant-link" id="objectifAssistantFromForm" type="button"
+                        aria-haspopup="dialog" aria-controls="objectifAssistant" aria-expanded="false" hidden>Assistant</button>
             </div>
 
             <!-- Champ Note -->
@@ -342,6 +356,35 @@ $xpDansNiveau = 0;
             <button class="btn" type="button" onclick="fermerModal()">Annuler</button>
             <button class="btn primary" type="submit"<?= empty($competences) ? ' disabled' : '' ?>>Enregistrer l'objectif</button>
         </div>
+    </form>
+</dialog>
+
+<dialog class="objectif-assistant" id="objectifAssistant" aria-labelledby="objectifAssistantTitle">
+    <div class="objectif-assistant-head">
+        <h2 id="objectifAssistantTitle">Assistant</h2>
+        <button class="btn icon" id="objectifAssistantClose" type="button" aria-label="Fermer l’assistant">✕</button>
+    </div>
+    <div class="objectif-assistant-scroll" id="objectifAssistantScroll">
+        <div class="objectif-assistant-log" id="objectifAssistantLog" role="log" aria-live="polite" aria-label="Messages de l’assistant">
+            <p class="objectif-assistant-message"><?= htmlspecialchars($salutationAssistant, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?> Décris le but que tu veux atteindre.</p>
+        </div>
+        <section class="objectif-assistant-preview" id="objectifAssistantPreview" aria-labelledby="objectifAssistantPreviewTitle" hidden>
+            <h3 id="objectifAssistantPreviewTitle">Suggestions pour ton objectif</h3>
+            <div id="objectifAssistantFields"></div>
+            <button class="btn primary" id="objectifAssistantApplyAll" type="button">Tout appliquer</button>
+        </section>
+    </div>
+    <form class="objectif-assistant-form" id="objectifAssistantForm">
+        <label for="objectifAssistantInput" id="objectifAssistantLabel">Ton idée</label>
+        <div class="objectif-assistant-compose">
+            <input class="input" id="objectifAssistantInput" type="text" maxlength="150" autocomplete="off" required>
+            <button class="btn primary" id="objectifAssistantSend" type="submit">Envoyer</button>
+        </div>
+        <div class="objectif-assistant-actions">
+            <button class="btn sm" id="objectifAssistantSkip" type="button" hidden>Passer la question</button>
+            <button class="btn sm" id="objectifAssistantReset" type="button" hidden>Nouvelle idée</button>
+        </div>
+        <p class="objectif-assistant-status" id="objectifAssistantStatus" role="status"></p>
     </form>
 </dialog>
 
