@@ -88,14 +88,14 @@ class ProgrammationQueteC
         $idsEligibles = [];
 
         foreach ($quetesCandidats as $quete) {
-            $id = (int) $quete['id_quete'];
+            $id = $quete['id_quete'];
 
             $idsEligibles[] = $id;
 
             $candidats[] = [
                 'id_quete' => $id,
-                'titre' => (string) $quete['titre'],
-                'difficulte' => (string) $quete['difficulte']
+                'titre' => $quete['titre'],
+                'difficulte' => $quete['difficulte']
             ];
         }
 
@@ -103,10 +103,10 @@ class ProgrammationQueteC
 
         foreach ($historiqueProgrammation as $programmation) {
             $historique[] = [
-                'titre' => (string) $programmation['titre'],
-                'statut' => (string) $programmation['statut'],
-                'date_debut' => (string) $programmation['date_debut'],
-                'date_fin' => (string) $programmation['date_fin']
+                'titre' => $programmation['titre'],
+                'statut' => $programmation['statut'],
+                'date_debut' => $programmation['date_debut'],
+                'date_fin' => $programmation['date_fin']
             ];
         }
 
