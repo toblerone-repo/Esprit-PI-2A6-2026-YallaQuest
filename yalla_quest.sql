@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Nov 23, 2026 at 01:17 PM
+-- Generation Time: Dec 06, 2026 at 10:03 AM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -82,9 +82,9 @@ CREATE TABLE `competence` (
 
 CREATE TABLE `etape_objectif` (
   `id_etape_objectif` int(10) UNSIGNED NOT NULL,
-  `titre` varchar(255) NOT NULL,
+  `titre` varchar(150) NOT NULL,
   `est_validee` tinyint(1) NOT NULL DEFAULT 0,
-  `date_validation` datetime DEFAULT NULL,
+  `date_validation` date DEFAULT NULL,
   `id_objectif` int(10) UNSIGNED NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -117,6 +117,19 @@ CREATE TABLE `guilde` (
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `historique_modifications_profil`
+--
+
+CREATE TABLE `historique_modifications_profil` (
+  `id_modification` int(10) UNSIGNED NOT NULL,
+  `id_utilisateur` int(10) UNSIGNED NOT NULL,
+  `champ_modifie` enum('nom','prenom','mail','mot_de_passe','img_profil') NOT NULL,
+  `date_modification` datetime NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `images`
 --
 
@@ -134,16 +147,12 @@ CREATE TABLE `images` (
 CREATE TABLE `objectif` (
   `id_objectif` int(10) UNSIGNED NOT NULL,
   `titre` varchar(150) NOT NULL,
-  `note` text DEFAULT NULL,
-  `description` text DEFAULT NULL,
-  `date_debut` datetime NOT NULL,
-  `date_fin` datetime NOT NULL,
-  `date_limite` date DEFAULT NULL,
-  `statut` enum('a_venir','en_cours','atteint') NOT NULL DEFAULT 'en_cours',
-  `date_creation` datetime NOT NULL DEFAULT current_timestamp(),
-  `id_utilisateur` int(10) UNSIGNED DEFAULT NULL,
-  `id_categorie` int(10) UNSIGNED NOT NULL,
-  `id_competence` int(10) UNSIGNED DEFAULT NULL
+  `note` text NOT NULL,
+  `date_debut` date NOT NULL,
+  `date_fin` date NOT NULL,
+  `statut` varchar(30) NOT NULL,
+  `id_utilisateur` int(10) UNSIGNED NOT NULL,
+  `id_competence` int(10) UNSIGNED NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -158,7 +167,8 @@ CREATE TABLE `programmation` (
   `id_quete` int(10) UNSIGNED NOT NULL,
   `date_debut` date NOT NULL,
   `date_fin` date NOT NULL,
-  `statut` varchar(30) NOT NULL DEFAULT 'programmee'
+  `statut` varchar(30) NOT NULL DEFAULT 'programmee',
+  `surprise` tinyint(1) NOT NULL DEFAULT 0
 ) ;
 
 -- --------------------------------------------------------
@@ -192,9 +202,6 @@ CREATE TABLE `publication` (
   `id_utilisateur` int(10) UNSIGNED NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-ALTER TABLE `publication`
-  ADD COLUMN `heure_publication` time DEFAULT NULL AFTER `date_publication`;
-
 -- --------------------------------------------------------
 
 --
@@ -227,6 +234,22 @@ CREATE TABLE `realiser` (
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `rituel`
+--
+
+CREATE TABLE `rituel` (
+  `id_rituel` int(10) UNSIGNED NOT NULL,
+  `id_totem` int(10) UNSIGNED NOT NULL,
+  `type` enum('webcam','photo') NOT NULL,
+  `consigne` varchar(255) NOT NULL,
+  `exercice` varchar(30) DEFAULT NULL,
+  `objectif` smallint(5) UNSIGNED DEFAULT NULL,
+  `criteres` text DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `signalement`
 --
 
@@ -238,6 +261,24 @@ CREATE TABLE `signalement` (
   `statut` varchar(30) NOT NULL,
   `id_utilisateur` int(10) UNSIGNED NOT NULL,
   `id_publication` int(10) UNSIGNED NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `tentative_rituel`
+--
+
+CREATE TABLE `tentative_rituel` (
+  `id_tentative` int(10) UNSIGNED NOT NULL,
+  `id_utilisateur` int(10) UNSIGNED NOT NULL,
+  `id_rituel` int(10) UNSIGNED NOT NULL,
+  `date_tentative` datetime NOT NULL DEFAULT current_timestamp(),
+  `statut` enum('reussie','echouee','en_attente','validee','rejetee') NOT NULL,
+  `preuve` varchar(255) DEFAULT NULL,
+  `score` tinyint(3) UNSIGNED DEFAULT NULL,
+  `objets_detectes` text DEFAULT NULL,
+  `commentaire_admin` varchar(255) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -313,8 +354,8 @@ CREATE TABLE `voter` (
 --
 ALTER TABLE `activite_quete`
   ADD PRIMARY KEY (`id_activite`),
-  ADD KEY `fk_activite_quete` (`id_quete`),
-  ADD KEY `fk_activite_type_act` (`id_type_act`);
+  ADD KEY `fk_activite_type_act` (`id_type_act`),
+  ADD KEY `fk_activite_quete` (`id_quete`);
 
 --
 -- Indexes for table `adherer`
@@ -357,6 +398,14 @@ ALTER TABLE `guilde`
   ADD KEY `fk_guilde_createur` (`id_utilisateur_createur`);
 
 --
+-- Indexes for table `historique_modifications_profil`
+--
+ALTER TABLE `historique_modifications_profil`
+  ADD PRIMARY KEY (`id_modification`),
+  ADD KEY `idx_historique_profil_date` (`date_modification`,`id_modification`),
+  ADD KEY `fk_historique_profil_utilisateur` (`id_utilisateur`);
+
+--
 -- Indexes for table `images`
 --
 ALTER TABLE `images`
@@ -368,7 +417,6 @@ ALTER TABLE `images`
 ALTER TABLE `objectif`
   ADD PRIMARY KEY (`id_objectif`),
   ADD KEY `fk_objectif_utilisateur` (`id_utilisateur`),
-  ADD KEY `fk_objectif_categorie` (`id_categorie`),
   ADD KEY `fk_objectif_competence` (`id_competence`);
 
 --
@@ -378,7 +426,7 @@ ALTER TABLE `programmation`
   ADD PRIMARY KEY (`id_programmation`),
   ADD UNIQUE KEY `uq_programmation_utilisateur_quete_debut` (`id_utilisateur`,`id_quete`,`date_debut`),
   ADD KEY `ix_programmation_utilisateur_fin` (`id_utilisateur`,`date_fin`),
-  ADD KEY `fk_programmation_quete` (`id_quete`);
+  ADD KEY `fk_programmation_quete_cascade` (`id_quete`);
 
 --
 -- Indexes for table `proposition`
@@ -400,8 +448,8 @@ ALTER TABLE `publication`
 --
 ALTER TABLE `quete`
   ADD PRIMARY KEY (`id_quete`),
-  ADD KEY `fk_quete_categorie` (`id_categorie`),
-  ADD KEY `fk_quete_competence` (`id_competence`);
+  ADD KEY `fk_quete_competence` (`id_competence`),
+  ADD KEY `fk_quete_categorie_cascade` (`id_categorie`);
 
 --
 -- Indexes for table `realiser`
@@ -411,12 +459,27 @@ ALTER TABLE `realiser`
   ADD KEY `fk_realiser_activite` (`id_activite`);
 
 --
+-- Indexes for table `rituel`
+--
+ALTER TABLE `rituel`
+  ADD PRIMARY KEY (`id_rituel`),
+  ADD UNIQUE KEY `uq_rituel_totem` (`id_totem`);
+
+--
 -- Indexes for table `signalement`
 --
 ALTER TABLE `signalement`
   ADD PRIMARY KEY (`id_signalement`),
   ADD KEY `fk_signalement_utilisateur` (`id_utilisateur`),
   ADD KEY `fk_signalement_publication` (`id_publication`);
+
+--
+-- Indexes for table `tentative_rituel`
+--
+ALTER TABLE `tentative_rituel`
+  ADD PRIMARY KEY (`id_tentative`),
+  ADD KEY `fk_tentative_utilisateur` (`id_utilisateur`),
+  ADD KEY `fk_tentative_rituel` (`id_rituel`);
 
 --
 -- Indexes for table `totem`
@@ -484,6 +547,12 @@ ALTER TABLE `guilde`
   MODIFY `id_guilde` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
+-- AUTO_INCREMENT for table `historique_modifications_profil`
+--
+ALTER TABLE `historique_modifications_profil`
+  MODIFY `id_modification` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
 -- AUTO_INCREMENT for table `objectif`
 --
 ALTER TABLE `objectif`
@@ -514,10 +583,22 @@ ALTER TABLE `quete`
   MODIFY `id_quete` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
+-- AUTO_INCREMENT for table `rituel`
+--
+ALTER TABLE `rituel`
+  MODIFY `id_rituel` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
 -- AUTO_INCREMENT for table `signalement`
 --
 ALTER TABLE `signalement`
   MODIFY `id_signalement` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `tentative_rituel`
+--
+ALTER TABLE `tentative_rituel`
+  MODIFY `id_tentative` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT for table `totem`
@@ -545,7 +626,7 @@ ALTER TABLE `utilisateur`
 -- Constraints for table `activite_quete`
 --
 ALTER TABLE `activite_quete`
-  ADD CONSTRAINT `fk_activite_quete` FOREIGN KEY (`id_quete`) REFERENCES `quete` (`id_quete`),
+  ADD CONSTRAINT `fk_activite_quete` FOREIGN KEY (`id_quete`) REFERENCES `quete` (`id_quete`) ON DELETE CASCADE,
   ADD CONSTRAINT `fk_activite_type_act` FOREIGN KEY (`id_type_act`) REFERENCES `type_act` (`id_type_act`);
 
 --
@@ -575,10 +656,15 @@ ALTER TABLE `guilde`
   ADD CONSTRAINT `fk_guilde_createur` FOREIGN KEY (`id_utilisateur_createur`) REFERENCES `utilisateur` (`id_utilisateur`);
 
 --
+-- Constraints for table `historique_modifications_profil`
+--
+ALTER TABLE `historique_modifications_profil`
+  ADD CONSTRAINT `fk_historique_profil_utilisateur` FOREIGN KEY (`id_utilisateur`) REFERENCES `utilisateur` (`id_utilisateur`) ON DELETE CASCADE;
+
+--
 -- Constraints for table `objectif`
 --
 ALTER TABLE `objectif`
-  ADD CONSTRAINT `fk_objectif_categorie` FOREIGN KEY (`id_categorie`) REFERENCES `categorie` (`id_categorie`),
   ADD CONSTRAINT `fk_objectif_competence` FOREIGN KEY (`id_competence`) REFERENCES `competence` (`id_competence`),
   ADD CONSTRAINT `fk_objectif_utilisateur` FOREIGN KEY (`id_utilisateur`) REFERENCES `utilisateur` (`id_utilisateur`);
 
@@ -586,7 +672,7 @@ ALTER TABLE `objectif`
 -- Constraints for table `programmation`
 --
 ALTER TABLE `programmation`
-  ADD CONSTRAINT `fk_programmation_quete` FOREIGN KEY (`id_quete`) REFERENCES `quete` (`id_quete`),
+  ADD CONSTRAINT `fk_programmation_quete_cascade` FOREIGN KEY (`id_quete`) REFERENCES `quete` (`id_quete`) ON DELETE CASCADE,
   ADD CONSTRAINT `fk_programmation_utilisateur` FOREIGN KEY (`id_utilisateur`) REFERENCES `utilisateur` (`id_utilisateur`);
 
 --
@@ -594,7 +680,7 @@ ALTER TABLE `programmation`
 --
 ALTER TABLE `proposition`
   ADD CONSTRAINT `fk_proposition_guilde` FOREIGN KEY (`id_guilde`) REFERENCES `guilde` (`id_guilde`),
-  ADD CONSTRAINT `fk_proposition_quete` FOREIGN KEY (`id_quete`) REFERENCES `quete` (`id_quete`);
+  ADD CONSTRAINT `fk_proposition_quete` FOREIGN KEY (`id_quete`) REFERENCES `quete` (`id_quete`) ON DELETE CASCADE;
 
 --
 -- Constraints for table `publication`
@@ -606,15 +692,21 @@ ALTER TABLE `publication`
 -- Constraints for table `quete`
 --
 ALTER TABLE `quete`
-  ADD CONSTRAINT `fk_quete_categorie` FOREIGN KEY (`id_categorie`) REFERENCES `categorie` (`id_categorie`),
+  ADD CONSTRAINT `fk_quete_categorie_cascade` FOREIGN KEY (`id_categorie`) REFERENCES `categorie` (`id_categorie`) ON DELETE CASCADE,
   ADD CONSTRAINT `fk_quete_competence` FOREIGN KEY (`id_competence`) REFERENCES `competence` (`id_competence`);
 
 --
 -- Constraints for table `realiser`
 --
 ALTER TABLE `realiser`
-  ADD CONSTRAINT `fk_realiser_activite` FOREIGN KEY (`id_activite`) REFERENCES `activite_quete` (`id_activite`),
+  ADD CONSTRAINT `fk_realiser_activite` FOREIGN KEY (`id_activite`) REFERENCES `activite_quete` (`id_activite`) ON DELETE CASCADE,
   ADD CONSTRAINT `fk_realiser_utilisateur` FOREIGN KEY (`id_utilisateur`) REFERENCES `utilisateur` (`id_utilisateur`);
+
+--
+-- Constraints for table `rituel`
+--
+ALTER TABLE `rituel`
+  ADD CONSTRAINT `fk_rituel_totem` FOREIGN KEY (`id_totem`) REFERENCES `totem` (`id_totem`) ON DELETE CASCADE;
 
 --
 -- Constraints for table `signalement`
@@ -622,6 +714,13 @@ ALTER TABLE `realiser`
 ALTER TABLE `signalement`
   ADD CONSTRAINT `fk_signalement_publication` FOREIGN KEY (`id_publication`) REFERENCES `publication` (`id_publication`),
   ADD CONSTRAINT `fk_signalement_utilisateur` FOREIGN KEY (`id_utilisateur`) REFERENCES `utilisateur` (`id_utilisateur`);
+
+--
+-- Constraints for table `tentative_rituel`
+--
+ALTER TABLE `tentative_rituel`
+  ADD CONSTRAINT `fk_tentative_rituel` FOREIGN KEY (`id_rituel`) REFERENCES `rituel` (`id_rituel`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_tentative_utilisateur` FOREIGN KEY (`id_utilisateur`) REFERENCES `utilisateur` (`id_utilisateur`) ON DELETE CASCADE;
 
 --
 -- Constraints for table `totem`
@@ -641,102 +740,8 @@ ALTER TABLE `utilisateur`
 -- Constraints for table `voter`
 --
 ALTER TABLE `voter`
-  ADD CONSTRAINT `fk_voter_proposition` FOREIGN KEY (`id_proposition`) REFERENCES `proposition` (`id_proposition`),
+  ADD CONSTRAINT `fk_voter_proposition` FOREIGN KEY (`id_proposition`) REFERENCES `proposition` (`id_proposition`) ON DELETE CASCADE,
   ADD CONSTRAINT `fk_voter_utilisateur` FOREIGN KEY (`id_utilisateur`) REFERENCES `utilisateur` (`id_utilisateur`);
-
--- --------------------------------------------------------
--- Dorra : historique des modifications du profil
--- --------------------------------------------------------
-CREATE TABLE historique_modifications_profil (
-    id_modification INT UNSIGNED NOT NULL AUTO_INCREMENT,
-    id_utilisateur INT UNSIGNED NOT NULL,
-    champ_modifie ENUM('nom', 'prenom', 'mail', 'mot_de_passe', 'img_profil') NOT NULL,
-    date_modification DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (id_modification),
-    KEY idx_historique_profil_date (date_modification, id_modification),
-    CONSTRAINT fk_historique_profil_utilisateur
-        FOREIGN KEY (id_utilisateur)
-        REFERENCES utilisateur (id_utilisateur)
-        ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- --------------------------------------------------------
--- Intégration (Amine) : guildes, catégories et compétences de base
--- pour le formulaire « Proposer une quête ».
--- Rejouable : chaque ligne n'est ajoutée que si son nom n'existe pas encore.
--- [Intégration] colonne id_utilisateur_maj retirée de l'INSERT competence
--- (supprimée du schéma par Darine) ; le reste est inchangé.
--- --------------------------------------------------------
-INSERT INTO categorie (nom, description)
-SELECT s.nom, s.description FROM (
-    SELECT 'Sport' AS nom, 'Activité physique, seul ou en groupe.' AS description
-    UNION ALL SELECT 'Bien-être', 'Respiration, sommeil et gestion du stress.'
-    UNION ALL SELECT 'Cuisine', 'Recettes saines et de saison.'
-    UNION ALL SELECT 'Découverte', 'Sortir, explorer, apprendre quelque chose de nouveau.'
-) s
-WHERE NOT EXISTS (SELECT 1 FROM categorie c WHERE c.nom = s.nom);
-
-INSERT INTO competence (nom, description, visuel, pourcentage)
-SELECT s.nom, s.description, s.visuel, NULL FROM (
-    SELECT 'Endurance' AS nom, 'Tenir un effort dans la durée.' AS description, 'endurance.jpg' AS visuel
-    UNION ALL SELECT 'Focus', 'Concentration et calme.', 'focus.jpg'
-    UNION ALL SELECT 'Force', 'Renforcement musculaire.', 'force.jpg'
-    UNION ALL SELECT 'Mobilité', 'Souplesse et étirements.', 'mobilite.jpg'
-    UNION ALL SELECT 'Nutrition', 'Bien manger, simplement.', 'nutrition.jpg'
-) s
-JOIN (SELECT MIN(id_utilisateur) AS id_admin FROM utilisateur WHERE role = 'admin') a ON a.id_admin IS NOT NULL
-WHERE NOT EXISTS (SELECT 1 FROM competence c WHERE c.nom = s.nom);
-
--- --------------------------------------------------------
--- Intégration (Mohamed) : module Objectifs, données de départ idempotentes
--- [Intégration] colonne id_utilisateur_maj retirée des INSERT competence
--- (supprimée du schéma par Darine) ; le reste est inchangé.
--- --------------------------------------------------------
-INSERT INTO categorie (nom, description)
-SELECT 'Activité physique', 'Sport, endurance, force et mobilité'
-WHERE NOT EXISTS (SELECT 1 FROM categorie WHERE nom = 'Activité physique');
-
-INSERT INTO categorie (nom, description)
-SELECT 'Nutrition & Santé', 'Alimentation équilibrée et hydratation'
-WHERE NOT EXISTS (SELECT 1 FROM categorie WHERE nom = 'Nutrition & Santé');
-
-INSERT INTO categorie (nom, description)
-SELECT 'Santé mentale', 'Méditation, concentration et gestion du stress'
-WHERE NOT EXISTS (SELECT 1 FROM categorie WHERE nom = 'Santé mentale');
-
-INSERT INTO categorie (nom, description)
-SELECT 'Sommeil & Récupération', 'Qualité du sommeil, repos et récupération'
-WHERE NOT EXISTS (SELECT 1 FROM categorie WHERE nom = 'Sommeil & Récupération');
-
-INSERT INTO categorie (nom, description)
-SELECT 'Habitudes de vie', 'Routines quotidiennes, lecture et discipline'
-WHERE NOT EXISTS (SELECT 1 FROM categorie WHERE nom = 'Habitudes de vie');
-
-INSERT INTO competence (nom, description, visuel, pourcentage)
-SELECT 'Force', 'Renforcement musculaire', 'force.jpg', 30.00
-WHERE NOT EXISTS (SELECT 1 FROM competence WHERE nom = 'Force')
-  AND EXISTS (SELECT 1 FROM utilisateur WHERE role = 'admin');
-
-INSERT INTO competence (nom, description, visuel, pourcentage)
-SELECT 'Endurance', 'Marche, cardio', 'endurance.jpg', 30.00
-WHERE NOT EXISTS (SELECT 1 FROM competence WHERE nom = 'Endurance')
-  AND EXISTS (SELECT 1 FROM utilisateur WHERE role = 'admin');
-
-INSERT INTO competence (nom, description, visuel, pourcentage)
-SELECT 'Mobilité', 'Étirements, souplesse', 'mobilite.jpg', 10.00
-WHERE NOT EXISTS (SELECT 1 FROM competence WHERE nom = 'Mobilité')
-  AND EXISTS (SELECT 1 FROM utilisateur WHERE role = 'admin');
-
-INSERT INTO competence (nom, description, visuel, pourcentage)
-SELECT 'Focus', 'Respiration, sérénité', 'focus.jpg', 20.00
-WHERE NOT EXISTS (SELECT 1 FROM competence WHERE nom = 'Focus')
-  AND EXISTS (SELECT 1 FROM utilisateur WHERE role = 'admin');
-
-INSERT INTO competence (nom, description, visuel, pourcentage)
-SELECT 'Nutrition', 'Recettes locales, hydratation', 'nutrition.jpg', 10.00
-WHERE NOT EXISTS (SELECT 1 FROM competence WHERE nom = 'Nutrition')
-  AND EXISTS (SELECT 1 FROM utilisateur WHERE role = 'admin');
-
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
