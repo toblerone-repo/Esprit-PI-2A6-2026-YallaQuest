@@ -439,7 +439,7 @@ class ProgrammationQueteC
                         LEFT JOIN programmation AS p 
                         ON q.id_quete = p.id_quete AND p.id_utilisateur = :id_utilisateur
                         WHERE c.id_competence = :id_competence
-                        GROUP  BY q.difficulte
+                        GROUP  BY c.id_competence, q.difficulte
                         ORDER BY nb_quetes_programmees DESC
                     ";
 
