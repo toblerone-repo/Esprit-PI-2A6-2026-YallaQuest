@@ -9,6 +9,7 @@ class Signalement
     private string $statut;
     private int $id_utilisateur;
     private int $id_publication;
+    private ?int $id_commentaire = null;
 
     public function getIdSignalement(): ?int
     {
@@ -78,5 +79,15 @@ class Signalement
     public function setIdPublication(int $idPublication): void
     {
         $this->id_publication = $idPublication;
+    }
+
+    public function getIdCommentaire(): ?int
+    {
+        return $this->id_commentaire;
+    }
+
+    public function setIdCommentaire(?int $idCommentaire): void
+    {
+        $this->id_commentaire = $idCommentaire;
     }
 }

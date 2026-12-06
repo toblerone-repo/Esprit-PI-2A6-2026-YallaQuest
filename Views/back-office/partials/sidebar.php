@@ -21,7 +21,8 @@ $boSidebarPages = [
     'back-objectifs.php' => 'Objectifs',
     '../../front-office/pages/front-objectifs.php' => 'Mes objectifs',
     'publications.php'   => 'Publications',
-    'signalements.php'   => 'Signalements'
+    'signalements.php'   => 'Signalements',
+    'statistiques-communaute.php' => 'Statistiques communauté'
 ];
 $boSidebarCurrent = basename($_SERVER['SCRIPT_NAME'] ?? '');
 // Mohamed : actions sur les comptes, affichées sous « Aventuriers » avec le même style que les autres liens.

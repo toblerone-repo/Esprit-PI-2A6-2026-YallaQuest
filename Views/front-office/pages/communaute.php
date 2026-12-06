@@ -14,26 +14,45 @@ if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELE
     $pageTitle = 'Communauté — YallaQuest';
     $publicationTypes = CommunauteC::TYPES;
     $reportReasons = CommunauteC::MOTIFS;
-    $typeFilters = ['all' => 'Tout le camp'] + array_combine($publicationTypes, $publicationTypes);
+    $typeFilters = ['all' => 'Toutes les catégories'] + array_combine($publicationTypes, $publicationTypes);
     $selectedType = CommunauteC::texte($_GET, 'type', 'all');
     $search = CommunauteC::texte($_GET, 'recherche');
+    $filters = ['type' => $selectedType, 'recherche' => $search];
+    $parseId = static fn ($value) => filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    $openCommentsId = $parseId($_GET['commentaires'] ?? null);
     $action = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' ? CommunauteC::texte($_POST, 'action') : '';
-    if ($action === 'publish' || $action === 'report') {
+    $forYou = AuthController::isAuthenticated() && CommunauteC::texte($_GET, 'fil') === 'for-you';
+    if ($forYou || in_array($action, ['publish', 'report', 'comment', 'delete-comment', 'like', 'unlike'], true)) {
         AuthController::requireAuth();
     }
+    $viewerId = AuthController::isAuthenticated() ? (int) $_SESSION['user_id'] : null;
+    $escape = static fn ($value): string => htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $feedParams = $forYou ? ['fil' => 'for-you'] : [];
+    $interactionParams = $feedParams + $filters + ($forYou ? ['rester' => 1] : []);
+    $discussionUrl = 'communaute.php?' . http_build_query($interactionParams);
+    $browseUrl = 'communaute.php?' . http_build_query($feedParams + $filters);
+    $resetUrl = $forYou ? 'communaute.php?fil=for-you' : 'communaute.php';
+    $focusedPublication = $parseId($_GET['publication'] ?? null) ?: $openCommentsId;
 
     $flash = CommunauteC::lireFlash();
     $publicationError = '';
     $unavailable = false;
     $filteredPublications = [];
+    $moreRecommendations = false;
+    $commentThreads = [];
+    $likedPublications = [];
+    $botStats = null;
     $preview = null;
     $reportFormId = 0;
+    $reportCommentId = null;
     $reportFormReason = '';
     $reportFormDetails = '';
+    $commentFormId = 0;
+    $commentFormParent = null;
+    $commentFormText = '';
     $formValues = ['type' => $publicationTypes[0], 'title' => '', 'content' => '', 'sources' => ''];
+    $communaute = new CommunauteC();
     try {
-        $communaute = new CommunauteC();
-        $filteredPublications = $communaute->listerPublications('published', $selectedType, $search);
         if ($action === 'preview' || $action === 'publish') {
             foreach (array_keys($formValues) as $key) {
                 $formValues[$key] = CommunauteC::texte($_POST, $key);
@@ -42,23 +61,64 @@ if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELE
                 CommunauteC::validerContenuPublication($formValues);
                 $preview = $formValues + ['id' => 'preview', 'author' => 'Toi', 'created_at' => $communaute->dateSysteme()];
             } else {
-                $publication = CommunauteC::preparerPublication($formValues, (int) $_SESSION['user_id'], 'published');
+                $publication = CommunauteC::preparerPublication($formValues, $viewerId, 'published');
                 $id = $communaute->ajouterPublication($publication);
                 CommunauteC::rediriger('communaute.php#community-publication-' . $id, 'Ta publication est en ligne.');
             }
-        } elseif ($action === 'report') {
-            $reportFormId = (int) filter_var($_POST['publication_id'] ?? null, FILTER_VALIDATE_INT);
+        } elseif (in_array($action, ['report', 'comment', 'delete-comment', 'like', 'unlike'], true)) {
+            $publicationId = $parseId($_POST['publication_id'] ?? null);
+            if ($publicationId === false) {
+                throw new DomainException('Cette publication n’est plus disponible.');
+            }
+            $focusedPublication = $publicationId;
+            $commentUrl = $discussionUrl . '&commentaires=' . $publicationId . '#community-comments-' . $publicationId;
+            $targetId = isset($_POST['comment_id']) ? $parseId($_POST['comment_id']) : null;
+            if ($targetId === false) {
+                throw new DomainException('Ce commentaire n’est pas disponible.');
+            }
+            if ($action === 'like' || $action === 'unlike') {
+                $aime = $action === 'like';
+                $communaute->definirLike($publicationId, $viewerId, $aime);
+                $likeUrl = $forYou ? $discussionUrl . '&publication=' . $publicationId : $discussionUrl;
+                CommunauteC::rediriger($likeUrl . '#community-publication-' . $publicationId, $aime ? 'Like ajouté.' : 'Like retiré.');
+            }
+            if ($action === 'comment') {
+                $openCommentsId = $commentFormId = $publicationId;
+                $commentFormParent = $targetId;
+                $commentFormText = CommunauteC::texte($_POST, 'comment_content');
+                $requestToken = CommunauteC::texte($_POST, 'comment_request');
+                $communaute->ajouterCommentaire(new Commentaire($publicationId, $viewerId, $commentFormText, $targetId),
+                    $requestToken === '' ? null : $requestToken);
+                CommunauteC::rediriger($commentUrl, $targetId === null ? 'Commentaire publié.' : 'Réponse publiée.');
+            }
+            if ($action === 'delete-comment') {
+                $openCommentsId = $publicationId;
+                if ($targetId === null) {
+                    throw new DomainException('Ce commentaire n’est pas disponible.');
+                }
+                $communaute->supprimerCommentaire($publicationId, $targetId, $viewerId);
+                CommunauteC::rediriger($commentUrl, 'Commentaire supprimé.');
+            }
+            $reportFormId = $publicationId;
+            $reportCommentId = $targetId;
+            if ($targetId !== null) {
+                $openCommentsId = $publicationId;
+            }
             $reportFormReason = CommunauteC::texte($_POST, 'reason');
             $reportFormDetails = CommunauteC::texte($_POST, 'details');
             $signalement = new Signalement();
             $signalement->setIdPublication($reportFormId);
-            $signalement->setIdUtilisateur((int) $_SESSION['user_id']);
+            $signalement->setIdUtilisateur($viewerId);
+            $signalement->setIdCommentaire($reportCommentId);
             $signalement->setMotif($reportFormReason);
             $signalement->setCommentaire($reportFormDetails === '' ? null : $reportFormDetails);
             $signalement->setDateSignalement(date('Y-m-d'));
             $signalement->setStatut('pending');
             $communaute->ajouterSignalement($signalement);
-            CommunauteC::rediriger('communaute.php#community-discussions', 'Ton signalement a été transmis à la modération.');
+            CommunauteC::rediriger(
+                $targetId === null ? $discussionUrl . '#community-discussions' : $commentUrl,
+                'Ton signalement a été transmis à la modération.'
+            );
         }
     } catch (DomainException $e) {
         if ($action === 'preview' || $action === 'publish') {
@@ -66,6 +126,31 @@ if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELE
         } else {
             $flash = ['type' => 'error', 'message' => $e->getMessage()];
         }
+    } catch (PDOException $e) {
+        error_log($e->getMessage());
+        http_response_code(503);
+        $message = 'Cette action n’a pas pu être effectuée. Réessaie dans quelques instants.';
+        if ($action === 'preview' || $action === 'publish') {
+            $publicationError = $message;
+        } else {
+            $flash = ['type' => 'error', 'message' => $message];
+        }
+    }
+
+    try {
+        if ($forYou) {
+            $recommandations = $communaute->listerPublicationsPourVous($viewerId, $selectedType, $search,
+                CommunauteC::texte($_GET, 'rester') === '1', $focusedPublication ?: null);
+            $filteredPublications = $recommandations['publications'];
+            $moreRecommendations = $recommandations['autres'];
+        } else {
+            $filteredPublications = $communaute->listerPublications('published', $selectedType, $search);
+        }
+        $commentThreads = $communaute->listerCommentaires(array_column($filteredPublications, 'id'));
+        if ($viewerId !== null) {
+            $likedPublications = $communaute->listerLikesUtilisateur($viewerId);
+        }
+        $botStats = $communaute->statistiquesBot();
     } catch (PDOException $e) {
         error_log($e->getMessage());
         http_response_code(503);
@@ -100,7 +185,7 @@ if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELE
   <main class="page-shell page-section">
     <h1 class="section-title">La communauté est momentanément indisponible.</h1>
     <p>Les publications n’ont pas pu être chargées. Réessaie dans quelques instants.</p>
-    <a href="communaute.php" class="primary-button">Réessayer</a>
+    <a href="<?= $escape($browseUrl) ?>" class="primary-button">Réessayer</a>
   </main>
   <?php } else { ?>
   <main class="page-shell">
@@ -111,10 +196,10 @@ if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELE
         <p class="hero-caption">La communauté YallaQuest · Chaque habitude est une quête</p>
       </div>
       <div class="welcome-grid">
-        <div class="quest-art" aria-hidden="true">
-          <img src="../../img/communaute-mobilite.webp" alt="" class="art-card art-mobility">
-          <img src="../../img/communaute-focus.webp" alt="" class="art-card art-focus">
-          <img src="../../img/communaute-endurance.webp" alt="" class="art-card art-endurance">
+        <div class="quest-art">
+          <img src="../../img/competences/force.jpg" alt="" class="art-card art-left">
+          <img src="../../img/totems/graine.jpg" alt="" class="art-card art-center">
+          <img src="../../img/totems/plume.jpg" alt="" class="art-card art-right">
           <span class="art-caption">Chacun son chemin. Ensemble, l’aventure.</span>
         </div>
         <article class="welcome-card">
@@ -140,13 +225,22 @@ if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELE
         <span class="publication-count"><?= htmlspecialchars((string) ((int) ($publicationCount)), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?> publication<?php if ($publicationCount > 1) { ?>s<?php } ?></span>
       </div>
       <div class="discussion-tools">
+        <?php if ($viewerId !== null) { ?>
+          <nav aria-label="Fil des publications" class="category-filters feed-filters">
+            <a href="communaute.php?<?= $escape(http_build_query($filters)) ?>#community-discussions"
+               class="filter-chip" <?= !$forYou ? 'aria-current="true"' : '' ?>>Tout le camp</a>
+            <a href="communaute.php?<?= $escape(http_build_query(['fil' => 'for-you'] + $filters)) ?>#community-discussions"
+               class="filter-chip" <?= $forYou ? 'aria-current="true"' : '' ?>>For You</a>
+          </nav>
+        <?php } ?>
         <nav aria-label="Filtrer les publications" class="category-filters">
           <?php foreach ($typeFilters as $key => $label) { ?>
-            <a href="communaute.php?type=<?= htmlspecialchars(urlencode($key), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>&amp;recherche=<?= htmlspecialchars(urlencode($search), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>#community-discussions"
-               class="filter-chip" <?php if ($selectedType == $key) { ?>aria-current="true"<?php } ?>><?= htmlspecialchars($label, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></a>
+            <a href="communaute.php?<?= $escape(http_build_query($feedParams + ['type' => $key, 'recherche' => $search])) ?>#community-discussions"
+               class="filter-chip" <?= $selectedType === $key ? 'aria-current="true"' : '' ?>><?= $escape($label) ?></a>
           <?php } ?>
         </nav>
         <form action="communaute.php#community-discussions" method="get" class="search-form" novalidate>
+          <?php if ($forYou) { ?><input type="hidden" name="fil" value="for-you"><?php } ?>
           <input type="hidden" name="type" value="<?= htmlspecialchars($selectedType, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
           <label for="search-publications" class="visually-hidden">Rechercher une publication</label>
           <input id="search-publications" type="search" name="recherche"
@@ -154,7 +248,7 @@ if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELE
           <button type="submit">Rechercher</button>
         </form>
         <?php if ($search !== '' || $selectedType !== 'all') { ?>
-          <a href="communaute.php#community-discussions" class="reset-search">Tout afficher</a>
+          <a href="<?= $escape($resetUrl) ?>#community-discussions" class="reset-search">Tout afficher</a>
         <?php } ?>
       </div>
       <div class="discussion-layout">
@@ -190,39 +284,38 @@ if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELE
                   </details>
                 <?php } ?>
               </div>
-              <?php if (!$isPreview && AuthController::isAuthenticated()) { ?>
-                <details class="publication-report" <?php if ($reportFormId == $publication['id']) { ?>open<?php } ?>>
-                  <summary>Signaler ce contenu</summary>
-                  <form id="community-report-form-<?= htmlspecialchars((string) ((int) $publication['id']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" action="communaute.php#community-discussions" method="post" class="community-report-form" novalidate>
-                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
-                    <input type="hidden" name="action" value="report">
-                    <input type="hidden" name="publication_id" value="<?= htmlspecialchars((string) ((int) $publication['id']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
-                    <label for="community-reason-<?= htmlspecialchars((string) ((int) $publication['id']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Quel est le problème ?</label>
-                    <select id="community-reason-<?= htmlspecialchars((string) ((int) $publication['id']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" name="reason">
-                      <option value="">Choisir un motif</option>
-                      <?php foreach ($reportReasons as $key => $label) { ?>
-                        <option value="<?= htmlspecialchars($key, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" <?php if ($reportFormId == $publication['id'] && $reportFormReason == $key) { ?>selected<?php } ?>><?= htmlspecialchars($label, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></option>
-                      <?php } ?>
-                    </select>
-                    <label for="community-details-<?= htmlspecialchars((string) ((int) $publication['id']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Précisions (facultatif)</label>
-                    <textarea id="community-details-<?= htmlspecialchars((string) ((int) $publication['id']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" name="details" rows="3"
-                              placeholder="Explique ce qui pose problème…"><?php if ($reportFormId == $publication['id']) { echo htmlspecialchars($reportFormDetails, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); } ?></textarea>
-                    <p class="report-help">Ton signalement est transmis à l’équipe de modération.</p>
-                    <button type="submit" class="primary-button">Envoyer le signalement →</button>
-                  </form>
-                </details>
+              <?php if (!$isPreview) {
+                  $publicationId = (int) $publication['id'];
+                  include __DIR__ . '/../includes/communaute-commentaires.php';
+                  if ($viewerId !== null) {
+                      $commentId = null;
+                      include __DIR__ . '/../includes/communaute-signalement.php';
+                  }
+              ?>
               <?php } ?>
             </article>
           <?php } ?>
           <?php if (empty($displayPublications)) { ?>
             <div class="empty-publications">
-              <p><?php if ($search === '' && $selectedType === 'all') { ?>Aucun récit n’a encore été partagé.<?php } else { ?>Aucun récit ne correspond à ta recherche.<?php } ?></p>
-              <?php if ($search === '' && $selectedType === 'all') { ?>
-                <a href="#community-publier">Raconter la première aventure →</a>
+              <?php if ($search !== '' || $selectedType !== 'all') { ?>
+                <p>Aucun récit ne correspond à ta recherche.</p>
+                <a href="<?= $escape($resetUrl) ?>#community-discussions">Réinitialiser les filtres →</a>
+              <?php } elseif ($forYou) { ?>
+                <p>Aucune publication à recommander pour le moment.</p>
+                <a href="communaute.php#community-discussions">Voir toutes les publications →</a>
               <?php } else { ?>
-                <a href="communaute.php#community-discussions">Revenir à toutes les publications →</a>
+                <p>Aucun récit n’a encore été partagé.</p>
+                <a href="#community-publier">Raconter la première aventure →</a>
               <?php } ?>
             </div>
+          <?php } ?>
+          <?php if ($moreRecommendations) { ?>
+            <form action="communaute.php#community-discussions" method="get">
+              <input type="hidden" name="fil" value="for-you">
+              <input type="hidden" name="type" value="<?= $escape($selectedType) ?>">
+              <input type="hidden" name="recherche" value="<?= $escape($search) ?>">
+              <button type="submit" class="primary-button">Autres recommandations →</button>
+            </form>
           <?php } ?>
         </div>
         <aside class="camp-sidebar">
@@ -236,6 +329,16 @@ if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELE
               <li>Le respect du rythme de chacun.</li>
             </ul>
           </section>
+          <?php if ($botStats !== null) { ?>
+            <section class="charter-card bot-card" aria-label="YallaBot, le gardien du camp">
+              <h3>🤖 YallaBot veille<br>sur le feu de camp.</h3>
+              <p>Chaque nouvelle publication est relue par une IA locale qui repère le spam, les propos blessants et les conseils dangereux, puis la signale à l’équipe de modération.</p>
+              <ul>
+                <li><?= (int) $botStats['analysees'] ?> publication<?php if ($botStats['analysees'] > 1) { ?>s<?php } ?> relue<?php if ($botStats['analysees'] > 1) { ?>s<?php } ?></li>
+                <li><?= (int) ($botStats['signalements'] + $botStats['masquages']) ?> signalement<?php if ($botStats['signalements'] + $botStats['masquages'] > 1) { ?>s<?php } ?> automatique<?php if ($botStats['signalements'] + $botStats['masquages'] > 1) { ?>s<?php } ?></li>
+              </ul>
+            </section>
+          <?php } ?>
         </aside>
       </div>
     </section>
@@ -249,7 +352,7 @@ if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELE
           </div>
           <span class="primary-button">Écrire ma publication +</span>
         </summary>
-        <form id="community-publication-form" action="communaute.php#community-publier" method="post" class="publish-form" novalidate>
+        <form id="community-publication-form" action="<?= $escape($discussionUrl) ?>#community-publier" method="post" class="publish-form" novalidate>
           <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
           <?php if ($publicationError !== '') { ?>
             <p id="community-preview" role="alert" class="feedback feedback-error form-field-wide"><?= htmlspecialchars($publicationError, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p>
@@ -278,7 +381,7 @@ if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELE
           </div>
           <div class="form-actions form-field-wide">
             <p>Les mots simples font souvent les plus belles histoires.</p>
-            <button type="submit" name="action" value="preview" formaction="communaute.php#community-preview" class="primary-button">Prévisualiser</button>
+            <button type="submit" name="action" value="preview" formaction="<?= $escape($discussionUrl) ?>#community-preview" class="primary-button">Prévisualiser</button>
             <?php if (AuthController::isAuthenticated()) { ?>
               <button type="submit" name="action" value="publish" class="primary-button">Publier →</button>
             <?php } else { ?>

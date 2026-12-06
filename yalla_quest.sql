@@ -773,6 +773,64 @@ CREATE TABLE IF NOT EXISTS `tentative_rituel` (
   CONSTRAINT `fk_tentative_rituel` FOREIGN KEY (`id_rituel`) REFERENCES `rituel` (`id_rituel`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Interactions de la communauté.
+CREATE TABLE commentaire (
+  id_commentaire INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  id_publication INT UNSIGNED NOT NULL,
+  id_utilisateur INT UNSIGNED DEFAULT NULL,
+  id_commentaire_parent INT UNSIGNED DEFAULT NULL,
+  contenu TEXT NOT NULL,
+  date_creation DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  date_suppression DATETIME DEFAULT NULL,
+  date_masquage DATETIME DEFAULT NULL,
+  PRIMARY KEY (id_commentaire),
+  UNIQUE KEY uq_commentaire_publication (id_commentaire, id_publication),
+  KEY idx_commentaire_fil (id_publication, id_commentaire_parent, date_creation),
+  CONSTRAINT fk_commentaire_publication FOREIGN KEY (id_publication)
+    REFERENCES publication (id_publication) ON DELETE CASCADE,
+  CONSTRAINT fk_commentaire_utilisateur FOREIGN KEY (id_utilisateur)
+    REFERENCES utilisateur (id_utilisateur) ON DELETE SET NULL,
+  CONSTRAINT fk_commentaire_parent FOREIGN KEY (id_commentaire_parent, id_publication)
+    REFERENCES commentaire (id_commentaire, id_publication) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE publication_like (
+  id_publication INT UNSIGNED NOT NULL,
+  id_utilisateur INT UNSIGNED NOT NULL,
+  date_creation DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id_publication, id_utilisateur),
+  CONSTRAINT fk_publication_like_publication FOREIGN KEY (id_publication)
+    REFERENCES publication (id_publication) ON DELETE CASCADE,
+  CONSTRAINT fk_publication_like_utilisateur FOREIGN KEY (id_utilisateur)
+    REFERENCES utilisateur (id_utilisateur) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+ALTER TABLE signalement
+  ADD COLUMN id_commentaire INT UNSIGNED DEFAULT NULL,
+  ADD CONSTRAINT fk_signalement_commentaire FOREIGN KEY (id_commentaire, id_publication)
+    REFERENCES commentaire (id_commentaire, id_publication) ON DELETE CASCADE;
+
+-- Début du bloc « Mise à jour For You »
+-- Sur une base qui possède déjà les likes et les commentaires, exécuter uniquement ce bloc une fois.
+-- Les likes existants gardent une catégorie d’intérêt NULL car ils n’ont pas crédité de points.
+ALTER TABLE publication_like
+  ADD COLUMN categorie_interet ENUM('Petite victoire', 'Discussion', 'Conseil') DEFAULT NULL;
+
+ALTER TABLE commentaire
+  ADD COLUMN jeton_creation CHAR(32) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
+  ADD UNIQUE KEY uq_commentaire_creation (id_publication, id_utilisateur, jeton_creation);
+
+CREATE TABLE preference_publication (
+  id_preference INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  id_utilisateur INT UNSIGNED NOT NULL,
+  categorie ENUM('Petite victoire', 'Discussion', 'Conseil') NOT NULL,
+  score INT UNSIGNED NOT NULL DEFAULT 0,
+  PRIMARY KEY (id_preference),
+  UNIQUE KEY uq_preference_publication_utilisateur_categorie (id_utilisateur, categorie)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- Fin du bloc « Mise à jour For You »
+
+
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;

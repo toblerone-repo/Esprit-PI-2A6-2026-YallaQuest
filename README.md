@@ -56,6 +56,8 @@ Le modèle [`Utilisateur`](Models/utilisateur.php) convertit les lignes SQL en o
 
 Pour une base existante dont les publications ont seulement une date, exécutez l’instruction `ALTER TABLE` qui ajoute `heure_publication` dans [`yalla_quest.sql`](yalla_quest.sql).
 
+Sur une base existante qui possède déjà les likes et les commentaires, exécutez une seule fois le bloc « Mise à jour For You » de [`yalla_quest.sql`](yalla_quest.sql) pour installer la recommandation.
+
 ## Exécution
 
 - **Accueil.** Ouvrez [YallaQuest](http://localhost/Esprit-PI-2A6-2026-YallaQuest/index.php). Si votre dossier porte un autre nom, utilisez ce nom dans l’adresse.

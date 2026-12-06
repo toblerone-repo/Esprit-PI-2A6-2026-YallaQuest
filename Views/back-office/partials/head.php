@@ -50,7 +50,7 @@ $currentPage = $currentPage ?? '';
     <link rel="stylesheet" href="../../css/back-objectifs-styles.css">
     <?php endif; ?>
 
-    <?php if ($currentPage === 'guildes'): ?>
+    <?php if (in_array($currentPage, ['guildes', 'publications', 'signalements', 'statistiques-communaute'], true)): ?>
     <link rel="stylesheet" href="../../css/guilde.css">
     <?php endif; ?>
 
@@ -70,17 +70,12 @@ $currentPage = $currentPage ?? '';
     <link rel="stylesheet" href="../../css/quetes.css">
     <?php endif; ?>
 
-    <?php if ($currentPage === 'publications' || $currentPage === 'signalements'): ?>
-    <link rel="stylesheet" href="../../css/communaute-base.css">
+    <?php if (in_array($currentPage, ['publications', 'signalements', 'statistiques-communaute'], true)): ?>
     <link rel="stylesheet" href="../../css/communaute-admin.css">
     <?php endif; ?>
   </head>
 
-  <?php if ($currentPage === 'publications' || $currentPage === 'signalements'): ?>
-  <body class="yq-community-page">
-  <?php else: ?>
   <body>
-  <?php endif; ?>
     <!-- ======== Preloader =========== -->
     <div id="preloader">
       <div class="spinner"></div>
