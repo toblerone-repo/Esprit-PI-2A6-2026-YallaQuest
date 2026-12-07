@@ -1019,3 +1019,13 @@ html:where([data-yq-page="guildes"]) { -webkit-text-size-adjust: 100%; text-size
 @media (max-width: 860px) { :where(html[data-yq-page="guildes"]) .gform { grid-template-columns: minmax(0, 1fr); } }
 :where(html[data-yq-page="guildes"]) .gnotice.err { background: #2b2414; color: #f3e2bf; border: 1px solid var(--gold); }
 :where(html[data-yq-page="guildes"]) .inline-form { display: inline-flex; margin: 0; }
+
+/* ---------- Back Office guildes : modifier / supprimer (guilde_admin.php) ---------- */
+:where(html:not([data-yq-page="guildes"])) .gadmin-flash { margin: 0 0 20px; padding: 12px 16px; border-radius: 12px; background: var(--accent); color: #000; font-weight: 600; }
+:where(html:not([data-yq-page="guildes"])) .gadmin-flash.err { background: var(--danger-bg); color: #f3d6d6; border: 1px solid var(--danger-line); }
+:where(html:not([data-yq-page="guildes"])) .gadmin-actions { white-space: nowrap; }
+:where(html:not([data-yq-page="guildes"])) .gadmin-actions details { display: inline-block; vertical-align: top; margin: 0 6px 6px 0; }
+:where(html:not([data-yq-page="guildes"])) .gadmin-actions summary { list-style: none; cursor: pointer; }
+:where(html:not([data-yq-page="guildes"])) .gadmin-actions summary::-webkit-details-marker { display: none; }
+:where(html:not([data-yq-page="guildes"])) .gadmin-form { display: grid; gap: 12px; width: min(340px, 80vw); margin-top: 10px; padding: 14px; border: 1px solid var(--rule); border-radius: 12px; background: var(--surface); white-space: normal; }
+:where(html:not([data-yq-page="guildes"])) .gadmin-form p { margin: 0; color: var(--muted); font-size: 13px; }

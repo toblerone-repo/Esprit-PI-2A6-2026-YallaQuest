@@ -480,6 +480,161 @@ class GuildeC
         }
     }
 
+    // ==============================================================
+    // ADMINISTRATION (Back Office) : MODIFIER / SUPPRIMER UNE GUILDE
+    // ==============================================================
+
+    public function getGuilde(int $idGuilde): ?array
+    {
+        $row = $this->executer('SELECT id_guilde, nom, description FROM guilde WHERE id_guilde = :g', ['g' => $idGuilde])->fetch();
+        return $row ?: null;
+    }
+
+    // Mêmes règles que la création ; la guilde peut garder son propre nom.
+    public function verifierModificationGuilde(int $idGuilde, array $data): array
+    {
+        if ($this->getGuilde($idGuilde) === null) {
+            return ['general' => 'Cette guilde n’existe pas.'];
+        }
+        $errors = [];
+        $nom = self::espaces((string) ($data['nom'] ?? ''));
+        $description = trim((string) ($data['description'] ?? ''));
+        if ($nom === '') {
+            $errors['nom'] = 'Le nom de la guilde est obligatoire.';
+        } elseif (mb_strlen($nom) < 3 || mb_strlen($nom) > 100) {
+            $errors['nom'] = 'Le nom doit contenir de 3 à 100 caractères.';
+        } elseif (!preg_match("/^[\p{L}\p{N}][\p{L}\p{N} '’\-]*$/u", $nom)) {
+            $errors['nom'] = 'Le nom ne peut contenir que des lettres, des chiffres, des espaces, des apostrophes et des tirets.';
+        } elseif ($this->executer('SELECT 1 FROM guilde WHERE nom = :nom AND id_guilde <> :g LIMIT 1', ['nom' => $nom, 'g' => $idGuilde])->fetchColumn()) {
+            $errors['nom'] = 'Une autre guilde porte déjà ce nom.';
+        }
+        if (mb_strlen($description) > 300) {
+            $errors['description'] = 'La description ne doit pas dépasser 300 caractères.';
+        }
+        return $errors;
+    }
+
+    // Update : l'objet Guilde est lu par ses getters et envoyé dans une requête préparée.
+    public function modifierGuilde(Guilde $guilde): bool
+    {
+        try {
+            $this->executer('UPDATE guilde SET nom = :nom, description = :description WHERE id_guilde = :id', [
+                'nom' => $guilde->getNom(),
+                'description' => $guilde->getDescription() !== '' ? $guilde->getDescription() : null,
+                'id' => $guilde->getId(),
+            ]);
+            return true;
+        } catch (PDOException $e) {
+            return false;
+        }
+    }
+
+    // Delete : dans une transaction, on détache d'abord les membres et on supprime les propositions (et leurs votes,
+    // par ON DELETE CASCADE) ; candidatures, événements et journal de la guilde partent en cascade avec la guilde.
+    // Les quêtes restent dans le catalogue (elles relèvent du module Quêtes).
+    public function supprimerGuilde(int $idGuilde): bool
+    {
+        try {
+            $this->db->beginTransaction();
+            if ($this->executer('SELECT id_guilde FROM guilde WHERE id_guilde = :g FOR UPDATE', ['g' => $idGuilde])->fetch() === false) {
+                $this->db->rollBack();
+                return false;
+            }
+            $this->executer('UPDATE utilisateur SET id_guilde = NULL WHERE id_guilde = :g', ['g' => $idGuilde]);
+            $this->executer('DELETE FROM adherer WHERE id_guilde = :g', ['g' => $idGuilde]);
+            $this->executer('DELETE FROM proposition WHERE id_guilde = :g', ['g' => $idGuilde]);
+            $stmt = $this->executer('DELETE FROM guilde WHERE id_guilde = :g', ['g' => $idGuilde]);
+            $this->db->commit();
+            return $stmt->rowCount() === 1;
+        } catch (PDOException $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            return false;
+        }
+    }
+
+    // ==============================================================
+    // ADMINISTRATION (Back Office) : MODIFIER / SUPPRIMER UNE PROPOSITION
+    // ==============================================================
+
+    // Proposition + sa quête (jointure), pour construire les objets à modifier.
+    public function getPropositionAdmin(int $idProposition): ?array
+    {
+        $row = $this->executer(
+            'SELECT p.id_proposition, p.id_guilde, p.id_quete, p.date_proposition, p.date_limite_vote,
+                    q.titre, q.difficulte, q.xp, q.id_categorie, q.id_competence
+             FROM proposition p JOIN quete q ON q.id_quete = p.id_quete
+             WHERE p.id_proposition = :p', ['p' => $idProposition])->fetch();
+        return $row ?: null;
+    }
+
+    // Titre, difficulté, XP de la quête et date de fin du vote. Une date passée clôt le vote tout de suite.
+    public function verifierModificationProposition(int $idProposition, array $data): array
+    {
+        $p = $this->getPropositionAdmin($idProposition);
+        if ($p === null) {
+            return ['general' => 'Cette proposition n’existe pas.'];
+        }
+        $errors = [];
+        $titre = self::espaces((string) ($data['titre'] ?? ''));
+        $xp = trim((string) ($data['xp'] ?? ''));
+        $dateLimite = trim((string) ($data['date_limite_vote'] ?? ''));
+        if (mb_strlen($titre) < 3 || mb_strlen($titre) > 150) {
+            $errors['titre'] = 'Le titre doit contenir de 3 à 150 caractères.';
+        }
+        if (!in_array((string) ($data['difficulte'] ?? ''), self::DIFFICULTES, true)) {
+            $errors['difficulte'] = 'Choisissez une difficulté.';
+        }
+        if (!preg_match('/^\d{1,4}$/', $xp) || (int) $xp < self::XP_MIN || (int) $xp > self::XP_MAX) {
+            $errors['xp'] = 'Les XP doivent être un nombre entier entre ' . self::XP_MIN . ' et ' . self::XP_MAX . '.';
+        }
+        $d = DateTimeImmutable::createFromFormat('!Y-m-d', $dateLimite);
+        if ($d === false || $d->format('Y-m-d') !== $dateLimite) {
+            $errors['date_limite_vote'] = 'Indiquez une date de fin de vote valide.';
+        } elseif ($dateLimite < (string) $p['date_proposition']) {
+            $errors['date_limite_vote'] = 'La fin du vote ne peut pas précéder la date de la proposition.';
+        } elseif ($d > (new DateTimeImmutable($this->aujourdhui()))->modify('+' . self::VOTE_JOURS_MAX . ' days')) {
+            $errors['date_limite_vote'] = 'Le vote ne peut pas durer plus de ' . self::VOTE_JOURS_MAX . ' jours.';
+        }
+        return $errors;
+    }
+
+    // Update sur les deux tables liées (quete et proposition), dans une transaction.
+    public function modifierProposition(Quete $quete, Proposition $proposition): bool
+    {
+        try {
+            $this->db->beginTransaction();
+            $this->executer('UPDATE quete SET titre = :titre, difficulte = :difficulte, xp = :xp WHERE id_quete = :q', [
+                'titre' => $quete->getTitre(),
+                'difficulte' => $quete->getDifficulte(),
+                'xp' => $quete->getXp(),
+                'q' => $quete->getId(),
+            ]);
+            $this->executer('UPDATE proposition SET date_limite_vote = :dl WHERE id_proposition = :p', [
+                'dl' => $proposition->getDateLimiteVote(),
+                'p' => $proposition->getId(),
+            ]);
+            $this->db->commit();
+            return true;
+        } catch (PDOException $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            return false;
+        }
+    }
+
+    // Delete : les votes partent avec la proposition (ON DELETE CASCADE sur voter) ; la quête reste au catalogue.
+    public function supprimerProposition(int $idProposition): bool
+    {
+        try {
+            return $this->executer('DELETE FROM proposition WHERE id_proposition = :p', ['p' => $idProposition])->rowCount() === 1;
+        } catch (PDOException $e) {
+            return false;
+        }
+    }
+
     // Votes par proposition : [id_proposition => [['id_utilisateur', 'nom_affiche', 'reponse_vote', 'date_vote'], ...]]
     public function listVotes(): array
     {

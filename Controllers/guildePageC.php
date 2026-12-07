@@ -62,6 +62,7 @@ class GuildePageC
     public static function afficherAdmin(): array
     {
         try {
+            self::recevoirAdmin();
             $guildeC = new GuildeC();
             $guildes = $guildeC->listGuildes();
             $propositions = $guildeC->listPropositions();
@@ -75,7 +76,72 @@ class GuildePageC
             'nbEnVote' => self::compterStatut($propositions, 'en_vote'),
             'nbAdoptees' => self::compterStatut($propositions, 'adoptee'),
             'places' => array_sum(array_column($guildes, 'capacite')),
+            'flashAdmin' => self::flashAdmin(),
         ];
+    }
+
+    // Back Office : modifier ou supprimer une guilde ou une proposition. La vue envoie un champ caché « form »,
+    // le contrôleur valide, construit l'objet du modèle (setters / constructeur), appelle GuildeC, puis redirige.
+    private static function recevoirAdmin(): void
+    {
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+            return;
+        }
+        $guildeC = new GuildeC();
+        $id = self::identifiant('id');
+        switch (self::champ('form')) {
+            case 'modifier_guilde':
+                $data = ['nom' => GuildeC::espaces(self::champ('nom')), 'description' => self::champ('description')];
+                $erreurs = $guildeC->verifierModificationGuilde($id, $data);
+                if ($erreurs) {
+                    $resultat = [false, implode(' ', $erreurs)];
+                    break;
+                }
+                $guilde = new Guilde($data['nom'], $data['description'], 0, '', $id);
+                $resultat = $guildeC->modifierGuilde($guilde)
+                    ? [true, 'La guilde « ' . $guilde->getNom() . ' » est modifiée.']
+                    : [false, 'La guilde n’a pas pu être modifiée. Réessayez.'];
+                break;
+            case 'supprimer_guilde':
+                $g = $guildeC->getGuilde($id);
+                $resultat = $g && $guildeC->supprimerGuilde($id)
+                    ? [true, 'La guilde « ' . $g['nom'] . ' » est supprimée. Ses membres sont sans guilde.']
+                    : [false, 'La guilde n’a pas pu être supprimée.'];
+                break;
+            case 'modifier_proposition':
+                $data = ['titre' => GuildeC::espaces(self::champ('titre')), 'difficulte' => self::champ('difficulte'),
+                         'xp' => self::champ('xp'), 'date_limite_vote' => self::champ('date_limite_vote')];
+                $erreurs = $guildeC->verifierModificationProposition($id, $data);
+                if ($erreurs) {
+                    $resultat = [false, implode(' ', $erreurs)];
+                    break;
+                }
+                $p = $guildeC->getPropositionAdmin($id);
+                $quete = new Quete($data['titre'], $data['difficulte'], (int) $data['xp'], (int) $p['id_categorie'], (int) $p['id_competence'], (int) $p['id_quete']);
+                $proposition = new Proposition((int) $p['id_guilde'], (int) $p['id_quete'], (string) $p['date_proposition'], $data['date_limite_vote'], $id);
+                $resultat = $guildeC->modifierProposition($quete, $proposition)
+                    ? [true, 'La proposition « ' . $quete->getTitre() . ' » est modifiée.']
+                    : [false, 'La proposition n’a pas pu être modifiée. Réessayez.'];
+                break;
+            case 'supprimer_proposition':
+                $p = $guildeC->getPropositionAdmin($id);
+                $resultat = $p && $guildeC->supprimerProposition($id)
+                    ? [true, 'La proposition « ' . $p['titre'] . ' » est supprimée (la quête reste au catalogue).']
+                    : [false, 'La proposition n’a pas pu être supprimée.'];
+                break;
+            default:
+                return;
+        }
+        $_SESSION['guilde_admin_flash'] = ['ok' => $resultat[0], 'message' => $resultat[1]];
+        header('Location: guilde_admin.php', true, 303);
+        exit;
+    }
+
+    private static function flashAdmin(): ?array
+    {
+        $flash = $_SESSION['guilde_admin_flash'] ?? null;
+        unset($_SESSION['guilde_admin_flash']);
+        return $flash;
     }
 
     private static function compterStatut(array $propositions, string $statut): int
