@@ -121,7 +121,6 @@ class QueteC
                 'id_comp' => $quete->getIdComp(),
                 'id' => $id
             ]);
-            echo $query->rowCount() . " records UPDATED";
         } catch (PDOException $e) {
             $e->getMessage();
         }
