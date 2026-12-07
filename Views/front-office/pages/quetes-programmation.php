@@ -163,17 +163,6 @@ $pas_de_prog = count($programmation) === 0 ? true : false;
                 <button name="quete-surprise" class="surprise-btn submit-btn">Quête surprise!</button>
             </form>
 
-            <!-- <div class="dropdown">
-                <button class="btn submit-btn dropdown-toggle" type="button" id="dropdownMenuButton" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                    Trier selon
-                </button>
-                <div class="dropdown-menu" aria-labelledby="dropdownMenuButton">
-                    <a class="dropdown-item" href="#">Difficulté - Ordre Croissant</a>
-                    <a class="dropdown-item" href="#">Difficulté - Ordre Décroissant</a>
-                    <a class="dropdown-item" href="#">XP - Ordre Croissant</a>
-                    <a class="dropdown-item" href="#">XP - Ordre Décroissant</a>
-                </div>
-            </div> -->
         </div>
         <div id="ajouter-queteprog-div">
             <div class="container form-container" id="ajout-1quete-form">
