@@ -27,8 +27,7 @@ require_once __DIR__ . '/../Models/quete.php';
 require_once __DIR__ . '/../Models/proposition.php';
 require_once __DIR__ . '/../Models/guildeMembre.php';
 require_once __DIR__ . '/../Models/guildeVote.php';
-require_once __DIR__ . '/guildeMetiers/guildeNiveauXpC.php';     // places selon le niveau
-require_once __DIR__ . '/guildeMetiers/guildeCandidatureC.php';  // guildes sur candidature
+require_once __DIR__ . '/guildeMetiers.php';   // métiers : places selon le niveau, guildes sur candidature
 
 class GuildeC
 {

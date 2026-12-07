@@ -7,10 +7,7 @@ if (PHP_SAPI !== 'cli') {
     http_response_code(404);
     exit;
 }
-foreach (['NiveauXp', 'Evenement', 'Inactivite', 'Classement'] as $metier) {
-    require_once __DIR__ . "/../Controllers/guildeMetiers/guilde{$metier}C.php";
-}
-require_once __DIR__ . '/../Controllers/guildeMetiers/guildeEmailC.php';
+require_once __DIR__ . '/../Controllers/guildeMetiers.php';
 
 if (!GuildeMetierC::installe()) {
     fwrite(STDERR, "Importez d'abord guilde_metiers.sql.\n");

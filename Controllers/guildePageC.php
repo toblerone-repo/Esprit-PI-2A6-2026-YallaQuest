@@ -1,7 +1,7 @@
 <?php
 // Guildes : contrôleur des pages guildes.php et guilde_admin.php (cycle MVC du cours : la vue envoie la requête,
 // le contrôleur la valide, appelle les contrôleurs des tables, puis transmet à la vue les données à afficher).
-// Aucun SQL ici (il est dans GuildeC et guildeMetiers/) et aucun HTML (il est dans les vues).
+// Aucun SQL ici (il est dans GuildeC et guildeMetiers.php) et aucun HTML (il est dans les vues).
 
 require_once __DIR__ . '/guildeC.php';
 require_once __DIR__ . '/utilisateurC.php';
@@ -9,13 +9,7 @@ require_once __DIR__ . '/../Models/guilde.php';
 require_once __DIR__ . '/../Models/quete.php';
 require_once __DIR__ . '/../Models/proposition.php';
 require_once __DIR__ . '/../Models/guildeVote.php';
-require_once __DIR__ . '/guildeMetiers/guildeNiveauXpC.php';
-require_once __DIR__ . '/guildeMetiers/guildeRecommandationC.php';
-require_once __DIR__ . '/guildeMetiers/guildeClassementC.php';
-require_once __DIR__ . '/guildeMetiers/guildeCandidatureC.php';
-require_once __DIR__ . '/guildeMetiers/guildeInactiviteC.php';
-require_once __DIR__ . '/guildeMetiers/guildeEvenementC.php';
-require_once __DIR__ . '/guildeMetiers/guildeChatbotC.php';
+require_once __DIR__ . '/guildeMetiers.php';
 
 class GuildePageC
 {
