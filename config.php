@@ -5,7 +5,7 @@ class config
     public static function getConnexion(bool $throwOnError = false)
     {
         if (!isset(self::$pdo)) {
-            $servername="localhost";
+            $servername="127.0.0.1"; // TCP : ne dépend pas de l’emplacement du socket MySQL (Kettle)
             $username="root";
             $password ="";
             // [DARINE · CORRECTION] "gestionproduits" (base de l'exemple du cours) -> "yalla_quest",
