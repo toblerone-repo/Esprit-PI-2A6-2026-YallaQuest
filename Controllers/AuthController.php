@@ -371,7 +371,7 @@ class AuthController
     // MICROSOFT AUTHENTICATOR CONFIGURATION
     // ==============================================================
 
-    // Dorra: Retrieve the private encryption key
+    // Dorra: Récupérer la clé de chiffrement privée
     private function getTotpEncryptionKey(): string
     {
         if (
@@ -391,7 +391,7 @@ class AuthController
     }
 
 
-    // Dorra: Encrypt the TOTP secret before storing it in MySQL
+    // Dorra: Chiffrer le secret TOTP avant de l’enregistrer dans MySQL
     private function encryptTotpSecret(string $secret): string
     {
         $key = $this->getTotpEncryptionKey();
@@ -404,7 +404,7 @@ class AuthController
     }
 
 
-    // Dorra: Check whether Microsoft Authenticator is configured for a user
+    // Dorra: Vérifier si Microsoft Authenticator est configuré pour l’utilisateur
     public function isAuthenticatorEnabled(int $userId): bool
     {
         $stmt = $this->db->prepare(
@@ -419,7 +419,7 @@ class AuthController
     }
 
 
-    // Dorra: Prepare the secret and QR code for the configuration page
+    // Dorra: Préparer le secret et le code QR pour la page de configuration
     public function prepareAuthenticatorSetup(): array
     {
         self::requireAuth();
@@ -507,7 +507,7 @@ class AuthController
     }
 
 
-    // Dorra: Verify the first Authenticator code and activate the configuration
+    // Dorra: Vérifier le premier code Authenticator et activer la configuration
     public function confirmAuthenticatorSetup(array $post): ?string
     {
         self::requireAuth();
@@ -588,7 +588,7 @@ class AuthController
 
     // Microsoft Authenticator login and deactivation
 
-    // Dorra: Recover the original TOTP secret from the stored encrypted value
+    // Dorra: Déchiffrer le secret TOTP enregistré
     private function decryptTotpSecret(string $stored): string
     {
         $data = base64_decode($stored, true);
@@ -613,7 +613,7 @@ class AuthController
         return $secret;
     }
 
-    // Dorra: Verify a stored TOTP code and atomically consume its time step
+    // Dorra: Vérifier le code TOTP et marquer son intervalle comme utilisé de façon atomique
     private function verifyStoredAuthenticatorCode(int $userId, ?string $code, bool $disable = false): ?string
     {
         if ($code === null || !preg_match('/\A[0-9]{6}\z/', $code)) {
@@ -682,7 +682,7 @@ class AuthController
         }
     }
 
-    // Dorra: Complete a pending login with an Authenticator code
+    // Dorra: Finaliser la connexion en attente avec un code Authenticator
     public function verifyAuthenticatorAuthentication(array $post): ?string
     {
         self::requirePendingAuth();
@@ -710,7 +710,7 @@ class AuthController
         return null;
     }
 
-    // Dorra: Disable Authenticator after verifying a fresh code
+    // Dorra: Désactiver Authenticator après vérification d’un nouveau code
     public function disableAuthenticator(array $post): ?string
     {
         self::requireAuth();
@@ -746,7 +746,7 @@ class AuthController
     // FACIAL RECOGNITION — LUXAND.CLOUD
     // ==============================================================
 
-    // Dorra: Read the private configuration and verified provider contract
+    // Dorra: Lire la configuration privée et les formats de réponse vérifiés du fournisseur
     private function getFaceConfig(): array
     {
         if (!extension_loaded('curl') || !extension_loaded('fileinfo') ||
@@ -764,7 +764,7 @@ class AuthController
         return $config;
     }
 
-    // Dorra: Read a specific value from a provider response without guessing fields
+    // Dorra: Lire une valeur de la réponse du fournisseur à partir du chemin configuré
     private function faceResponseValue(array $data, $path)
     {
         if (!is_array($path)) {
@@ -780,7 +780,7 @@ class AuthController
         return $data;
     }
 
-    // Dorra: Check exact, documented success values
+    // Dorra: Vérifier les valeurs exactes qui indiquent une réussite selon la documentation
     private function faceResponseMatches(array $data, $checks): bool
     {
         if (!is_array($checks) || $checks === []) {
@@ -796,7 +796,7 @@ class AuthController
         return true;
     }
 
-    // Dorra: Validate the captured JPEG without writing it to disk
+    // Dorra: Valider la capture JPEG en mémoire
     private function getFacePhoto(array $post): \CURLStringFile
     {
         $image = $post['face_photo'] ?? null;
@@ -819,7 +819,7 @@ class AuthController
         return new \CURLStringFile($bytes, 'capture.jpg', 'image/jpeg');
     }
 
-    // Dorra: Make an authenticated HTTPS request to the fixed Luxand API host
+    // Dorra: Envoyer une requête HTTPS authentifiée à l’hôte fixe de l’API Luxand
     private function callFaceApi(array $config, string $method, string $path, array $fields = []): array
     {
         $allowed = [
@@ -864,7 +864,7 @@ class AuthController
         }
     }
 
-    // Dorra: Require exactly one face and a positive liveness decision on the same image
+    // Dorra: Exiger un seul visage et un résultat positif au test de présence réelle sur la même image
     private function checkLiveFace(array $config, \CURLStringFile $photo): bool
     {
         $contract = $config['contract'];
@@ -877,13 +877,13 @@ class AuthController
         return $this->faceResponseMatches($live['data'], $contract['live_checks'] ?? null);
     }
 
-    // Dorra: Validate a provider person identifier
+    // Dorra: Valider l’identifiant de personne fourni par Luxand
     private function validFaceId($id): bool
     {
         return is_string($id) && preg_match('/\A[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\z/', $id) === 1;
     }
 
-    // Dorra: Read a user's saved facial registration
+    // Dorra: Lire la référence faciale enregistrée pour l’utilisateur
     private function getFaceId(int $userId): ?string
     {
         $stmt = $this->db->prepare('SELECT face_id FROM utilisateur WHERE id_utilisateur = :id');
@@ -892,13 +892,13 @@ class AuthController
         return is_string($id) ? $id : null;
     }
 
-    // Dorra: Check whether the user has a saved registration
+    // Dorra: Vérifier si l’utilisateur dispose d’une référence faciale enregistrée
     public function isFaceEnabled(int $userId): bool
     {
         return $this->getFaceId($userId) !== null;
     }
 
-    // Dorra: Limit external API attempts during the current browser session
+    // Dorra: Limiter les appels à l’API pendant la session du navigateur
     private function allowFaceAttempt(string $operation): bool
     {
         $now = time();
@@ -915,7 +915,7 @@ class AuthController
         return true;
     }
 
-    // Dorra: Delete one specific remote registration and require confirmed success
+    // Dorra: Supprimer une référence précise chez Luxand et vérifier la confirmation
     private function deleteRemoteFace(array $config, string $faceId): void
     {
         if (!$this->validFaceId($faceId)) {
@@ -930,7 +930,7 @@ class AuthController
         }
     }
 
-    // Dorra: Enroll the authenticated, consenting ordinary user
+    // Dorra: Enregistrer la référence faciale d’un membre authentifié et consentant
     public function configureFace(array $post): ?string
     {
         self::requireAuth();
@@ -999,7 +999,7 @@ class AuthController
         }
     }
 
-    // Dorra: Identify a single enrolled ordinary user and complete an independent login
+    // Dorra: Identifier un seul membre inscrit et finaliser sa connexion sans mot de passe
     public function loginWithFace(array $post): ?string
     {
         self::getCsrfToken();
@@ -1056,7 +1056,7 @@ class AuthController
         }
     }
 
-    // Dorra: Remove only the current user's facial registration
+    // Dorra: Supprimer uniquement la référence faciale de l’utilisateur connecté
     public function disableFace(): ?string
     {
         self::requireAuth();
