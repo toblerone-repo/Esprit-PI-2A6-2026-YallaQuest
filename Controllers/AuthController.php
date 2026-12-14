@@ -81,6 +81,16 @@ class AuthController
         return isset($_SESSION['user_id']);
     }
 
+    public static function requirePendingAuth()
+    {
+        self::getCsrfToken();
+
+        if (!isset($_SESSION['pending_user_id']) || self::isAuthenticated()) {
+            header('Location: ' . self::basePath() . '/index.php?action=login');
+            exit;
+        }
+    }
+
     // ==============================================================
     // LOGIN
     // ==============================================================
@@ -134,16 +144,26 @@ class AuthController
         // Protection contre la fixation de session
         session_regenerate_id(true);
 
+        // Dorra: Authentification en attente de la deuxième vérification
+
+        $_SESSION['pending_user_id']       = $user->getId();
+        $_SESSION['last_activity'] = time();
+        unset($_SESSION['csrf_token']);
+
+        return [];
+    }
+    //Dorra: Authentification après reconnaissance faciale et après la deuxième vérification
+    private function completeAuthentication(Utilisateur $user)
+    {
+        session_regenerate_id(true);
         $_SESSION['user_id']       = $user->getId();
         $_SESSION['username']      = $user->getPrenom() . ' ' . $user->getNom();
         $_SESSION['role']          = $user->getRole();
         $_SESSION['last_activity'] = time();
         $_SESSION['utilisateur'] = ['id' => $user->getId(), 'id_utilisateur' => $user->getId(), 'nom' => $user->getNom(), 'prenom' => $user->getPrenom(), 'mail' => $user->getEmail(), 'role' => $user->getRole()];
-        unset($_SESSION['csrf_token']);
 
-        return [];
+        unset($_SESSION['pending_user_id'], $_SESSION['csrf_token']);
     }
-
     // ==============================================================
     // LOGOUT
     // ==============================================================
@@ -153,8 +173,15 @@ class AuthController
         $_SESSION = [];
         if (ini_get('session.use_cookies')) {
             $params = session_get_cookie_params();
-            setcookie(session_name(), '', time() - 42000,
-                $params['path'], $params['domain'], $params['secure'], $params['httponly']);
+            setcookie(
+                session_name(),
+                '',
+                time() - 42000,
+                $params['path'],
+                $params['domain'],
+                $params['secure'],
+                $params['httponly']
+            );
         }
         session_destroy();
     }
@@ -233,5 +260,4 @@ class AuthController
             exit('Accès refusé : permissions insuffisantes.');
         }
     }
-
 }

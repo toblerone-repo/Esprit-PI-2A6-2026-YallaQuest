@@ -10,13 +10,14 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
     ini_set('session.cookie_secure', !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' ? '1' : '0');
     session_start();
 }
-$sessionLifetime = 1800; // 30 minutes d'inactivité (en secondes)
+$sessionLifetime = 10; // 30 minutes d'inactivité (en secondes)
 if (!defined('YQ_SESSION_DUREE')) {
     define('YQ_SESSION_DUREE', $sessionLifetime);   // lu par le compteur d'inactivité du front-office
 }
 // Intégration : seule une session CONNECTÉE expire. Un visiteur (page de connexion, inscription)
 // garde sa session et donc son jeton CSRF, même s'il met plus longtemps que la durée à remplir le formulaire.
-if (isset($_SESSION['last_activity'], $_SESSION['user_id']) && time() - $_SESSION['last_activity'] > $sessionLifetime) {
+//L'utilisateur partiellement authentifié garde également sa session
+if ((isset($_SESSION['last_activity'], $_SESSION['user_id']) || isset($_SESSION['pending_user_id'])) && time() - $_SESSION['last_activity'] > $sessionLifetime) {
     $_SESSION = [];
     session_destroy();
     session_start();

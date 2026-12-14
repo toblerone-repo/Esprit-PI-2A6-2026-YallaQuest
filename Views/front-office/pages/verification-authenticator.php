@@ -11,7 +11,7 @@ if (
     exit('Jeton de sécurité invalide. Rechargez la page.');
 }
 
-AuthController::requireAuth();
+AuthController::requirePendingAuth();
 
 ?>
 

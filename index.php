@@ -57,12 +57,7 @@ switch ($action) {
             $email = is_string($_POST['email'] ?? null) ? trim($_POST['email']) : '';
             $errors = $authController->login($_POST);
             if (empty($errors)) {
-                // Admin : directement au back-office (liste des aventuriers) ; utilisateur : son espace.
-                if (($_SESSION['role'] ?? '') === 'admin') {
-                    header('Location: Views/back-office/pages/listuser.php');
-                } else {
-                    header('Location: index.php?action=dashboard');
-                }
+                header('Location: Views/front-office/pages/seconde-auth.php');
                 exit;
             }
         }
