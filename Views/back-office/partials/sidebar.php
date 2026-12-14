@@ -32,6 +32,8 @@ $boSidebarActions = [
 ];
 ?>
 <link rel="stylesheet" href="../../css/bo-sidebar.css">
+<link rel="stylesheet" href="../../css/yq-tokens.css?v=<?= (int) @filemtime(__DIR__ . '/../../css/yq-tokens.css') ?>">
+<link rel="stylesheet" href="../../css/yq-admin.css?v=<?= (int) @filemtime(__DIR__ . '/../../css/yq-admin.css') ?>">
 <nav class="bo-sidebar" aria-label="Back-office">
     <div class="bo-sidebar-brand">
         <img src="../../img/logo.jpeg" alt="" width="32" height="32">

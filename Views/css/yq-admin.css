@@ -1,0 +1,171 @@
+/* Habillage commun du back-office, chargé par Views/back-office/partials/sidebar.php après la feuille
+   de chaque page. Même langage que le front-office : noir, lilas pour les actions, or et sauge pour
+   les états, grands titres Playfair, étiquettes étroites, filets pointillés, angles légers.
+   Couleurs et mesures : yq-tokens.css. Aucune structure ni aucun formulaire n'est modifié. */
+
+/* ---------- variables des modules ---------- */
+:root body:has(.bo-sidebar) {
+  --fond: var(--ground); --releve: var(--raised); --bordure: var(--border); --filet: var(--rule); --controle: var(--control);
+  --texte: var(--text); --texte-doux: var(--text-soft); --gris: var(--muted); --lilas: var(--accent); --or: var(--gold); --sauge: var(--sage); --rouge: var(--rose);
+  --journal-noir: var(--ground); --journal-fond-carte: var(--surface); --journal-bordure: var(--border); --journal-lilas: var(--accent);
+  --journal-gris: var(--muted); --journal-blanc: var(--text); --journal-or: var(--gold); --journal-rouge: var(--rose);
+  --black-color: var(--ground); --pink-color: var(--accent); --ivory-color: var(--ivory); --gold-color: var(--gold); --green-color: var(--sage);
+  --accent-hover: var(--pink);
+  --radius-card: var(--yq-radius-card); --radius-control: var(--yq-radius); --rayon-carte: var(--yq-radius-card);
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  margin: 0;
+  background:
+    linear-gradient(to right, var(--ground) 38%, color-mix(in srgb, var(--ground) 62%, transparent) 78%) no-repeat,
+    linear-gradient(to bottom, transparent 240px, var(--ground) 560px) no-repeat,
+    url(../img/landing/heros.webp) right -220px top -40px / 1100px auto no-repeat,
+    var(--ground);
+  color: var(--text);
+  font-family: var(--font);
+}
+:root body .competences-admin {
+  --noir: var(--ground); --gris-fonce: var(--surface); --bordure: var(--border); --gris: var(--muted); --blanc: var(--text);
+  --lilas: var(--accent); --or: var(--gold); --rouge: var(--rose);
+  min-height: 0;
+  background: transparent;
+}
+:root body:has(.bo-sidebar) > :is(.app, .canvas, .competences-admin, .journal-admin, .backoffice-layout) { flex: 1 0 auto; width: 100%; min-width: 0; }
+:root body:has(.bo-sidebar) .app { min-height: 0; background: transparent; }
+:root body:has(.bo-sidebar) .app > .canvas { background: transparent; }
+:root body .backoffice-layout .main-content { background: transparent; }
+
+/* ---------- barre latérale ---------- */
+:root body .bo-sidebar {
+  --bo-sidebar-bg: var(--night); --bo-sidebar-border: var(--accent-track); --bo-sidebar-text: var(--text); --bo-sidebar-muted: var(--text-soft);
+  --bo-sidebar-hover: var(--accent-soft); --bo-sidebar-accent: var(--accent);
+  padding: 22px 0 20px;
+}
+:root body .bo-sidebar-brand { padding-inline: 20px; }
+:root body .bo-sidebar-brand img { border-radius: var(--yq-radius-card); }
+:root body .bo-sidebar-name { font: 600 20px/1 var(--cond); letter-spacing: .03em; text-transform: uppercase; }
+:root body .bo-sidebar-tag { color: var(--accent); font: 600 13px/1.2 var(--cond); letter-spacing: .08em; }
+:root body .bo-sidebar-links { gap: 0; }
+:root body .bo-sidebar .bo-sidebar-link { padding: 9px 20px; border-radius: 0; font: 600 15px/1.3 var(--cond); letter-spacing: .05em; text-transform: uppercase; }
+:root body .bo-sidebar .bo-sidebar-link:hover { color: var(--accent); }
+:root body .bo-sidebar .bo-sidebar-link[aria-current="page"] { background: var(--accent); color: var(--ground); }
+:root body .bo-sidebar .bo-sidebar-footer { padding: 16px 20px 0; }
+:root body .bo-sidebar :is(.bo-sidebar-front, .bo-sidebar-logout) { box-sizing: border-box; min-height: 40px; border-radius: var(--yq-radius); background: transparent; font: 600 14px/1.2 var(--font); }
+:root body .bo-sidebar .bo-sidebar-logout { border-color: color-mix(in srgb, var(--rose) 45%, transparent); color: var(--rose); }
+:root body .bo-sidebar .bo-sidebar-logout:hover { border-color: var(--rose); background: var(--rose); color: var(--ground); }
+:root body .bo-sidebar :is(a, button):focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+:root body .bo-sidebar .bo-sidebar-link[aria-current="page"]:focus-visible { outline-color: var(--ground); }
+
+/* ---------- en-tête et pied ---------- */
+:root body .bo-header { background: transparent; border-bottom: 1px solid var(--rule); color: var(--text); font-family: var(--font); }
+:root body .bo-header-brand strong { font: 600 17px/1 var(--cond); letter-spacing: .04em; text-transform: uppercase; }
+:root body .bo-header-tag { margin: 0; color: var(--accent); font: 600 14px/1 var(--cond); letter-spacing: .08em; }
+:root body .bo-header .bo-header-link { border-radius: var(--yq-radius); color: var(--text-soft); font: 600 15px/1 var(--cond); letter-spacing: .05em; text-transform: uppercase; }
+:root body .bo-header .bo-header-link:hover { background: var(--accent-soft); color: var(--accent); }
+:root body .bo-header .bo-header-link[aria-current="page"] { background: var(--accent); color: var(--ground); }
+:root body .bo-footer { flex: none; margin-top: auto; border: 0; background: var(--accent); color: var(--ground); font: 600 15px/1.4 var(--cond); letter-spacing: .04em; }
+
+/* ---------- titres ---------- */
+:root body:has(.bo-sidebar) :is(.title-row, .competences-admin-entete, .journal-entete-page) { margin-bottom: clamp(28px, 3.5vw, 48px); padding-top: clamp(16px, 2.5vw, 36px); }
+:root body:has(.bo-sidebar) :is(.title-row h1, .competences-admin h1, .journal-admin h1, #liste-categorie-titre, #liste-quete-titre, .delete-panel h1) {
+  font-family: var(--display);
+  font-size: clamp(2.5rem, 5vw, 4.25rem);
+  font-weight: 400;
+  line-height: 1.06;
+  letter-spacing: -.035em;
+  text-transform: none;
+  text-wrap: balance;
+}
+:root body:has(.bo-sidebar) :is(.kicker, .competences-admin-sur-titre, .journal-sous-titre) { margin-bottom: 10px; color: var(--text-soft); font: 600 15px/1.3 var(--cond); letter-spacing: .07em; text-transform: uppercase; }
+:root body:has(.bo-sidebar) .title-row .about { color: var(--text-soft); font-style: normal; }
+:root body:has(.bo-sidebar) :is(h2.section, .competences-admin h2, .journal-admin h2, .panel .section, .stats-breakdown h3) { font-family: var(--display); font-size: clamp(1.5rem, 2.2vw, 2rem); font-weight: 400; line-height: 1.15; letter-spacing: -.02em; }
+:root body:has(.bo-sidebar) dialog h2 { letter-spacing: -.02em; text-transform: none; }
+
+/* ---------- panneaux et chiffres ---------- */
+:root body:has(.bo-sidebar) :is(.panel, .sheet, .kpis, .form-sheet, .competences-admin-bloc, .journal-panneau, .stats-chiffre, .recherche-admin, dialog) { border-color: var(--border); border-radius: var(--yq-radius-card); }
+:root body:has(.bo-sidebar) :is(.panel, .sheet, .form-sheet, .competences-admin-bloc, .journal-panneau) { background: var(--surface); }
+:root body:has(.bo-sidebar) .kpis { overflow: hidden; }
+:root body:has(.bo-sidebar) .kpi-label,
+:root body .stats-libelle { color: var(--muted); font: 600 15px/1.3 var(--cond); letter-spacing: .06em; text-transform: uppercase; }
+:root body:has(.bo-sidebar) .kpi-value { font: 400 clamp(1.8rem, 2.5vw, 2.35rem)/1.1 var(--display); letter-spacing: -.02em; }
+:root body .stats-valeur { font: 400 clamp(1.6rem, 2.4vw, 2.2rem)/1.15 var(--display); letter-spacing: -.02em; }
+
+/* ---------- boutons ---------- */
+:root body:has(.bo-sidebar) :is(.btn, .competences-admin-bouton, .journal-bouton, .submit-btn, .btn-rechercher, .btn-reinitialiser) { border-radius: var(--yq-radius); font-family: var(--font); font-weight: 600; }
+:root body:has(.bo-sidebar) :is(.btn.primary, .competences-admin-bouton-principal, .journal-principal, .submit-btn, .btn-rechercher) { border: 1px solid var(--accent); background: var(--accent); color: var(--ground); }
+:root body:has(.bo-sidebar) :is(.btn.primary, .competences-admin-bouton-principal, .journal-principal, .submit-btn, .btn-rechercher):hover { border-color: var(--pink); background: var(--pink); color: var(--ground); }
+:root body:has(.bo-sidebar) .btn-reinitialiser { border: 1px solid var(--control); background: transparent; color: var(--text); }
+:root body:has(.bo-sidebar) :is(.btn:not(.primary), .competences-admin-bouton:not(.competences-admin-bouton-principal), .journal-bouton:not(.journal-principal), .btn-reinitialiser):hover { border-color: var(--accent); background: transparent; color: var(--accent); }
+:root body:has(.bo-sidebar) .btn.danger { border-color: color-mix(in srgb, var(--gold) 40%, transparent); color: var(--gold); }
+:root body:has(.bo-sidebar) .btn.danger:hover { border-color: var(--gold); color: var(--gold); }
+:root body:has(.bo-sidebar) .btn-role-admin:hover { border-color: var(--gold); background: var(--gold); color: var(--ground); }
+:root body .yq-community-admin .tabs .btn[aria-current="page"],
+:root body .yq-community-admin .stats-periods .btn[aria-current="page"] { border-color: var(--accent); background: var(--accent); color: var(--ground); }
+
+:root body:has(.bo-sidebar) :is(.title-row, .competences-admin-entete, .journal-entete-page) :is(.btn:not(.primary), .competences-admin-bouton:not(.competences-admin-bouton-principal), .journal-bouton:not(.journal-principal)) { border-color: var(--muted); background: var(--ground); }
+:root body:has(.bo-sidebar) :is(#form-recherche-quetes, #form-recherche-categories) .btn-rechercher { border: 1px solid var(--accent); background: var(--accent); color: var(--ground); }
+:root body:has(.bo-sidebar) :is(#form-recherche-quetes, #form-recherche-categories) .btn-rechercher:hover { border-color: var(--pink); background: var(--pink); }
+
+/* ---------- pastilles ---------- */
+:root body:has(.bo-sidebar) :is(.pill, .journal-nombre, .journal-statut, .competences-admin-pourcentage) { border-radius: 2px; font: 600 14px/1.2 var(--cond); letter-spacing: .04em; }
+
+/* ---------- tableaux ---------- */
+:root body:has(.bo-sidebar) :is(.table-wrap, .competences-admin-tableau, .journal-tableau, .backoffice-layout .container) th {
+  border-top: 0;
+  border-bottom: 1px solid var(--control);
+  background: transparent;
+  color: var(--muted);
+  font: 600 14px/1.3 var(--cond);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+:root body:has(.bo-sidebar) :is(.competences-admin-tableau, .journal-tableau, .backoffice-layout .container) td { border-top: 0; border-bottom: 1px dotted var(--control); background: transparent; color: var(--text); }
+@media (min-width: 861px) {
+  :root body:has(.bo-sidebar) .table-wrap td { border-bottom-style: dotted; border-bottom-color: var(--control); }
+}
+:root body:has(.bo-sidebar) :is(.table-wrap, .competences-admin-tableau, .journal-tableau, .backoffice-layout .container) tbody tr:hover td { background: var(--accent-soft); color: var(--text); }
+:root body .backoffice-layout .table-liste .action-btn { color: var(--accent); background: transparent; }
+:root body .backoffice-layout .table-liste tr:hover .action-btn { background: var(--ground); color: var(--accent); }
+:root body:has(.bo-sidebar) .journal-titre-groupe td { padding-top: 28px; color: var(--accent); font-family: var(--display); font-size: 1.3rem; }
+:root body:has(.bo-sidebar) :is(.journal-description, .competences-admin-description) { color: var(--muted); }
+:root body:has(.bo-sidebar) :is(.journal-tableau td.journal-quantite, .competences-admin-tableau td.competences-admin-totem, .competences-admin-totem) { color: var(--gold); }
+:root body .yq-community-admin .publications-table :is(th, td) { padding-inline: 6px; }
+:root body .yq-community-admin .publications-table .btn { padding-inline: 9px; }
+
+/* ---------- champs ---------- */
+:root body:has(.bo-sidebar) .form-sheet .input { width: 100%; }
+:root body:has(.bo-sidebar) :is(.input, .competences-admin-champ :is(input, select, textarea), .recherche-admin :is(input, select), .journal-champ :is(input, select, textarea), .recherche-champ .form-control, .recherche-champ .custom-select) { border-color: var(--control); border-radius: var(--yq-radius); background-color: var(--ground); color: var(--text); }
+:root body:has(.bo-sidebar) :is(input, textarea)::placeholder { color: var(--muted); opacity: 1; }
+:root body:has(.bo-sidebar) .recherche-admin { background: transparent; }
+:root body .backoffice-layout :is(#form-recherche-quetes, #form-recherche-categories) { border: 1px solid var(--border); border-radius: var(--yq-radius-card); background: var(--surface); }
+:root body .backoffice-layout .form-container { border-radius: var(--yq-radius-card); background: var(--ivory); color: var(--ground); }
+:root body .backoffice-layout .form-title { font-family: var(--display); letter-spacing: -.02em; }
+:root body:has(.bo-sidebar) :is(.notice, .alert, .feedback, .competences-admin-message, .journal-message, .avatar-preview-box) { border-radius: var(--yq-radius); }
+
+/* ---------- quêtes et catégories : bouton d'ajout et titre dans la page ---------- */
+:root body .backoffice-layout .main-content { max-width: none; padding: clamp(24px, 3vw, 44px) 32px 64px; }
+:root body .backoffice-layout .main-content > .container { max-width: none; padding-inline: 0; overflow-x: auto; }
+:root body .backoffice-layout :is(#backoffice-btn-div-categorie, #backoffice-btn-div-quete) { margin: 0 0 8px; }
+:root body .backoffice-layout :is(#liste-categorie-titre, #liste-quete-titre) { width: auto; margin: 0 0 28px; padding: 0; color: var(--text); text-align: left; }
+
+/* ---------- focus ---------- */
+:root body:has(.bo-sidebar) :is(.app, .canvas, .competences-admin, .journal-admin, .backoffice-layout, dialog) :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:root body .backoffice-layout .form-container :focus-visible { outline-color: var(--night); }
+
+@media (max-width: 860px) {
+  :root body .bo-sidebar { padding: 12px 16px; }
+  :root body .bo-sidebar-brand { padding: 0; }
+  :root body .bo-sidebar .bo-sidebar-footer { padding: 0; }
+  :root body .bo-sidebar .bo-sidebar-link { padding: 10px 12px; border-radius: var(--yq-radius); }
+  :root body .backoffice-layout .main-content { padding-inline: 16px; }
+  :root body:has(.bo-sidebar) .form-sheet { padding-inline: 18px; }
+  :root body:has(.bo-sidebar) .form-sheet .form-actions { flex-wrap: wrap; }
+  :root body:has(.bo-sidebar) .kpis > .kpi:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root body:has(.bo-sidebar) *, :root body:has(.bo-sidebar) *::before, :root body:has(.bo-sidebar) *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
+:root body:has(.bo-sidebar) dialog .field-grid > * { min-width: 0; }
+:root body:has(.bo-sidebar) dialog .field-grid > .field { grid-template-columns: minmax(0, 1fr); }
+:root body:has(.bo-sidebar) dialog .field-grid .input { min-width: 0; padding-inline: 10px; font-size: 14px; }
+:root body:has(.bo-sidebar) .backoffice-layout .container th { color: var(--text-soft); }

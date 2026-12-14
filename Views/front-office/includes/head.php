@@ -26,7 +26,15 @@ $currentPage = $currentPage ?? '';
 <title><?php echo htmlspecialchars($pageTitle ?? 'YallaQuest', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?></title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
+<link rel="icon" href="../../img/logo.jpeg">
+
 <!-- Template Stylesheet -->
+<?php if ($currentPage === 'accueil'): ?>
+<meta name="description" content="YallaQuest transforme tes habitudes en quêtes : programme-les, gagne de l'XP, fais grandir tes compétences et éveille tes totems.">
+<link rel="stylesheet" href="../../css/yq-tokens.css?v=<?= (int) @filemtime(__DIR__ . '/../../css/yq-tokens.css') ?>">
+<link rel="stylesheet" href="../../css/accueil.css?v=<?= (int) @filemtime(__DIR__ . '/../../css/accueil.css') ?>">
+<?php endif; ?>
+
 <?php if ($currentPage === 'competences'): ?>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Playfair+Display&display=swap">
 <link rel="stylesheet" href="../../css/competences.css?v=<?= (int) @filemtime(__DIR__ . '/../../css/competences.css') ?>"><!-- ?v= : recharge le CSS quand le fichier change -->

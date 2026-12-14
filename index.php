@@ -34,8 +34,8 @@ $action = is_string($_GET['action'] ?? null) ? $_GET['action'] : 'accueil';
 switch ($action) {
     // ---------------- ACCUEIL ----------------
     case 'accueil':
-        header('Location: Views/front-office/pages/quetes-programmation.php');
-        exit;
+        require __DIR__ . '/Views/front-office/pages/accueil.php';
+        break;
 
     // ---------------- LOGIN ----------------
     case 'login':

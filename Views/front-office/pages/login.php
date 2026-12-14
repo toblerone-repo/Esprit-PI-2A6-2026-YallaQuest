@@ -33,10 +33,12 @@ $email = $email ?? '';
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <base href="Views/front-office/pages/">
     <title><?= htmlspecialchars($pageTitle, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></title>
+    <link rel="icon" href="../../img/logo.jpeg">
     <link rel="stylesheet" href="../../css/front-objectifs-styles.css">
     <link rel="stylesheet" href="../../css/session-timeout.css">
 </head>
 <body>
+<?php include_once __DIR__ . '/../includes/navbar.php'; ?>
     <main class="auth">
         <div>
             <section class="panel auth-card" aria-labelledby="loginTitle">
@@ -75,6 +77,7 @@ $email = $email ?? '';
             </section>
         </div>
     </main>
+<?php include_once __DIR__ . '/../includes/footer.php'; ?>
 
 <script nonce="<?= htmlspecialchars($cspNonce ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="../../js/regex.js"></script>
 <script nonce="<?= htmlspecialchars($cspNonce ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="../../js/ui.js"></script>
