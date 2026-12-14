@@ -69,6 +69,22 @@ $currentPage = $currentPage ?? '';
 <link rel="stylesheet" href="../../css/quetes.css?v=<?= (int) @filemtime(__DIR__ . '/../../css/quetes.css') ?>">
 <?php endif; ?>
 
+<?php if (in_array($currentPage, ['seconde-auth', 'verification-email', 'verification-authenticator', 'connexion-faciale', 'configuration-authenticator', 'configuration-faciale'], true)): ?>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<?php endif; ?>
+
+<?php if ($currentPage === 'login'): ?>
+<link rel="stylesheet" href="../../css/session-timeout.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<?php endif; ?>
+
+<?php if (in_array($currentPage, ['seconde-auth', 'verification-email', 'verification-authenticator', 'connexion-faciale', 'configuration-authenticator', 'configuration-faciale', 'page-profil', 'login'], true)): ?>
+<link rel="stylesheet" href="../../css/seconde-auth.css?v=<?= (int) @filemtime(__DIR__ . '/../../css/seconde-auth.css') ?>">
+<?php endif; ?>
+
 <?php if ($currentPage === 'communaute'): ?>
 <link rel="stylesheet" href="../../css/communaute-base.css">
 <link rel="stylesheet" href="../../css/communaute.css">

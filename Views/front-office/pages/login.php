@@ -28,13 +28,8 @@ $email = $email ?? '';
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta name="csrf-token" content="<?= htmlspecialchars($csrfToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <base href="Views/front-office/pages/">
-    <title><?= htmlspecialchars($pageTitle, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></title>
-    <link rel="stylesheet" href="../../css/front-objectifs-styles.css">
-    <link rel="stylesheet" href="../../css/session-timeout.css">
+    <?php require_once __DIR__ . '/../includes/head.php'; ?>
 </head>
 <body>
     <main class="auth">
@@ -70,6 +65,12 @@ $email = $email ?? '';
                     </div>
                     <button type="submit" class="btn primary block">Se connecter</button>
                 </form>
+
+                <!-- Connexion par reconnaissance faciale -->
+                <a href="connexion-faciale.php" class="connexion-faciale-link">
+                    <i class="bi bi-person-bounding-box"></i>
+                    Se connecter par reconnaissance faciale
+                </a>
 
                 <p class="switch">Pas encore membre ? <a href="join_now.php">Créer mon compte</a></p>
             </section>

@@ -1,0 +1,695 @@
+.page-2fa,
+.securite-compte,
+.connexion-faciale-link {
+  --black-color: #000000;
+  --pink-color: #ebc1f2;
+  --ivory-color: #f6f4f8;
+  --green-color: #7bae8c;
+  --card-color: #121212;
+  --option-color: #1b1b1b;
+  --color-muted: #a8a8a8;
+  --color-border: #262626;
+  --color-disabled: #888888;
+  --radius-card: 16px;
+  --radius-input: 14px;
+  --font-body: "Inter", sans-serif;
+}
+
+.page-2fa {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--black-color);
+  color: var(--ivory-color);
+  font-family: var(--font-body);
+}
+
+.page-2fa .auth-container,
+.page-2fa .auth-container * {
+  box-sizing: border-box;
+}
+
+.page-2fa .auth-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 30px 20px;
+}
+
+.page-2fa .auth-card {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  max-width: 700px;
+  padding: 36px 20px 28px;
+
+  background-color: var(--card-color);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+}
+
+.page-2fa .auth-card-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+
+.page-2fa .auth-icon {
+  font-size: 2.2rem;
+  color: var(--pink-color);
+  line-height: 1;
+}
+
+.page-2fa .auth-title {
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--ivory-color);
+  line-height: 1.3;
+  margin: 0;
+}
+
+.page-2fa .auth-description {
+  font-size: 1rem;
+  color: var(--ivory-color);
+  line-height: 1.5;
+  margin: 0;
+}
+
+.page-2fa .auth-methodes {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.page-2fa .auth-methodes form {
+  width: 100%;
+  margin: 0;
+}
+
+.page-2fa .auth-methode {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+
+  width: 100%;
+  min-height: 76px;
+  padding: 22px;
+
+  background-color: var(--option-color);
+  border: 1px solid var(--pink-color);
+  border-radius: var(--radius-input);
+
+  color: var(--ivory-color);
+  font-family: var(--font-body);
+  text-align: left;
+
+  cursor: pointer;
+
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.page-2fa .methode-infos {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+
+.page-2fa .methode-titre {
+  font-size: 1.1rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.page-2fa .methode-icon {
+  font-size: 1.3rem;
+  color: var(--pink-color);
+  flex-shrink: 0;
+}
+
+.page-2fa .methode-statut {
+  font-size: 0.85rem;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--color-disabled);
+}
+
+.page-2fa .methode-arrow {
+  font-size: 1rem;
+  color: var(--pink-color);
+  flex-shrink: 0;
+}
+
+.page-2fa .auth-methode:not(:disabled):hover {
+  background-color: #262626;
+  border-color: var(--ivory-color);
+}
+
+.page-2fa .auth-methode:disabled {
+  color: var(--color-disabled);
+  background-color: var(--option-color);
+  border-color: #333333;
+  cursor: not-allowed;
+  opacity: 1;
+}
+
+.page-2fa .auth-methode:disabled .methode-icon,
+.page-2fa .auth-methode:disabled .methode-arrow {
+  color: var(--color-disabled);
+}
+
+.page-2fa .auth-back-link {
+  align-self: center;
+  text-decoration: none;
+  font-size: 0.95rem;
+  color: var(--color-muted);
+  transition: color 0.2s ease;
+}
+
+.page-2fa .auth-back-link:hover {
+  color: var(--pink-color);
+  text-decoration: underline;
+}
+
+
+/* Pages de vérification */
+.page-2fa .changer-methode {
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 8px;
+  color: var(--pink-color);
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.page-2fa .changer-methode:hover {
+  color: var(--ivory-color);
+  text-decoration: underline;
+}
+
+.page-2fa .verification-form {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  margin: 0;
+}
+
+/* Les six champs circulaires du code */
+.page-2fa .code-inputs {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 56px));
+  justify-content: center;
+  gap: 12px;
+  margin: 10px 0;
+}
+
+.page-2fa .code-input {
+  width: 100%;
+  min-width: 0;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 1px solid var(--pink-color);
+  border-radius: 50%;
+  background-color: var(--option-color);
+  color: var(--ivory-color);
+  font-family: var(--font-body);
+  font-size: 1.4rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.page-2fa .code-input:focus {
+  outline: none;
+  border: 2px solid var(--pink-color);
+  background-color: var(--card-color);
+}
+
+/* Bouton principal commun aux pages de vérification */
+.page-2fa .auth-submit-btn {
+  width: 100%;
+  padding: 14px 20px;
+  background-color: var(--pink-color);
+  color: var(--black-color);
+  border: none;
+  border-radius: var(--radius-input);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.page-2fa .auth-submit-btn:hover {
+  background-color: var(--ivory-color);
+}
+
+.page-2fa .renvoyer-code {
+  align-self: center;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--pink-color);
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.page-2fa .renvoyer-code:hover {
+  color: var(--ivory-color);
+}
+
+/* Connexion faciale et pages de configuration */
+.page-configuration-auth {
+  display: flex;
+  flex-direction: column;
+}
+
+.page-configuration-auth .auth-container {
+  flex: 1;
+  min-height: 0;
+  padding: 40px 20px;
+}
+
+.page-2fa .camera-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 240px;
+  padding: 24px 16px;
+  background-color: var(--option-color);
+  border: 1px solid #333333;
+  border-radius: var(--radius-card);
+  text-align: center;
+}
+
+.page-2fa .camera-cadre {
+  display: grid;
+  place-items: center;
+  width: 118px;
+  height: 118px;
+  color: var(--pink-color);
+  font-size: 5rem;
+  line-height: 1;
+}
+
+.page-2fa .camera-container p,
+.page-2fa .configuration-note {
+  color: var(--ivory-color);
+  font-size: 0.95rem;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.page-2fa .camera-container span {
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
+
+.page-2fa .configuration-etapes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-left: 24px;
+  margin: 0;
+  color: var(--ivory-color);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.page-2fa .configuration-etapes li::marker {
+  color: var(--pink-color);
+  font-weight: 600;
+}
+
+.page-2fa .qr-container {
+  display: flex;
+  justify-content: center;
+}
+
+.page-2fa .qr-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 180px;
+  max-width: 100%;
+  aspect-ratio: 1;
+  background-color: var(--ivory-color);
+  color: var(--black-color);
+  border-radius: var(--radius-input);
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.page-2fa .qr-placeholder i {
+  font-size: 4rem;
+}
+
+.page-2fa .consentement-facial {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--ivory-color);
+  cursor: pointer;
+}
+
+.page-2fa .consentement-facial input {
+  flex-shrink: 0;
+  accent-color: var(--pink-color);
+  margin-top: 4px;
+}
+
+/* Bouton ajouté à la page de connexion */
+.connexion-faciale-link {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border: 1px solid var(--pink-color);
+  border-radius: 999px;
+  background-color: transparent;
+  color: var(--pink-color);
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.connexion-faciale-link:hover {
+  background-color: var(--pink-color);
+  color: var(--black-color);
+}
+
+/* Carte de sécurité sur la page du profil */
+.securite-compte {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  font-family: var(--font-body);
+  color: var(--ivory-color);
+}
+
+.securite-compte,
+.securite-compte * {
+  box-sizing: border-box;
+}
+
+.securite-compte .securite-header h2 {
+  margin: 0 0 6px;
+  color: var(--ivory-color);
+}
+
+.securite-compte .securite-header p,
+.securite-compte .securite-infos p {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.securite-compte .securite-methode {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  background-color: var(--option-color);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+}
+
+.securite-compte .securite-methode-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.securite-compte .securite-icon {
+  flex-shrink: 0;
+  color: var(--pink-color);
+  font-size: 1.5rem;
+}
+
+.securite-compte .securite-infos {
+  flex: 1;
+  min-width: 130px;
+}
+
+.securite-compte .securite-infos h3 {
+  margin: 0 0 4px;
+  color: var(--ivory-color);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.securite-compte .securite-statut {
+  color: var(--color-muted);
+  font-size: 0.75rem;
+}
+
+.securite-compte .securite-statut.active {
+  color: var(--green-color);
+}
+
+.securite-compte .securite-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.securite-compte .securite-actions form {
+  flex: 1;
+  margin: 0;
+}
+
+.securite-compte .securite-configurer,
+.securite-compte .securite-desactiver {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--pink-color);
+  border-radius: var(--radius-input);
+  background-color: var(--pink-color);
+  color: var(--black-color);
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.securite-compte .securite-desactiver {
+  background-color: transparent;
+  color: #d98288;
+  border-color: #d98288;
+}
+
+.securite-compte .securite-configurer:not(:disabled):hover {
+  background-color: var(--ivory-color);
+}
+
+.securite-compte .securite-desactiver:not(:disabled):hover {
+  background-color: #3a2024;
+}
+
+.securite-compte .securite-actions button:disabled {
+  color: var(--color-disabled);
+  background-color: var(--color-border);
+  border-color: #333333;
+  cursor: not-allowed;
+  opacity: 1;
+}
+
+@media (max-width: 520px) {
+
+
+  .page-2fa .auth-container {
+    padding: 20px 14px;
+  }
+
+
+  .page-2fa .auth-card {
+    padding: 26px 16px;
+    gap: 22px;
+  }
+
+
+  .page-2fa .auth-title {
+    font-size: 1.3rem;
+  }
+
+
+  .page-2fa .auth-description {
+    font-size: 0.9rem;
+  }
+
+
+  .page-2fa .auth-methode {
+    padding: 16px;
+    gap: 12px;
+    min-height: 68px;
+  }
+
+  .page-2fa .methode-titre {
+    font-size: 0.95rem;
+  }
+
+
+  .page-2fa .methode-statut {
+    font-size: 0.8rem;
+  }
+
+  .page-2fa .code-inputs {
+    gap: 8px;
+  }
+
+  .page-2fa .code-input {
+    font-size: 1.1rem;
+  }
+
+  .page-2fa .verification-form {
+    gap: 18px;
+  }
+}
+
+@media (max-width: 520px) {
+  .page-2fa .camera-container {
+    min-height: 200px;
+  }
+
+  .securite-compte .securite-actions form,
+  .securite-compte .securite-desactiver {
+    flex: 1 1 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .page-2fa .auth-methode,
+  .page-2fa .auth-back-link,
+  .page-2fa .auth-submit-btn,
+  .connexion-faciale-link {
+    transition: none;
+  }
+}
+
+/* Les éléments masqués par JavaScript restent cachés malgré les règles flex/grid. */
+.page-2fa [hidden],
+.securite-compte [hidden] {
+  display: none !important;
+}
+
+/* Boutons inactifs tant que les informations nécessaires sont manquantes. */
+.page-2fa .auth-submit-btn:disabled,
+.page-2fa .renvoyer-code:disabled,
+.page-2fa .camera-btn:disabled {
+  background-color: var(--color-border);
+  color: var(--color-disabled);
+  border-color: #333333;
+  cursor: not-allowed;
+}
+
+/* Le bouton de renvoi conserve son apparence de lien pendant le décompte. */
+.page-2fa .renvoyer-code:disabled {
+  background-color: transparent;
+  text-decoration: none;
+}
+
+/* Messages de démonstration et d'état. */
+.page-2fa .auth-message,
+.securite-compte .auth-message {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* Aperçu vidéo et photo : mêmes dimensions, sans déformer le visage. */
+.page-2fa .camera-apercu {
+  display: block;
+  width: 100%;
+  max-width: 440px;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  background-color: var(--black-color);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+}
+
+/* Les commandes de la caméra s'adaptent à la largeur disponible. */
+.page-2fa .camera-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  width: 100%;
+}
+
+/* Boutons secondaires de capture et de reprise. */
+.page-2fa .camera-btn {
+  padding: 10px 16px;
+  border: 1px solid var(--pink-color);
+  border-radius: var(--radius-input);
+  background-color: transparent;
+  color: var(--pink-color);
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+/* Survol des commandes disponibles uniquement. */
+.page-2fa .camera-btn:not(:disabled):hover {
+  background-color: var(--pink-color);
+  color: var(--black-color);
+}
+
+/* Fenêtre de confirmation native, centrée et adaptée aux mobiles. */
+.securite-compte .securite-dialogue {
+  width: calc(100% - 32px);
+  max-width: 440px;
+  padding: 24px;
+  background-color: var(--card-color);
+  color: var(--ivory-color);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  font-family: var(--font-body);
+}
+
+/* Assombrit le profil pendant la confirmation. */
+.securite-compte .securite-dialogue::backdrop {
+  background-color: rgba(0, 0, 0, 0.7);
+}
+
+/* Espacement du titre de la confirmation. */
+.securite-compte .securite-dialogue h3 {
+  margin: 12px 0;
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+/* Explication de la désactivation. */
+.securite-compte .securite-dialogue p {
+  margin: 0 0 20px;
+  color: var(--color-muted);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}

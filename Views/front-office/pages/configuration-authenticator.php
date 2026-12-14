@@ -1,0 +1,60 @@
+<?php
+require_once __DIR__ . '/../../../Controllers/AuthController.php';
+$csrfToken = AuthController::getCsrfToken();
+$cspNonce = $cspNonce ?? bin2hex(random_bytes(16));
+AuthController::requireAuth();
+$currentPage = 'configuration-authenticator';
+$pageTitle = 'Configuration de Microsoft Authenticator · Yalla Quest';
+?>
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <?php require_once __DIR__ . '/../includes/head.php'; ?>
+</head>
+<body class="page-2fa page-configuration-auth">
+<?php include_once __DIR__ . '/../includes/navbar.php'; ?>
+    <main class="auth-container">
+        <section class="auth-card">
+            <a href="page-profil.php#securite-compte" class="changer-methode">
+                <i class="bi bi-arrow-left"></i>
+                Retour au profil
+            </a>
+
+            <div class="auth-card-header">
+                <i class="bi bi-phone auth-icon"></i>
+                <h1 class="auth-title">Configurer Microsoft Authenticator</h1>
+                <p class="auth-description">Associez votre compte à votre application d’authentification.</p>
+            </div>
+
+            <ol class="configuration-etapes">
+                <li>Ouvrez Microsoft Authenticator sur votre téléphone.</li>
+                <li>Ajoutez un compte et scannez le QR code.</li>
+                <li>Saisissez le code à 6 chiffres affiché dans l’application.</li>
+            </ol>
+
+            <!-- Emplacement du véritable QR code, généré pendant la phase PHP. -->
+            <div class="qr-container">
+                <div class="qr-placeholder">
+                    <i class="bi bi-qr-code"></i>
+                    <span>QR code à générer</span>
+                </div>
+            </div>
+
+            <div class="verification-form">
+                <div class="code-inputs">
+                    <input type="text" name="code[]" aria-label="Chiffre 1 sur 6" class="code-input" inputmode="numeric" maxlength="1" pattern="[0-9]">
+                    <input type="text" name="code[]" aria-label="Chiffre 2 sur 6" class="code-input" inputmode="numeric" maxlength="1" pattern="[0-9]">
+                    <input type="text" name="code[]" aria-label="Chiffre 3 sur 6" class="code-input" inputmode="numeric" maxlength="1" pattern="[0-9]">
+                    <input type="text" name="code[]" aria-label="Chiffre 4 sur 6" class="code-input" inputmode="numeric" maxlength="1" pattern="[0-9]">
+                    <input type="text" name="code[]" aria-label="Chiffre 5 sur 6" class="code-input" inputmode="numeric" maxlength="1" pattern="[0-9]">
+                    <input type="text" name="code[]" aria-label="Chiffre 6 sur 6" class="code-input" inputmode="numeric" maxlength="1" pattern="[0-9]">
+                </div>
+                <button type="button" class="auth-submit-btn" disabled>Activer Microsoft Authenticator</button>
+            </div>
+            <p class="auth-message" data-code-message role="status" hidden></p>
+        </section>
+    </main>
+<?php include_once __DIR__ . '/../includes/footer.php'; ?>
+    <script nonce="<?= htmlspecialchars($cspNonce ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="../../js/profil.js"></script>
+</body>
+</html>

@@ -225,8 +225,70 @@ if (!$utilisateur) {
 
         </section>
 
+        <!-- Méthodes de sécurité : états statiques pour la maquette -->
+        <?php
+        $authenticatorConfigure = false;
+        $reconnaissanceFacialeConfiguree = false;
+        ?>
+        <section id="securite-compte" class="carte-profil securite-compte">
+            <div class="securite-header">
+                <h2 class="titre-carte">Sécurité du compte</h2>
+                <p>Gérez vos méthodes de connexion et de vérification.</p>
+            </div>
+
+            <div class="securite-methode">
+                <div class="securite-methode-header">
+                    <i class="bi bi-phone securite-icon"></i>
+                    <div class="securite-infos">
+                        <h3>Microsoft Authenticator</h3>
+                        <p>Vérifiez votre connexion avec un code à 6 chiffres.</p>
+                    </div>
+                    <span class="securite-statut<?= $authenticatorConfigure ? ' active' : '' ?>">
+                        <?= $authenticatorConfigure ? 'Activé' : 'Non configuré' ?>
+                    </span>
+                </div>
+                <div class="securite-actions">
+                    <form action="configuration-authenticator.php" method="get">
+                        <button type="submit" class="securite-configurer"<?= $authenticatorConfigure ? ' disabled' : '' ?>>Configurer</button>
+                    </form>
+                    <button type="button" class="securite-desactiver" data-methode="authenticator"<?= !$authenticatorConfigure ? ' disabled' : '' ?>>Désactiver</button>
+                </div>
+            </div>
+
+            <div class="securite-methode">
+                <div class="securite-methode-header">
+                    <i class="bi bi-person-bounding-box securite-icon"></i>
+                    <div class="securite-infos">
+                        <h3>Reconnaissance faciale</h3>
+                        <p>Connectez-vous à votre compte avec votre visage.</p>
+                    </div>
+                    <span class="securite-statut<?= $reconnaissanceFacialeConfiguree ? ' active' : '' ?>">
+                        <?= $reconnaissanceFacialeConfiguree ? 'Activée' : 'Non configurée' ?>
+                    </span>
+                </div>
+                <div class="securite-actions">
+                    <form action="configuration-faciale.php" method="get">
+                        <button type="submit" class="securite-configurer"<?= $reconnaissanceFacialeConfiguree ? ' disabled' : '' ?>>Configurer</button>
+                    </form>
+                    <button type="button" class="securite-desactiver" data-methode="faciale"<?= !$reconnaissanceFacialeConfiguree ? ' disabled' : '' ?>>Désactiver</button>
+                </div>
+            </div>
+            <!-- Confirmation locale : aucune modification du compte à cette étape. -->
+            <dialog class="securite-dialogue" aria-labelledby="titre-confirmation-securite">
+                <i class="bi bi-exclamation-triangle securite-icon"></i>
+                <h3 id="titre-confirmation-securite"></h3>
+                <p data-confirmation-texte></p>
+                <form method="dialog" class="securite-actions">
+                    <button type="submit" value="annuler" class="securite-configurer" autofocus>Annuler</button>
+                    <button type="submit" value="confirmer" class="securite-desactiver">Désactiver</button>
+                </form>
+            </dialog>
+            <p class="auth-message" data-securite-message role="status" hidden></p>
+        </section>
+
     </main>
 
 <?php include_once __DIR__ . '/../includes/footer.php'; ?>
+    <script nonce="<?= htmlspecialchars($cspNonce ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="../../js/profil.js"></script>
 </body>
 </html>

@@ -1,0 +1,75 @@
+<?php
+require_once __DIR__ . '/../../../Controllers/AuthController.php';
+$csrfToken = AuthController::getCsrfToken();
+$cspNonce = $cspNonce ?? bin2hex(random_bytes(16));
+$currentPage = 'seconde-auth';
+if (
+    in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELETE'], true)
+    && !AuthController::verifyCsrfToken($_POST['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null)
+) {
+    http_response_code(403);
+    exit('Jeton de sécurité invalide. Rechargez la page.');
+}
+
+AuthController::requireAuth();
+
+?>
+
+
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <?php
+    $pageTitle = 'Double Authentification · Yalla Quest';
+    require_once __DIR__ . '/../includes/head.php';
+    ?>
+</head>
+
+<body class="page-2fa">
+    <main class="auth-container">
+        <section class="auth-card">
+            <div class="auth-card-header">
+                <i class="bi bi-shield-check auth-icon"></i>
+                <h1 class="auth-title">Double Authentification</h1>
+                <p class="auth-description">Choisissez votre méthode de vérification.</p>
+            </div>
+
+            <div class="auth-methodes">
+                <form action="verification-email.php" method="get">
+                    <button type="submit" class="auth-methode">
+                        <i class="bi bi-envelope methode-icon"></i>
+                        <span class="methode-infos">
+                            <span class="methode-titre">
+                                Vérification par e-mail
+                            </span>
+                        </span>
+                        <i class="bi bi-chevron-right methode-arrow"></i>
+                    </button>
+                </form>
+
+                <form action="verification-authenticator.php" method="get">
+                    <button type="submit" class="auth-methode" disabled>
+                        <i class="bi bi-phone methode-icon"></i>
+                        <span class="methode-infos">
+                            <span class="methode-titre">
+                                Microsoft Authenticator
+                            </span>
+                            <span class="methode-statut">
+                                Non configuré
+                            </span>
+                        </span>
+                        <i class="bi bi-lock methode-arrow"></i>
+                    </button>
+                </form>
+            </div>
+
+            <a href="../../../index.php?action=login" class="auth-back-link">
+                Retour à la connexion
+            </a>
+
+        </section>
+    </main>
+</body>
+
+</html>
