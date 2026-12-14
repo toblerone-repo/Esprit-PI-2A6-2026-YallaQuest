@@ -244,7 +244,7 @@ class AuthController
             $mail->Subject = 'YallaQuest - Vérification de connnection';
             $mail->Body = 'Votre code de vérification est : ' . $code;
             return $mail->send();
-        } catch (Throwable $e) {
+        } catch (Throwable) {
             error_log('YallaQuest: email verification could not be sent.');
 
             return false;
@@ -494,7 +494,7 @@ class AuthController
                 'qr' => $qrCode,
                 'error' => null
             ];
-        } catch (\Throwable $e) {
+        } catch (\Throwable) {
 
             error_log('YallaQuest: Authenticator setup failed.');
 
@@ -577,7 +577,7 @@ class AuthController
             unset($_SESSION['totp_setup']);
 
             return null;
-        } catch (\Throwable $e) {
+        } catch (\Throwable) {
 
             error_log('YallaQuest: Authenticator activation failed.');
 
@@ -676,7 +676,7 @@ class AuthController
             }
 
             return null;
-        } catch (\Throwable $e) {
+        } catch (\Throwable) {
             error_log('YallaQuest: Authenticator verification failed.');
             return 'Vérification indisponible. Réessayez plus tard.';
         }
@@ -765,7 +765,7 @@ class AuthController
     }
 
     // Dorra: Lire une valeur de la réponse du fournisseur à partir du chemin configuré
-    private function faceResponseValue(array $data, $path)
+    private function faceResponseValue(array $data, mixed $path): mixed
     {
         if (!is_array($path)) {
             throw new \RuntimeException('Invalid response path.');
@@ -781,7 +781,7 @@ class AuthController
     }
 
     // Dorra: Vérifier les valeurs exactes qui indiquent une réussite selon la documentation
-    private function faceResponseMatches(array $data, $checks): bool
+    private function faceResponseMatches(array $data, mixed $checks): bool
     {
         if (!is_array($checks) || $checks === []) {
             return false;
@@ -860,7 +860,7 @@ class AuthController
             }
             return ['status' => $status, 'data' => $data];
         } finally {
-            curl_close($curl);
+            unset($curl);
         }
     }
 
@@ -878,7 +878,7 @@ class AuthController
     }
 
     // Dorra: Valider l’identifiant de personne fourni par Luxand
-    private function validFaceId($id): bool
+    private function validFaceId(mixed $id): bool
     {
         return is_string($id) && preg_match('/\A[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\z/', $id) === 1;
     }
@@ -944,6 +944,7 @@ class AuthController
         if (!$this->allowFaceAttempt('setup')) {
             return 'Veuillez patienter avant de réessayer.';
         }
+        $config = null;
         $newId = null;
         $safeToCleanup = false;
         try {
@@ -980,17 +981,17 @@ class AuthController
                 throw new \RuntimeException('Enrollment not saved.');
             }
             return null;
-        } catch (\InvalidArgumentException $e) {
+        } catch (\InvalidArgumentException) {
             return 'Photo invalide. Reprenez la capture.';
-        } catch (\Throwable $e) {
-            if ($safeToCleanup && $this->validFaceId($newId)) {
+        } catch (\Throwable) {
+            if ($safeToCleanup && $config !== null && $this->validFaceId($newId)) {
                 try {
                     $exists = $this->db->prepare('SELECT 1 FROM utilisateur WHERE face_id = :face');
                     $exists->execute(['face' => $newId]);
                     if ($exists->fetchColumn() === false) {
                         $this->deleteRemoteFace($config, $newId);
                     }
-                } catch (\Throwable $cleanupError) {
+                } catch (\Throwable) {
                     error_log('YallaQuest: facial enrollment cleanup requires manual reconciliation.');
                 }
             }
@@ -1050,7 +1051,7 @@ class AuthController
             }
             $this->completeAuthentication($user);
             return null;
-        } catch (\Throwable $e) {
+        } catch (\Throwable) {
             error_log('YallaQuest: facial login failed.');
             return 'Vérification faciale impossible. Utilisez la connexion habituelle.';
         }
@@ -1078,7 +1079,7 @@ class AuthController
                 throw new \RuntimeException('Local face deletion not confirmed.');
             }
             return null;
-        } catch (\Throwable $e) {
+        } catch (\Throwable) {
             error_log('YallaQuest: facial deletion failed or requires reconciliation.');
             return 'Suppression non confirmée. Réessayez ou contactez le support.';
         }
