@@ -13,6 +13,19 @@ if (
 
 AuthController::requirePendingAuth();
 
+// Prepare the Authenticator verification page
+header('Cache-Control: no-store');
+$authTotp = new AuthController();
+
+if (!$authTotp->isAuthenticatorEnabled((int) $_SESSION['pending_user_id'])) {
+    $_SESSION['totp_login_message'] = 'Microsoft Authenticator n’est pas configuré pour ce compte.';
+    header('Location: seconde-auth.php', true, 303);
+    exit;
+}
+
+$messageTotp = $_SESSION['totp_login_message'] ?? '';
+unset($_SESSION['totp_login_message']);
+
 ?>
 
 
@@ -40,7 +53,11 @@ AuthController::requirePendingAuth();
                 <p class="auth-description">Saisissez le code à 6 chiffres affiché dans votre application Microsoft Authenticator.</p>
             </div>
 
-            <form method="post" class="verification-form">
+
+            <!-- Submit the Authenticator login code -->
+            <form id="verification-authenticator-form"
+                action="../../../index.php?action=verify-authenticator-code"
+                method="post" class="verification-form">
                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
 
                 <div class="code-inputs">
@@ -67,7 +84,11 @@ AuthController::requirePendingAuth();
                     Vérifier le code
                 </button>
             </form>
-            <p class="auth-message" data-code-message role="status" hidden></p>
+            <!-- Display verification errors -->
+            <p class="auth-message" data-code-message role="status"
+                <?= $messageTotp === '' ? 'hidden' : '' ?>>
+                <?= htmlspecialchars($messageTotp, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
+            </p>
 
         </section>
     </main>

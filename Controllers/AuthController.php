@@ -118,7 +118,15 @@ class AuthController
             $_SESSION['email_verification'],
             $_SESSION['email_last_send'],
             $_SESSION['email_send_count'],
-            $_SESSION['email_message']
+            $_SESSION['email_message'],
+            $_SESSION['totp_setup'],
+            $_SESSION['totp_setup_message'],
+            $_SESSION['totp_login_attempts'],
+            $_SESSION['totp_login_message'],
+            $_SESSION['totp_disable_attempts'],
+            $_SESSION['totp_security_message'],
+            $_SESSION['face_message'],
+            $_SESSION['face_security_message']
         );
         if (!is_string($post['email'] ?? null) || !is_string($post['mot_de_passe'] ?? null)) {
             return ['Données de connexion invalides.'];
@@ -177,7 +185,15 @@ class AuthController
             $_SESSION['email_verification'],
             $_SESSION['email_last_send'],
             $_SESSION['email_send_count'],
-            $_SESSION['email_message']
+            $_SESSION['email_message'],
+            $_SESSION['totp_setup'],
+            $_SESSION['totp_setup_message'],
+            $_SESSION['totp_login_attempts'],
+            $_SESSION['totp_login_message'],
+            $_SESSION['totp_disable_attempts'],
+            $_SESSION['totp_security_message'],
+            $_SESSION['face_message'],
+            $_SESSION['face_security_message']
         );
     }
 
@@ -294,6 +310,7 @@ class AuthController
         return null;
     }
 
+
     //Dorra: Retrieve and validate the six submitted digits
     private function getSubmittedEmailCode(array $post)
     {
@@ -347,6 +364,724 @@ class AuthController
         unset($_SESSION['email_verification']);
 
         return null;
+    }
+
+
+    // ==============================================================
+    // MICROSOFT AUTHENTICATOR CONFIGURATION
+    // ==============================================================
+
+    // Dorra: Retrieve the private encryption key
+    private function getTotpEncryptionKey(): string
+    {
+        if (
+            !extension_loaded('sodium') ||
+            !is_readable('C:/xampp/yallaquest-totp.php')
+        ) {
+            throw new \RuntimeException('TOTP configuration unavailable.');
+        }
+
+        $key = require 'C:/xampp/yallaquest-totp.php';
+
+        if (!is_string($key) || !preg_match('/^[a-fA-F0-9]{64}$/D', $key)) {
+            throw new \RuntimeException('Invalid TOTP encryption key.');
+        }
+
+        return hex2bin($key);
+    }
+
+
+    // Dorra: Encrypt the TOTP secret before storing it in MySQL
+    private function encryptTotpSecret(string $secret): string
+    {
+        $key = $this->getTotpEncryptionKey();
+
+        $nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+
+        $encrypted = sodium_crypto_secretbox($secret, $nonce, $key);
+
+        return base64_encode($nonce . $encrypted);
+    }
+
+
+    // Dorra: Check whether Microsoft Authenticator is configured for a user
+    public function isAuthenticatorEnabled(int $userId): bool
+    {
+        $stmt = $this->db->prepare(
+            'SELECT 1 FROM utilisateur
+             WHERE id_utilisateur = :id
+             AND totp_secret IS NOT NULL'
+        );
+
+        $stmt->execute(['id' => $userId]);
+
+        return $stmt->fetchColumn() !== false;
+    }
+
+
+    // Dorra: Prepare the secret and QR code for the configuration page
+    public function prepareAuthenticatorSetup(): array
+    {
+        self::requireAuth();
+
+        $userId = (int) $_SESSION['user_id'];
+
+        if ($this->isAuthenticatorEnabled($userId)) {
+
+            unset($_SESSION['totp_setup']);
+
+            return [
+                'enabled' => true,
+                'qr' => null,
+                'error' => null
+            ];
+        }
+
+        try {
+            require_once __DIR__ . '/../vendor/autoload.php';
+
+            $this->getTotpEncryptionKey();
+
+            $user = $this->findById($userId);
+
+            if (!$user || $user->getStatut() === 'bloque') {
+                throw new \RuntimeException('Account unavailable.');
+            }
+
+            $setup = $_SESSION['totp_setup'] ?? [];
+
+            if (($setup['user_id'] ?? null) !== $userId) {
+                $setup = [];
+            }
+
+            if (($setup['attempts'] ?? 0) >= 5) {
+                return [
+                    'enabled' => false,
+                    'qr' => null,
+                    'error' => 'Trop de tentatives. Reconnectez-vous.'
+                ];
+            }
+
+            if (
+                !isset($setup['secret']) ||
+                time() - $setup['created_at'] >= 600
+            ) {
+
+                $totp = \OTPHP\TOTP::generate();
+
+                $_SESSION['totp_setup'] = [
+                    'user_id' => $userId,
+                    'secret' => $totp->getSecret(),
+                    'created_at' => time(),
+                    'attempts' => $setup['attempts'] ?? 0
+                ];
+            }
+
+            $totp = \OTPHP\TOTP::createFromSecret(
+                $_SESSION['totp_setup']['secret']
+            );
+
+            $totp = $totp->withLabel($user->getEmail());
+
+            $totp = $totp->withIssuer('YallaQuest');
+
+            $uri = $totp->getProvisioningUri();
+
+            $qrCode = (new \chillerlan\QRCode\QRCode())->render($uri);
+
+            return [
+                'enabled' => false,
+                'qr' => $qrCode,
+                'error' => null
+            ];
+        } catch (\Throwable $e) {
+
+            error_log('YallaQuest: Authenticator setup failed.');
+
+            return [
+                'enabled' => false,
+                'qr' => null,
+                'error' => 'Configuration indisponible.'
+            ];
+        }
+    }
+
+
+    // Dorra: Verify the first Authenticator code and activate the configuration
+    public function confirmAuthenticatorSetup(array $post): ?string
+    {
+        self::requireAuth();
+
+        $userId = (int) $_SESSION['user_id'];
+
+        $setup = $_SESSION['totp_setup'] ?? null;
+
+        if (!$setup || $setup['user_id'] !== $userId) {
+            return 'Configuration invalide.';
+        }
+
+        if ($setup['attempts'] >= 5) {
+            return 'Trop de tentatives. Reconnectez-vous.';
+        }
+
+        if (time() - $setup['created_at'] >= 600) {
+            return 'Configuration expirée. Scannez le nouveau QR code.';
+        }
+
+        $user = $this->findById($userId);
+
+        if (!$user || $user->getStatut() === 'bloque') {
+            return 'Ce compte est indisponible.';
+        }
+
+        $_SESSION['totp_setup']['attempts']++;
+
+        $code = $this->getSubmittedEmailCode($post);
+
+        if ($code === null) {
+            return 'Code de vérification invalide.';
+        }
+
+        try {
+            require_once __DIR__ . '/../vendor/autoload.php';
+
+            $totp = \OTPHP\TOTP::createFromSecret($setup['secret']);
+
+            $currentStep = intdiv(time(), 30);
+
+            if (!$totp->verify($code, $currentStep * 30)) {
+                return 'Code incorrect ou expiré.';
+            }
+
+            $encryptedSecret = $this->encryptTotpSecret($setup['secret']);
+
+            $stmt = $this->db->prepare(
+                "UPDATE utilisateur
+                 SET totp_secret = :secret,
+                     totp_last_step = :step
+                 WHERE id_utilisateur = :id
+                 AND totp_secret IS NULL
+                 AND (statut IS NULL OR statut <> 'bloque')"
+            );
+
+            $stmt->execute([
+                'secret' => $encryptedSecret,
+                'step' => $currentStep,
+                'id' => $userId
+            ]);
+
+            if ($stmt->rowCount() !== 1) {
+                return 'Impossible de terminer la configuration.';
+            }
+
+            unset($_SESSION['totp_setup']);
+
+            return null;
+        } catch (\Throwable $e) {
+
+            error_log('YallaQuest: Authenticator activation failed.');
+
+            return 'Impossible de terminer la configuration.';
+        }
+    }
+
+
+    // Microsoft Authenticator login and deactivation
+
+    // Dorra: Recover the original TOTP secret from the stored encrypted value
+    private function decryptTotpSecret(string $stored): string
+    {
+        $data = base64_decode($stored, true);
+        $nonceLength = SODIUM_CRYPTO_SECRETBOX_NONCEBYTES;
+
+        if ($data === false || strlen($data) <= $nonceLength + SODIUM_CRYPTO_SECRETBOX_MACBYTES) {
+            throw new \RuntimeException('Invalid encrypted TOTP secret.');
+        }
+
+        $nonce = substr($data, 0, $nonceLength);
+        $encrypted = substr($data, $nonceLength);
+        $secret = sodium_crypto_secretbox_open(
+            $encrypted,
+            $nonce,
+            $this->getTotpEncryptionKey()
+        );
+
+        if ($secret === false || $secret === '') {
+            throw new \RuntimeException('Unable to decrypt TOTP secret.');
+        }
+
+        return $secret;
+    }
+
+    // Dorra: Verify a stored TOTP code and atomically consume its time step
+    private function verifyStoredAuthenticatorCode(int $userId, ?string $code, bool $disable = false): ?string
+    {
+        if ($code === null || !preg_match('/\A[0-9]{6}\z/', $code)) {
+            return 'Code de vérification invalide.';
+        }
+
+        try {
+            require_once __DIR__ . '/../vendor/autoload.php';
+
+            $stmt = $this->db->prepare(
+                "SELECT totp_secret, totp_last_step FROM utilisateur
+                 WHERE id_utilisateur = :id
+                 AND (statut IS NULL OR statut <> 'bloque')"
+            );
+            $stmt->execute(['id' => $userId]);
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            if (!$row || $row['totp_secret'] === null) {
+                return 'Microsoft Authenticator est indisponible pour ce compte.';
+            }
+
+            $secret = $this->decryptTotpSecret($row['totp_secret']);
+            $totp = \OTPHP\TOTP::createFromSecret($secret);
+            $currentStep = intdiv(time(), 30);
+
+            if (!$totp->verify($code, $currentStep * 30)) {
+                return 'Code incorrect ou expiré.';
+            }
+
+            if ($row['totp_last_step'] !== null && $currentStep <= (int) $row['totp_last_step']) {
+                return 'Code déjà utilisé. Attendez le prochain code.';
+            }
+
+            $update = $disable
+                ? 'SET totp_secret = NULL, totp_last_step = NULL'
+                : 'SET totp_last_step = :step';
+
+            $stmt = $this->db->prepare(
+                "UPDATE utilisateur
+                 $update
+                 WHERE id_utilisateur = :id
+                 AND BINARY totp_secret = BINARY :secret
+                 AND (totp_last_step IS NULL OR totp_last_step < :max_step)
+                 AND (statut IS NULL OR statut <> 'bloque')"
+            );
+
+            $params = [
+                'id' => $userId,
+                'secret' => $row['totp_secret'],
+                'max_step' => $currentStep
+            ];
+            if (!$disable) {
+                $params['step'] = $currentStep;
+            }
+
+            $stmt->execute($params);
+
+            if ($stmt->rowCount() !== 1) {
+                return 'Code déjà utilisé ou configuration modifiée.';
+            }
+
+            return null;
+        } catch (\Throwable $e) {
+            error_log('YallaQuest: Authenticator verification failed.');
+            return 'Vérification indisponible. Réessayez plus tard.';
+        }
+    }
+
+    // Dorra: Complete a pending login with an Authenticator code
+    public function verifyAuthenticatorAuthentication(array $post): ?string
+    {
+        self::requirePendingAuth();
+        $userId = (int) $_SESSION['pending_user_id'];
+
+        if (($_SESSION['totp_login_attempts'] ?? 0) >= 5) {
+            return 'Trop de tentatives. Recommencez la connexion.';
+        }
+
+        $_SESSION['totp_login_attempts'] = ($_SESSION['totp_login_attempts'] ?? 0) + 1;
+        $code = $this->getSubmittedEmailCode($post);
+        $error = $this->verifyStoredAuthenticatorCode($userId, $code);
+
+        if ($error !== null) {
+            return $error;
+        }
+
+        $user = $this->findById($userId);
+
+        if (!$user || $user->getStatut() === 'bloque') {
+            return 'Ce compte est indisponible.';
+        }
+
+        $this->completeAuthentication($user);
+        return null;
+    }
+
+    // Dorra: Disable Authenticator after verifying a fresh code
+    public function disableAuthenticator(array $post): ?string
+    {
+        self::requireAuth();
+        $userId = (int) $_SESSION['user_id'];
+
+        if (($_SESSION['totp_disable_attempts'] ?? 0) >= 5) {
+            return 'Trop de tentatives. Reconnectez-vous.';
+        }
+
+        $_SESSION['totp_disable_attempts'] = ($_SESSION['totp_disable_attempts'] ?? 0) + 1;
+        $code = $post['totp_code'] ?? null;
+        $error = $this->verifyStoredAuthenticatorCode(
+            $userId,
+            is_string($code) ? $code : null,
+            true
+        );
+
+        if ($error !== null) {
+            return $error;
+        }
+
+        unset(
+            $_SESSION['totp_setup'],
+            $_SESSION['totp_setup_message'],
+            $_SESSION['totp_disable_attempts']
+        );
+
+        return null;
+    }
+
+
+    // ==============================================================
+    // FACIAL RECOGNITION — LUXAND.CLOUD
+    // ==============================================================
+
+    // Dorra: Read the private configuration and verified provider contract
+    private function getFaceConfig(): array
+    {
+        if (!extension_loaded('curl') || !extension_loaded('fileinfo') ||
+            !is_readable('C:/xampp/yallaquest-face.php')) {
+            throw new \RuntimeException('Face configuration unavailable.');
+        }
+        $config = require 'C:/xampp/yallaquest-face.php';
+        if (!is_array($config) || !is_string($config['token'] ?? null) ||
+            !preg_match('/\A[A-Za-z0-9_-]{16,256}\z/', $config['token']) ||
+            !is_string($config['collection'] ?? null) ||
+            $config['collection'] === '' ||
+            ($config['contract']['verified'] ?? false) !== true) {
+            throw new \RuntimeException('Face API contract unavailable.');
+        }
+        return $config;
+    }
+
+    // Dorra: Read a specific value from a provider response without guessing fields
+    private function faceResponseValue(array $data, $path)
+    {
+        if (!is_array($path)) {
+            throw new \RuntimeException('Invalid response path.');
+        }
+        foreach ($path as $key) {
+            if ((!is_string($key) && !is_int($key)) ||
+                !is_array($data) || !array_key_exists($key, $data)) {
+                throw new \RuntimeException('Unexpected face API response.');
+            }
+            $data = $data[$key];
+        }
+        return $data;
+    }
+
+    // Dorra: Check exact, documented success values
+    private function faceResponseMatches(array $data, $checks): bool
+    {
+        if (!is_array($checks) || $checks === []) {
+            return false;
+        }
+        foreach ($checks as $check) {
+            if (!is_array($check) || !array_key_exists('value', $check) ||
+                $check['value'] === null ||
+                $this->faceResponseValue($data, $check['path'] ?? null) !== $check['value']) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    // Dorra: Validate the captured JPEG without writing it to disk
+    private function getFacePhoto(array $post): \CURLStringFile
+    {
+        $image = $post['face_photo'] ?? null;
+        $prefix = 'data:image/jpeg;base64,';
+        if (!is_string($image) || strlen($image) > 2800000 ||
+            !str_starts_with($image, $prefix)) {
+            throw new \InvalidArgumentException('Photo invalide.');
+        }
+        $bytes = base64_decode(substr($image, strlen($prefix)), true);
+        if ($bytes === false || strlen($bytes) < 100 || strlen($bytes) > 2000000) {
+            throw new \InvalidArgumentException('Photo invalide.');
+        }
+        $mime = (new \finfo(FILEINFO_MIME_TYPE))->buffer($bytes);
+        $size = @getimagesizefromstring($bytes);
+        if ($mime !== 'image/jpeg' || !$size || $size[2] !== IMAGETYPE_JPEG ||
+            $size[0] < 160 || $size[1] < 160 ||
+            $size[0] > 1280 || $size[1] > 1280) {
+            throw new \InvalidArgumentException('Photo invalide.');
+        }
+        return new \CURLStringFile($bytes, 'capture.jpg', 'image/jpeg');
+    }
+
+    // Dorra: Make an authenticated HTTPS request to the fixed Luxand API host
+    private function callFaceApi(array $config, string $method, string $path, array $fields = []): array
+    {
+        $allowed = [
+            'POST /photo/detect', 'POST /photo/liveness/v2',
+            'POST /v2/person', 'POST /photo/search/v2'
+        ];
+        if (!in_array($method . ' ' . $path, $allowed, true) &&
+            !($method === 'DELETE' && preg_match('/\A\/person\/[A-Fa-f0-9-]{36}\z/', $path))) {
+            throw new \RuntimeException('Invalid face API operation.');
+        }
+        $curl = curl_init('https://api.luxand.cloud' . $path);
+        if ($curl === false) {
+            throw new \RuntimeException('Face API unavailable.');
+        }
+        try {
+            curl_setopt_array($curl, [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_CUSTOMREQUEST => $method,
+                CURLOPT_HTTPHEADER => ['token: ' . $config['token'], 'Accept: application/json'],
+                CURLOPT_CONNECTTIMEOUT => 5,
+                CURLOPT_TIMEOUT => 15,
+                CURLOPT_FOLLOWLOCATION => false,
+                CURLOPT_SSL_VERIFYPEER => true,
+                CURLOPT_SSL_VERIFYHOST => 2
+            ]);
+            if ($method === 'POST') {
+                curl_setopt($curl, CURLOPT_POSTFIELDS, $fields);
+            }
+            $body = curl_exec($curl);
+            $status = (int) curl_getinfo($curl, CURLINFO_HTTP_CODE);
+            if (!is_string($body) || $status < 200 || $status >= 300 || strlen($body) > 1000000) {
+                error_log('YallaQuest face API: HTTP ' . $status);
+                throw new \RuntimeException('Face API request failed.');
+            }
+            $data = $body === '' ? [] : json_decode($body, true, 32, JSON_THROW_ON_ERROR);
+            if (!is_array($data)) {
+                throw new \RuntimeException('Invalid face API response.');
+            }
+            return ['status' => $status, 'data' => $data];
+        } finally {
+            curl_close($curl);
+        }
+    }
+
+    // Dorra: Require exactly one face and a positive liveness decision on the same image
+    private function checkLiveFace(array $config, \CURLStringFile $photo): bool
+    {
+        $contract = $config['contract'];
+        $detected = $this->callFaceApi($config, 'POST', '/photo/detect', ['photo' => $photo]);
+        $faces = $this->faceResponseValue($detected['data'], $contract['detect_path'] ?? null);
+        if (!is_array($faces) || !array_is_list($faces) || count($faces) !== 1 || !is_array($faces[0])) {
+            return false;
+        }
+        $live = $this->callFaceApi($config, 'POST', '/photo/liveness/v2', ['photo' => $photo]);
+        return $this->faceResponseMatches($live['data'], $contract['live_checks'] ?? null);
+    }
+
+    // Dorra: Validate a provider person identifier
+    private function validFaceId($id): bool
+    {
+        return is_string($id) && preg_match('/\A[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\z/', $id) === 1;
+    }
+
+    // Dorra: Read a user's saved facial registration
+    private function getFaceId(int $userId): ?string
+    {
+        $stmt = $this->db->prepare('SELECT face_id FROM utilisateur WHERE id_utilisateur = :id');
+        $stmt->execute(['id' => $userId]);
+        $id = $stmt->fetchColumn();
+        return is_string($id) ? $id : null;
+    }
+
+    // Dorra: Check whether the user has a saved registration
+    public function isFaceEnabled(int $userId): bool
+    {
+        return $this->getFaceId($userId) !== null;
+    }
+
+    // Dorra: Limit external API attempts during the current browser session
+    private function allowFaceAttempt(string $operation): bool
+    {
+        $now = time();
+        $state = $_SESSION['face_attempts'][$operation] ?? ['start' => $now, 'last' => 0, 'count' => 0];
+        if ($now - $state['start'] >= 300) {
+            $state = ['start' => $now, 'last' => 0, 'count' => 0];
+        }
+        if ($state['count'] >= 5 || $now - $state['last'] < 5) {
+            return false;
+        }
+        $state['last'] = $now;
+        $state['count']++;
+        $_SESSION['face_attempts'][$operation] = $state;
+        return true;
+    }
+
+    // Dorra: Delete one specific remote registration and require confirmed success
+    private function deleteRemoteFace(array $config, string $faceId): void
+    {
+        if (!$this->validFaceId($faceId)) {
+            throw new \RuntimeException('Invalid face identifier.');
+        }
+        $result = $this->callFaceApi($config, 'DELETE', '/person/' . rawurlencode($faceId));
+        $contract = $config['contract'];
+        if ($result['status'] !== ($contract['delete_status'] ?? null) ||
+            ($result['status'] === 204 ? $result['data'] !== [] :
+                !$this->faceResponseMatches($result['data'], $contract['delete_checks'] ?? null))) {
+            throw new \RuntimeException('Face deletion not confirmed.');
+        }
+    }
+
+    // Dorra: Enroll the authenticated, consenting ordinary user
+    public function configureFace(array $post): ?string
+    {
+        self::requireAuth();
+        $userId = (int) $_SESSION['user_id'];
+        if (($_SESSION['role'] ?? '') !== 'user') {
+            return 'Configuration réservée aux comptes membres.';
+        }
+        if (($post['consentement_facial'] ?? null) !== '1') {
+            return 'Votre consentement est nécessaire.';
+        }
+        if (!$this->allowFaceAttempt('setup')) {
+            return 'Veuillez patienter avant de réessayer.';
+        }
+        $newId = null;
+        $safeToCleanup = false;
+        try {
+            if ($this->isFaceEnabled($userId)) {
+                return 'La reconnaissance faciale est déjà configurée.';
+            }
+            $photo = $this->getFacePhoto($post);
+            $config = $this->getFaceConfig();
+            if (!$this->checkLiveFace($config, $photo)) {
+                return 'Présentez un seul visage réel devant la caméra.';
+            }
+            $response = $this->callFaceApi($config, 'POST', '/v2/person', [
+                'name' => 'yq-' . bin2hex(random_bytes(16)),
+                'photos' => $photo,
+                'store' => '0',
+                'unique' => '1',
+                'collections' => $config['collection']
+            ]);
+            $newId = $response['data']['uuid'] ?? null;
+            if (!$this->validFaceId($newId)) {
+                throw new \RuntimeException('Invalid enrollment response.');
+            }
+            $exists = $this->db->prepare('SELECT 1 FROM utilisateur WHERE face_id = :face');
+            $exists->execute(['face' => $newId]);
+            if ($exists->fetchColumn() !== false) {
+                return 'Cette référence est déjà associée à un compte.';
+            }
+            $safeToCleanup = true;
+            $stmt = $this->db->prepare("UPDATE utilisateur SET face_id = :face
+                WHERE id_utilisateur = :id AND face_id IS NULL
+                AND role = 'user' AND (statut IS NULL OR statut <> 'bloque')");
+            $stmt->execute(['face' => $newId, 'id' => $userId]);
+            if ($stmt->rowCount() !== 1) {
+                throw new \RuntimeException('Enrollment not saved.');
+            }
+            return null;
+        } catch (\InvalidArgumentException $e) {
+            return 'Photo invalide. Reprenez la capture.';
+        } catch (\Throwable $e) {
+            if ($safeToCleanup && $this->validFaceId($newId)) {
+                try {
+                    $exists = $this->db->prepare('SELECT 1 FROM utilisateur WHERE face_id = :face');
+                    $exists->execute(['face' => $newId]);
+                    if ($exists->fetchColumn() === false) {
+                        $this->deleteRemoteFace($config, $newId);
+                    }
+                } catch (\Throwable $cleanupError) {
+                    error_log('YallaQuest: facial enrollment cleanup requires manual reconciliation.');
+                }
+            }
+            error_log('YallaQuest: facial enrollment failed.');
+            return 'Configuration faciale indisponible. Réessayez plus tard.';
+        }
+    }
+
+    // Dorra: Identify a single enrolled ordinary user and complete an independent login
+    public function loginWithFace(array $post): ?string
+    {
+        self::getCsrfToken();
+        if (self::isAuthenticated()) {
+            return 'Vous êtes déjà connecté.';
+        }
+        if (!$this->allowFaceAttempt('login')) {
+            return 'Veuillez patienter avant de réessayer.';
+        }
+        if (($post['consentement_facial'] ?? null) !== '1') {
+            return 'Votre consentement est nécessaire.';
+        }
+        try {
+            $photo = $this->getFacePhoto($post);
+            $config = $this->getFaceConfig();
+            if (!$this->checkLiveFace($config, $photo)) {
+                return 'Vérification faciale impossible.';
+            }
+            $result = $this->callFaceApi($config, 'POST', '/photo/search/v2', [
+                'photo' => $photo,
+                'collections' => $config['collection']
+            ]);
+            $contract = $config['contract'];
+            $matches = $this->faceResponseValue($result['data'], $contract['search_path'] ?? null);
+            if (!is_array($matches) || !array_is_list($matches) || count($matches) !== 1 || !is_array($matches[0])) {
+                return 'Vérification faciale impossible.';
+            }
+            $faceId = $this->faceResponseValue($matches[0], $contract['uuid_path'] ?? null);
+            $score = $this->faceResponseValue($matches[0], $contract['confidence_path'] ?? null);
+            $min = $contract['min_confidence'] ?? null;
+            $max = $contract['max_confidence'] ?? null;
+            if (!$this->validFaceId($faceId) || !is_numeric($score) ||
+                !is_numeric($min) || !is_numeric($max) || !is_finite((float) $score) ||
+                !is_finite((float) $min) || !is_finite((float) $max) ||
+                (float) $min <= 0 || (float) $min > (float) $max ||
+                (float) $score < (float) $min || (float) $score > (float) $max) {
+                return 'Vérification faciale impossible.';
+            }
+            $stmt = $this->db->prepare("SELECT id_utilisateur FROM utilisateur
+                WHERE face_id = :face AND role = 'user'
+                AND (statut IS NULL OR statut <> 'bloque') LIMIT 1");
+            $stmt->execute(['face' => $faceId]);
+            $id = $stmt->fetchColumn();
+            $user = $id === false ? null : $this->findById((int) $id);
+            if (!$user || $user->getStatut() === 'bloque' || $user->getRole() !== 'user' ||
+                $this->getFaceId((int) $id) !== $faceId) {
+                return 'Vérification faciale impossible.';
+            }
+            $this->completeAuthentication($user);
+            return null;
+        } catch (\Throwable $e) {
+            error_log('YallaQuest: facial login failed.');
+            return 'Vérification faciale impossible. Utilisez la connexion habituelle.';
+        }
+    }
+
+    // Dorra: Remove only the current user's facial registration
+    public function disableFace(): ?string
+    {
+        self::requireAuth();
+        if (!$this->allowFaceAttempt('disable')) {
+            return 'Veuillez patienter avant de réessayer.';
+        }
+        $userId = (int) $_SESSION['user_id'];
+        try {
+            $faceId = $this->getFaceId($userId);
+            if ($faceId === null) {
+                return 'La reconnaissance faciale est déjà désactivée.';
+            }
+            $config = $this->getFaceConfig();
+            $this->deleteRemoteFace($config, $faceId);
+            $stmt = $this->db->prepare('UPDATE utilisateur SET face_id = NULL
+                WHERE id_utilisateur = :id AND face_id = :face');
+            $stmt->execute(['id' => $userId, 'face' => $faceId]);
+            if ($stmt->rowCount() !== 1) {
+                throw new \RuntimeException('Local face deletion not confirmed.');
+            }
+            return null;
+        } catch (\Throwable $e) {
+            error_log('YallaQuest: facial deletion failed or requires reconciliation.');
+            return 'Suppression non confirmée. Réessayez ou contactez le support.';
+        }
     }
 
 

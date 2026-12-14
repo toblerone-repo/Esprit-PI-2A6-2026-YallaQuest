@@ -13,6 +13,13 @@ if (
 
 AuthController::requirePendingAuth();
 
+// Retrieve the pending user's Authenticator status
+header('Cache-Control: no-store');
+$authTotp = new AuthController();
+$authenticatorConfigure = $authTotp->isAuthenticatorEnabled((int) $_SESSION['pending_user_id']);
+$authenticatorMessage = $_SESSION['totp_login_message'] ?? '';
+unset($_SESSION['totp_login_message']);
+
 ?>
 
 
@@ -49,21 +56,29 @@ AuthController::requirePendingAuth();
                     </button>
                 </form>
 
+                <!-- Microsoft Authenticator login option -->
                 <form action="verification-authenticator.php" method="get">
-                    <button type="submit" class="auth-methode" disabled>
+                    <button type="submit" class="auth-methode"<?= !$authenticatorConfigure ? ' disabled' : '' ?>>
                         <i class="bi bi-phone methode-icon"></i>
                         <span class="methode-infos">
                             <span class="methode-titre">
                                 Microsoft Authenticator
                             </span>
                             <span class="methode-statut">
-                                Non configuré
+                                <?= $authenticatorConfigure ? 'Activé' : 'Non configuré' ?>
                             </span>
                         </span>
-                        <i class="bi bi-lock methode-arrow"></i>
+                        <i class="bi <?= $authenticatorConfigure ? 'bi-chevron-right' : 'bi-lock' ?> methode-arrow"></i>
                     </button>
                 </form>
             </div>
+
+            <!-- Authenticator status message -->
+            <?php if ($authenticatorMessage !== ''): ?>
+                <p class="auth-message" role="status">
+                    <?= htmlspecialchars($authenticatorMessage, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
+                </p>
+            <?php endif; ?>
 
             <form action="../../../index.php?action=logout"
                 method="post" class="auth-back-link">

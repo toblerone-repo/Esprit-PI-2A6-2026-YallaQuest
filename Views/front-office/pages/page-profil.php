@@ -10,6 +10,10 @@ if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELE
 }
 AuthController::requireAuth();
 
+// Retrieve security operation feedback
+$messageSecurite = $_SESSION['face_security_message'] ?? $_SESSION['totp_security_message'] ?? '';
+unset($_SESSION['face_security_message'], $_SESSION['totp_security_message']);
+
 if (session_status() === PHP_SESSION_NONE) {
     require_once __DIR__ . '/../../../session.php';
 }
@@ -227,8 +231,15 @@ if (!$utilisateur) {
 
         <!-- Méthodes de sécurité : états statiques pour la maquette -->
         <?php
-        $authenticatorConfigure = false;
-        $reconnaissanceFacialeConfiguree = false;
+        // Retrieve the actual Authenticator configuration status
+        $authTotp = new AuthController();
+        $authenticatorConfigure = $authTotp->isAuthenticatorEnabled(
+            (int) $_SESSION['user_id']
+        );
+        // Retrieve facial registration status
+        $authFace = new AuthController();
+        $reconnaissanceFacialeConfiguree = $authFace->isFaceEnabled((int) $_SESSION['user_id']);
+        $faceAutorisee = ($_SESSION['role'] ?? '') === 'user';
         ?>
         <section id="securite-compte" class="carte-profil securite-compte">
             <div class="securite-header">
@@ -268,22 +279,37 @@ if (!$utilisateur) {
                 </div>
                 <div class="securite-actions">
                     <form action="configuration-faciale.php" method="get">
-                        <button type="submit" class="securite-configurer"<?= $reconnaissanceFacialeConfiguree ? ' disabled' : '' ?>>Configurer</button>
+                        <button type="submit" class="securite-configurer"<?= ($reconnaissanceFacialeConfiguree || !$faceAutorisee) ? ' disabled' : '' ?>>Configurer</button>
                     </form>
                     <button type="button" class="securite-desactiver" data-methode="faciale"<?= !$reconnaissanceFacialeConfiguree ? ' disabled' : '' ?>>Désactiver</button>
                 </div>
             </div>
-            <!-- Confirmation locale : aucune modification du compte à cette étape. -->
+            <!-- Security-method deactivation dialog -->
             <dialog class="securite-dialogue" aria-labelledby="titre-confirmation-securite">
                 <i class="bi bi-exclamation-triangle securite-icon"></i>
                 <h3 id="titre-confirmation-securite"></h3>
                 <p data-confirmation-texte></p>
-                <form method="dialog" class="securite-actions">
-                    <button type="submit" value="annuler" class="securite-configurer" autofocus>Annuler</button>
+                <form method="dialog" action="../../../index.php?action=disable-authenticator"
+                    class="securite-actions" id="securite-desactivation-form">
+                    <input type="hidden" name="csrf_token"
+                        value="<?= htmlspecialchars($csrfToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+
+                    <div data-totp-confirmation hidden>
+                        <label for="totp-desactivation-code">Code Microsoft Authenticator</label>
+                        <input type="text" id="totp-desactivation-code" name="totp_code"
+                            inputmode="numeric" autocomplete="one-time-code"
+                            maxlength="6" pattern="[0-9]{6}" disabled>
+                    </div>
+
+                    <button type="submit" value="annuler" formmethod="dialog" formnovalidate
+                        class="securite-configurer" autofocus>Annuler</button>
                     <button type="submit" value="confirmer" class="securite-desactiver">Désactiver</button>
                 </form>
             </dialog>
-            <p class="auth-message" data-securite-message role="status" hidden></p>
+            <p class="auth-message" data-securite-message role="status"
+                <?= $messageSecurite === '' ? 'hidden' : '' ?>>
+                <?= htmlspecialchars($messageSecurite, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
+            </p>
         </section>
 
     </main>

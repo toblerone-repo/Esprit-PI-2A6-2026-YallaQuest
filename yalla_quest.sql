@@ -323,6 +323,9 @@ CREATE TABLE `utilisateur` (
   `role` enum('admin','user') NOT NULL DEFAULT 'user',
   `statut` enum('actif','bloque') NOT NULL DEFAULT 'actif',
   `mot_de_passe_hash` varchar(255) NOT NULL,
+  `totp_secret` text DEFAULT NULL,
+  `totp_last_step` bigint DEFAULT NULL,
+  `face_id` varchar(191) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
   `total_xp` int(10) UNSIGNED NOT NULL DEFAULT 0,
   `niveau` int(10) UNSIGNED NOT NULL DEFAULT 1,
   `derniere_prolongation_at` datetime DEFAULT NULL,
@@ -501,6 +504,7 @@ ALTER TABLE `utilisateur`
   ADD PRIMARY KEY (`id_utilisateur`),
   ADD UNIQUE KEY `uq_utilisateur_mail` (`mail`),
   ADD UNIQUE KEY `uq_utilisateur_pseudo` (`pseudo`),
+  ADD UNIQUE KEY `uq_utilisateur_face_id` (`face_id`),
   ADD KEY `fk_utilisateur_img_profil` (`img_profil`),
   ADD KEY `fk_utilisateur_guilde` (`id_guilde`),
   ADD KEY `fk_utilisateur_totem` (`id_totem`);

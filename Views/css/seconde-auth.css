@@ -280,6 +280,12 @@
   padding: 40px 20px;
 }
 
+.page-2fa form[data-face-form] {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
 .page-2fa .camera-container {
   display: flex;
   flex-direction: column;
@@ -478,6 +484,44 @@
 .securite-compte .securite-actions form {
   flex: 1;
   margin: 0;
+}
+
+.securite-compte #securite-desactivation-form [data-totp-confirmation] {
+  flex: 0 0 100%;
+  margin-bottom: 8px;
+}
+
+.securite-compte label[for="totp-desactivation-code"] {
+  display: block;
+  margin: 0 0 8px;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.securite-compte #totp-desactivation-code {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px 16px;
+  border: 1px solid #6d6371;
+  border-radius: var(--radius-input);
+  background-color: var(--option-color);
+  color: var(--ivory-color);
+  caret-color: var(--pink-color);
+  font-family: var(--font-body);
+  font-size: 1.5rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.3em;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.securite-compte #totp-desactivation-code:focus {
+  border-color: var(--pink-color);
+  outline: 2px solid var(--pink-color);
+  outline-offset: 2px;
 }
 
 .securite-compte .securite-configurer,

@@ -3,6 +3,19 @@ require_once __DIR__ . '/../../../Controllers/AuthController.php';
 $csrfToken = AuthController::getCsrfToken();
 $cspNonce = $cspNonce ?? bin2hex(random_bytes(16));
 AuthController::requireAuth();
+
+// Prepare Authenticator configuration data
+header('Cache-Control: no-store');
+
+$authTotp = new AuthController();
+$configurationTotp = $authTotp->prepareAuthenticatorSetup();
+
+$messageTotp = $_SESSION['totp_setup_message']
+    ?? $configurationTotp['error']
+    ?? '';
+
+unset($_SESSION['totp_setup_message']);
+
 $currentPage = 'configuration-authenticator';
 $pageTitle = 'Configuration de Microsoft Authenticator · Yalla Quest';
 ?>
@@ -32,26 +45,52 @@ $pageTitle = 'Configuration de Microsoft Authenticator · Yalla Quest';
                 <li>Saisissez le code à 6 chiffres affiché dans l’application.</li>
             </ol>
 
-            <!-- Emplacement du véritable QR code, généré pendant la phase PHP. -->
-            <div class="qr-container">
-                <div class="qr-placeholder">
-                    <i class="bi bi-qr-code"></i>
-                    <span>QR code à générer</span>
-                </div>
-            </div>
+            <!-- Microsoft Authenticator configuration -->
+            <?php if (!$configurationTotp['enabled'] && $configurationTotp['qr'] !== null): ?>
 
-            <div class="verification-form">
-                <div class="code-inputs">
-                    <input type="text" name="code[]" aria-label="Chiffre 1 sur 6" class="code-input" inputmode="numeric" maxlength="1" pattern="[0-9]">
-                    <input type="text" name="code[]" aria-label="Chiffre 2 sur 6" class="code-input" inputmode="numeric" maxlength="1" pattern="[0-9]">
-                    <input type="text" name="code[]" aria-label="Chiffre 3 sur 6" class="code-input" inputmode="numeric" maxlength="1" pattern="[0-9]">
-                    <input type="text" name="code[]" aria-label="Chiffre 4 sur 6" class="code-input" inputmode="numeric" maxlength="1" pattern="[0-9]">
-                    <input type="text" name="code[]" aria-label="Chiffre 5 sur 6" class="code-input" inputmode="numeric" maxlength="1" pattern="[0-9]">
-                    <input type="text" name="code[]" aria-label="Chiffre 6 sur 6" class="code-input" inputmode="numeric" maxlength="1" pattern="[0-9]">
+                <div class="qr-container">
+                    <img
+                        src="<?= htmlspecialchars($configurationTotp['qr'], ENT_QUOTES, 'UTF-8') ?>"
+                        alt="QR code Microsoft Authenticator"
+                        width="200"
+                        height="200"
+                        style="background: white; padding: 10px; border-radius: 8px;"
+                    >
                 </div>
-                <button type="button" class="auth-submit-btn" disabled>Activer Microsoft Authenticator</button>
-            </div>
-            <p class="auth-message" data-code-message role="status" hidden></p>
+
+                <form id="configuration-authenticator-form"
+                    action="../../../index.php?action=configure-authenticator"
+                    method="post" class="verification-form">
+
+                    <input type="hidden" name="csrf_token"
+                        value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+
+                    <div class="code-inputs">
+                        <input type="text" name="code[]" aria-label="Chiffre 1 sur 6" class="code-input" inputmode="numeric" maxlength="1" pattern="[0-9]">
+                        <input type="text" name="code[]" aria-label="Chiffre 2 sur 6" class="code-input" inputmode="numeric" maxlength="1" pattern="[0-9]">
+                        <input type="text" name="code[]" aria-label="Chiffre 3 sur 6" class="code-input" inputmode="numeric" maxlength="1" pattern="[0-9]">
+                        <input type="text" name="code[]" aria-label="Chiffre 4 sur 6" class="code-input" inputmode="numeric" maxlength="1" pattern="[0-9]">
+                        <input type="text" name="code[]" aria-label="Chiffre 5 sur 6" class="code-input" inputmode="numeric" maxlength="1" pattern="[0-9]">
+                        <input type="text" name="code[]" aria-label="Chiffre 6 sur 6" class="code-input" inputmode="numeric" maxlength="1" pattern="[0-9]">
+                    </div>
+
+                    <button type="submit" class="auth-submit-btn" disabled>
+                        Activer Microsoft Authenticator
+                    </button>
+                </form>
+
+            <?php elseif ($configurationTotp['enabled']): ?>
+
+                <p class="auth-message">
+                    Microsoft Authenticator est déjà configuré.
+                </p>
+
+            <?php endif; ?>
+
+            <p class="auth-message" data-code-message role="status"
+                <?= $messageTotp === '' ? 'hidden' : '' ?>>
+                <?= htmlspecialchars($messageTotp, ENT_QUOTES, 'UTF-8') ?>
+            </p>
         </section>
     </main>
 <?php include_once __DIR__ . '/../includes/footer.php'; ?>

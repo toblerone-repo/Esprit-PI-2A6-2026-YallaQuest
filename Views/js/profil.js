@@ -191,16 +191,18 @@ formulairesVerification.forEach(formulaire => {
     });
 
 
+    // Allow functional authentication forms to submit normally
     function testerVerification(event) {
-
-        if (formulaire.id === "verification-email-form") {
+        if (
+            formulaire.id === "verification-email-form" ||
+            formulaire.id === "configuration-authenticator-form" ||
+            formulaire.id === "verification-authenticator-form"
+        ) {
             return;
         }
 
         event.preventDefault();
-
         if (!bouton.disabled) {
-
             afficherMessageAuth(message, "Code saisi. La vérification serveur n’est pas encore disponible.");
         }
     }
@@ -256,8 +258,8 @@ if (boutonRenvoi) {
     }
 }
 
-// Caméra : la photo reste uniquement dans le canvas de la page.
-const camera = document.querySelector(".page-2fa .camera-container");
+// Capture a photo for facial enrollment or login
+const camera = document.querySelector(".page-2fa form[data-face-form] .camera-container");
 
 if (camera) {
     const video = camera.querySelector("video");
@@ -268,6 +270,9 @@ if (camera) {
     const capturer = camera.querySelector("[data-camera-capturer]");
     const reprendre = camera.querySelector("[data-camera-reprendre]");
     const valider = document.querySelector("[data-camera-valider]");
+    const formulaireFace = camera.closest("form[data-face-form]");
+    const champPhoto = formulaireFace.querySelector("[name='face_photo']");
+    let envoiFace = false;
     const consentement = document.querySelector("[name='consentement_facial']");
     const message = document.querySelector("[data-camera-message]");
     let flux = null;
@@ -276,7 +281,7 @@ if (camera) {
     let versionDemande = 0;
 
     function actualiserValidation() {
-        valider.disabled = !photoCapturee || (consentement !== null && !consentement.checked);
+        valider.disabled = envoiFace || !photoCapturee || (consentement !== null && !consentement.checked);
     }
 
     function arreterCamera() {
@@ -286,6 +291,7 @@ if (camera) {
     }
 
     function effacerPhoto() {
+        champPhoto.value = "";
         canvas.width = 0;
         canvas.height = 0;
         photoCapturee = false;
@@ -294,6 +300,8 @@ if (camera) {
     }
 
     function reinitialiserCamera(texte) {
+        envoiFace = false;
+        reprendre.disabled = false;
         versionDemande++;
         demandeEnCours = false;
         arreterCamera();
@@ -367,8 +375,9 @@ if (camera) {
 
     capturer.addEventListener("click", () => {
         if (!flux || !video.videoWidth || !video.videoHeight) return;
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
+        const facteur = Math.min(1, 960 / Math.max(video.videoWidth, video.videoHeight));
+        canvas.width = Math.round(video.videoWidth * facteur);
+        canvas.height = Math.round(video.videoHeight * facteur);
         const contexte = canvas.getContext("2d");
         if (!contexte) {
             statut.textContent = "La capture est indisponible.";
@@ -381,7 +390,7 @@ if (camera) {
         canvas.hidden = false;
         capturer.hidden = true;
         reprendre.hidden = false;
-        statut.textContent = "Photo capturée localement";
+        statut.textContent = "Photo capturée. Vérifiez-la avant de confirmer.";
         actualiserValidation();
     });
 
@@ -397,9 +406,29 @@ if (camera) {
         });
     }
 
-    valider.addEventListener("click", () => {
-        if (!valider.disabled) {
-            afficherMessageAuth(message, "Capture prête. Aucun envoi ni traitement biométrique n’a été effectué.");
+    // Submit the confirmed camera capture
+    formulaireFace.addEventListener("submit", event => {
+        if (envoiFace || !photoCapturee || !consentement || !consentement.checked) {
+            event.preventDefault();
+            return;
+        }
+        try {
+            const image = canvas.toDataURL("image/jpeg", 0.85);
+            if (!image.startsWith("data:image/jpeg;base64,") || image.length > 2800000) {
+                throw new Error("Photo invalide");
+            }
+            champPhoto.value = image;
+            envoiFace = true;
+            actualiserValidation();
+            reprendre.disabled = true;
+            statut.textContent = "Vérification en cours…";
+            arreterCamera();
+        } catch (err) {
+            event.preventDefault();
+            champPhoto.value = "";
+            envoiFace = false;
+            actualiserValidation();
+            afficherMessageAuth(message, "Capture invalide. Reprenez la photo.");
         }
     });
 
@@ -410,15 +439,17 @@ if (camera) {
     reinitialiserCamera(consentement && !consentement.checked ? "Acceptez le consentement pour activer la caméra." : "Caméra inactive");
 }
 
-// Confirmation de désactivation : la décision réelle reste côté serveur.
+// Confirm security-method deactivation
 const securiteCompte = document.getElementById("securite-compte");
 
 if (securiteCompte) {
     const dialogue = securiteCompte.querySelector(".securite-dialogue");
     const titre = dialogue.querySelector("h3");
     const texte = dialogue.querySelector("[data-confirmation-texte]");
-    const message = securiteCompte.querySelector("[data-securite-message]");
     const boutons = securiteCompte.querySelectorAll(".securite-desactiver[data-methode]");
+    const formulaire = dialogue.querySelector("#securite-desactivation-form");
+    const confirmationTotp = dialogue.querySelector("[data-totp-confirmation]");
+    const codeTotp = dialogue.querySelector("#totp-desactivation-code");
 
     boutons.forEach(bouton => {
         bouton.addEventListener("click", () => {
@@ -426,16 +457,26 @@ if (securiteCompte) {
             const faciale = bouton.dataset.methode === "faciale";
             titre.textContent = faciale ? "Désactiver la reconnaissance faciale ?" : "Désactiver Microsoft Authenticator ?";
             texte.textContent = faciale
-                ? "Votre référence biométrique devra être supprimée. Vous ne pourrez plus vous connecter à l’aide de votre visage."
-                : "Vous ne pourrez plus utiliser les codes de Microsoft Authenticator pour vérifier votre connexion.";
+                ? "Votre référence biométrique sera supprimée de Luxand.cloud et vous ne pourrez plus utiliser la connexion faciale."
+                : "Saisissez un nouveau code de Microsoft Authenticator pour confirmer la désactivation.";
+            formulaire.action = faciale
+                ? "../../../index.php?action=disable-face"
+                : "../../../index.php?action=disable-authenticator";
+            formulaire.method = "post";
+            confirmationTotp.hidden = faciale;
+            codeTotp.disabled = faciale;
+            codeTotp.required = !faciale;
+            codeTotp.value = "";
             dialogue.returnValue = "annuler";
             dialogue.showModal();
         });
     });
 
     dialogue.addEventListener("close", () => {
-        if (dialogue.returnValue === "confirmer") {
-            afficherMessageAuth(message, "Désactivation non effectuée : le traitement serveur n’est pas encore disponible.");
-        }
+        formulaire.method = "dialog";
+        confirmationTotp.hidden = true;
+        codeTotp.disabled = true;
+        codeTotp.required = false;
+        codeTotp.value = "";
     });
 }

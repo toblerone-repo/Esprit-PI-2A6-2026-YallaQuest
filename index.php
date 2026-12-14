@@ -66,6 +66,74 @@ switch ($action) {
         require __DIR__ . '/Views/front-office/pages/login.php';
         break;
 
+    // ---------------- AUTHENTICATOR LOGIN ----------------
+    case 'verify-authenticator-code':
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+            http_response_code(405);
+            header('Allow: POST');
+            exit('Méthode non autorisée.');
+        }
+
+        $error = $authController->verifyAuthenticatorAuthentication($_POST);
+
+        if ($error === null) {
+            header('Location: index.php?action=login', true, 303);
+            exit;
+        }
+
+        $_SESSION['totp_login_message'] = $error;
+        header('Location: Views/front-office/pages/verification-authenticator.php', true, 303);
+        exit;
+
+    // ---------------- AUTHENTICATOR DEACTIVATION ----------------
+    case 'disable-authenticator':
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+            http_response_code(405);
+            header('Allow: POST');
+            exit('Méthode non autorisée.');
+        }
+
+        $error = $authController->disableAuthenticator($_POST);
+        $_SESSION['totp_security_message'] = $error ?? 'Microsoft Authenticator a été désactivé.';
+        header('Location: Views/front-office/pages/page-profil.php#securite-compte', true, 303);
+        exit;
+
+    // ---------------- AUTHENTICATOR CONFIGURATION ----------------
+
+    case 'configure-authenticator':
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+
+            http_response_code(405);
+
+            header('Allow: POST');
+
+            exit('Méthode non autorisée.');
+        }
+
+        $error = $authController->confirmAuthenticatorSetup($_POST);
+
+        if ($error === null) {
+
+            header(
+                'Location: Views/front-office/pages/page-profil.php#securite-compte',
+                true,
+                303
+            );
+
+            exit;
+        }
+
+        $_SESSION['totp_setup_message'] = $error;
+
+        header(
+            'Location: Views/front-office/pages/configuration-authenticator.php',
+            true,
+            303
+        );
+
+        exit;
+
     // ---------------- EMAIL AUTHENTICATION ----------------
     case 'send-email-code':
     case 'verify-email-code':
@@ -78,7 +146,7 @@ switch ($action) {
 
             exit('Méthode non autorisée.');
         }
-        
+
         if ($action === 'send-email-code') {
 
             $_SESSION['email_message'] = $authController->requestEmailCode();
@@ -98,7 +166,49 @@ switch ($action) {
 
         header('Location: Views/front-office/pages/verification-email.php', true, 303);
 
-        exit; 
+        exit;
+
+    // ---------------- FACIAL RECOGNITION ----------------
+    case 'configure-face':
+    case 'login-face':
+    case 'disable-face':
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+            http_response_code(405);
+            header('Allow: POST');
+            exit('Méthode non autorisée.');
+        }
+
+        if ($action === 'configure-face') {
+            $error = $authController->configureFace($_POST);
+            if ($error === null) {
+                $_SESSION['face_security_message'] = 'Reconnaissance faciale activée.';
+                header('Location: Views/front-office/pages/page-profil.php#securite-compte', true, 303);
+            } else {
+                $_SESSION['face_message'] = $error;
+                header('Location: Views/front-office/pages/configuration-faciale.php', true, 303);
+            }
+            exit;
+        }
+
+        if ($action === 'login-face') {
+            if (AuthController::isAuthenticated()) {
+                header('Location: index.php?action=login', true, 303);
+                exit;
+            }
+            $error = $authController->loginWithFace($_POST);
+            if ($error === null) {
+                header('Location: index.php?action=login', true, 303);
+            } else {
+                $_SESSION['face_message'] = $error;
+                header('Location: Views/front-office/pages/connexion-faciale.php', true, 303);
+            }
+            exit;
+        }
+
+        $error = $authController->disableFace();
+        $_SESSION['face_security_message'] = $error ?? 'Reconnaissance faciale désactivée.';
+        header('Location: Views/front-office/pages/page-profil.php#securite-compte', true, 303);
+        exit;
 
         // ---------------- LOGOUT ----------------
     case 'logout':
