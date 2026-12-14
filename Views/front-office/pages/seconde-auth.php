@@ -36,7 +36,8 @@ AuthController::requirePendingAuth();
             </div>
 
             <div class="auth-methodes">
-                <form action="verification-email.php" method="get">
+                <form action="../../../index.php?action=send-email-code" method="post">
+                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
                     <button type="submit" class="auth-methode">
                         <i class="bi bi-envelope methode-icon"></i>
                         <span class="methode-infos">
@@ -64,9 +65,17 @@ AuthController::requirePendingAuth();
                 </form>
             </div>
 
-            <a href="../../../index.php?action=login" class="auth-back-link">
-                Retour à la connexion
-            </a>
+            <form action="../../../index.php?action=logout"
+                method="post" class="auth-back-link">
+
+                <input type="hidden" name="csrf_token"
+                    value="<?= htmlspecialchars($csrfToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+
+                <button type="submit" class="auth-back-link" style="background: transparent; border: none; cursor: pointer; padding: 0;">
+                    Retour à la connexion
+                </button>
+
+            </form>
 
         </section>
     </main>

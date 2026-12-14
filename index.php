@@ -23,8 +23,10 @@ if (($_GET['action'] ?? null) === 'logout' && isset($_GET['expire']) && !AuthCon
     header('Location: index.php?action=login&expire=1');
     exit;
 }
-if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELETE'], true)
-    && !AuthController::verifyCsrfToken($_POST['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null)) {
+if (
+    in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELETE'], true)
+    && !AuthController::verifyCsrfToken($_POST['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null)
+) {
     http_response_code(403);
     exit('Jeton de sécurité invalide. Rechargez la page.');
 }
@@ -42,7 +44,7 @@ switch ($action) {
         header('Location: Views/front-office/pages/quetes-programmation.php');
         exit;
 
-    // ---------------- LOGIN ----------------
+        // ---------------- LOGIN ----------------
     case 'login':
         if (AuthController::isAuthenticated()) {
             // Déjà connecté : l'admin retourne au back-office, l'utilisateur à son espace.
@@ -64,19 +66,55 @@ switch ($action) {
         require __DIR__ . '/Views/front-office/pages/login.php';
         break;
 
-    // ---------------- LOGOUT ----------------
+    // ---------------- EMAIL AUTHENTICATION ----------------
+    case 'send-email-code':
+    case 'verify-email-code':
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+
+            http_response_code(405);
+
+            header('Allow: POST');
+
+            exit('Méthode non autorisée.');
+        }
+        
+        if ($action === 'send-email-code') {
+
+            $_SESSION['email_message'] = $authController->requestEmailCode();
+        } else {
+
+            $error = $authController->verifyEmailAuthentication($_POST);
+
+            if ($error === null) {
+
+                header('Location: index.php?action=login', true, 303);
+
+                exit;
+            }
+
+            $_SESSION['email_message'] = $error;
+        }
+
+        header('Location: Views/front-office/pages/verification-email.php', true, 303);
+
+        exit; 
+
+        // ---------------- LOGOUT ----------------
     case 'logout':
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
-            http_response_code(405); header('Allow: POST'); exit('La déconnexion doit être envoyée par POST.');
+            http_response_code(405);
+            header('Allow: POST');
+            exit('La déconnexion doit être envoyée par POST.');
         }
         $authController->logout();
         // Amine : &expire=1 : déconnexion automatique par le compteur d'inactivité.
         header('Location: index.php?action=login' . (isset($_GET['expire']) ? '&expire=1' : ''));
         exit;
 
-    // ---------------- PING (compteur d'inactivité) ----------------
-    // Amine : bouton « Rester connecté » du compteur. session.php vient déjà de remettre
-    // last_activity à maintenant, il suffit donc de répondre si la session est encore valide.
+        // ---------------- PING (compteur d'inactivité) ----------------
+        // Amine : bouton « Rester connecté » du compteur. session.php vient déjà de remettre
+        // last_activity à maintenant, il suffit donc de répondre si la session est encore valide.
     case 'ping':
         header('Content-Type: application/json; charset=utf-8');
         header('Cache-Control: no-store');
@@ -88,7 +126,7 @@ switch ($action) {
         echo json_encode(['connecte' => true, 'duree' => $sessionLifetime]);
         exit;
 
-    // ---------------- USER SPACE (role: user - frontoffice) ----------------
+        // ---------------- USER SPACE (role: user - frontoffice) ----------------
     case 'dashboard':
         AuthController::requireRole('user');
         $user = $authController->findById((int) $_SESSION['user_id']);
@@ -110,7 +148,7 @@ switch ($action) {
         header('Location: index.php?action=' . $destination);
         exit;
 
-    // Eya : inscription conservée dans join_now.php et UtilisateurC.
+        // Eya : inscription conservée dans join_now.php et UtilisateurC.
     case 'register':
         header('Location: Views/front-office/pages/join_now.php', true, ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' ? 307 : 302);
         exit;
@@ -118,6 +156,6 @@ switch ($action) {
     default:
         http_response_code(404);
         echo '<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Page introuvable</title></head>'
-           . '<body><h1>404 · Page introuvable</h1><p><a href="index.php">Retour à l\'accueil</a></p></body></html>';
+            . '<body><h1>404 · Page introuvable</h1><p><a href="index.php">Retour à l\'accueil</a></p></body></html>';
         break;
 }

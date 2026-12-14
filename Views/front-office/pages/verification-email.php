@@ -12,6 +12,13 @@ if (
 }
 
 AuthController::requirePendingAuth();
+header('Cache-Control: no-store');
+
+$messageEmail = $_SESSION['email_message'] ?? '';
+
+unset($_SESSION['email_message']);
+
+$delaiRenvoi = max(0, 60 - (time() - ($_SESSION['email_last_send'] ?? 0)));
 
 ?>
 
@@ -40,8 +47,7 @@ AuthController::requirePendingAuth();
                 <p class="auth-description">Saisissez le code à 6 chiffres envoyé à votre adresse e-mail.</p>
             </div>
 
-            <form method="post" class="verification-form">
-                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+            <form id="verification-email-form" action="../../../index.php?action=verify-email-code" method="post" class="verification-form"> <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
 
                 <div class="code-inputs">
                     <input type="text" name="code[]" aria-label="Chiffre 1 sur 6" class="code-input"
@@ -67,12 +73,26 @@ AuthController::requirePendingAuth();
                     Vérifier le code
                 </button>
             </form>
-            <p class="auth-message" data-code-message role="status" hidden></p>
+            <p class="auth-message" data-code-message role="status"
+                <?= $messageEmail === '' ? 'hidden' : '' ?>>
 
-            <button type="button" class="renvoyer-code">
-                Renvoyer le code
-            </button>
-            <p class="auth-message" data-renvoi-message role="status" hidden></p>
+                <?= htmlspecialchars($messageEmail, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
+            </p>
+
+            <!-- Submit resend requests through the email routing action -->
+            <form action="../../../index.php?action=send-email-code"
+                method="post" class="auth-back-link">
+
+                <!-- Include the CSRF token for the resend request -->
+                <input type="hidden" name="csrf_token"
+                    value="<?= htmlspecialchars($csrfToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+
+                <button type="submit" class="renvoyer-code" data-delai="<?= $delaiRenvoi ?>" <?= $delaiRenvoi > 0 ? 'disabled' : '' ?>>
+                    Renvoyer le code
+                </button>
+
+            </form>
+
 
         </section>
     </main>

@@ -111,6 +111,15 @@ class AuthController
         if (!self::verifyCsrfToken($post['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null)) {
             return ['Jeton de sécurité invalide. Rechargez la page.'];
         }
+
+        //Dorra: Clear verification data from any previous login attempt
+        unset(
+            $_SESSION['pending_user_id'],
+            $_SESSION['email_verification'],
+            $_SESSION['email_last_send'],
+            $_SESSION['email_send_count'],
+            $_SESSION['email_message']
+        );
         if (!is_string($post['email'] ?? null) || !is_string($post['mot_de_passe'] ?? null)) {
             return ['Données de connexion invalides.'];
         }
@@ -162,8 +171,185 @@ class AuthController
         $_SESSION['last_activity'] = time();
         $_SESSION['utilisateur'] = ['id' => $user->getId(), 'id_utilisateur' => $user->getId(), 'nom' => $user->getNom(), 'prenom' => $user->getPrenom(), 'mail' => $user->getEmail(), 'role' => $user->getRole()];
 
-        unset($_SESSION['pending_user_id'], $_SESSION['csrf_token']);
+        unset(
+            $_SESSION['pending_user_id'],
+            $_SESSION['csrf_token'],
+            $_SESSION['email_verification'],
+            $_SESSION['email_last_send'],
+            $_SESSION['email_send_count'],
+            $_SESSION['email_message']
+        );
     }
+
+    //Dorra: generate email code 
+    private function generateEmailCode()
+    {
+        $code = random_int(0, 999999);
+
+        return str_pad((string) $code, 6, '0', STR_PAD_LEFT);
+    }
+
+    //Dorra: Store the verification data for the pending user
+    private function storeEmailCode(string $code)
+    {
+        $_SESSION['email_verification'] = [
+            'user_id' => $_SESSION['pending_user_id'],
+            'hash' => password_hash($code, PASSWORD_DEFAULT),
+            'created_at' => time(),
+            'attempts' => $_SESSION['email_verification']['attempts'] ?? 0
+        ];
+    }
+
+    //Dorra: Send the verification code through Gmail SMTP
+
+    private function sendEmailCode(string $email, string $code)
+    {
+        if (!is_readable(__DIR__ . '/../vendor/autoload.php') || !is_readable('C:/xampp/yallaquest-mail.php')) {
+            return false;
+        }
+
+        try {
+            require_once __DIR__ . '/../vendor/autoload.php';
+            $configMail = require 'C://xampp/yallaquest-mail.php';
+
+            $mail = new \PHPMailer\PHPMailer\PHPMailer(true);
+
+            $mail->isSMTP();
+            $mail->Host = 'smtp.gmail.com';
+            $mail->SMTPAuth = true;
+            $mail->Username = $configMail['email'];
+            $mail->Password = str_replace(' ', '', $configMail['password']);
+            $mail->SMTPSecure = \PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_STARTTLS;
+
+            $mail->Port = 587;
+            $mail->CharSet = 'UTF-8';
+            $mail->setFrom($configMail['email'], 'YallaQuest');
+            $mail->addAddress($email);
+            $mail->Subject = 'YallaQuest - Vérification de connnection';
+            $mail->Body = 'Votre code de vérification est : ' . $code;
+            return $mail->send();
+        } catch (Throwable $e) {
+            error_log('YallaQuest: email verification could not be sent.');
+
+            return false;
+        }
+    }
+
+    //Dorra: Handle the initial email request and subsequent resend requests
+    public function requestEmailCode()
+    {
+        self::requirePendingAuth();
+        $user = $this->findById((int) $_SESSION['pending_user_id']);
+
+        if (!$user || $user->getStatut() === 'bloque') {
+            return 'Ce compte est indisponible.';
+        }
+
+        if (($_SESSION['email_verification']['attempts'] ?? 0) >= 5) {
+            return 'Trop de tentatives. Recommencez la connexion.';
+        }
+
+        if (time() - ($_SESSION['mail_last_send'] ?? 0) < 60) {
+            return 'Veuillez patienter avant de demander un nouveau code.';
+        }
+
+        if (($_session['email_send_count'] ?? 0) >= 5) {
+            return 'Limite de renvoi atteinte. Recommencez la connexion.';
+        }
+
+        $_SESSION['email_send_count'] = ($_SESSION['email_send_count'] ?? 0) + 1;
+
+        $_SESSION['email_last_send'] = time();
+
+        $code = $this->generateEmailCode();
+
+        if (!$this->sendEmailCode($user->getEmail(), $code)) {
+            return "Impossible d'envoyer le code. Réessayez plus tard.";
+        }
+
+        $this->storeEmailCode($code);
+
+        return 'Un code de vérification a été envoyé à votre adresse e-mail.';
+    }
+
+    //Dorra:Complete authentication after successful email verification
+
+    public function verifyEmailAuthentication(array $post)
+    {
+        self::requirePendingAuth();
+
+        $error = $this->verifyEmailCode($post);
+        if ($error !== null) {
+            return $error;
+        }
+
+        $user = $this->findById((int) $_SESSION['pending_user_id']);
+
+        if (!$user || $user->getStatut() === 'bloque') {
+            return 'Ce compte est indisponible.';
+        }
+
+        $this->completeAuthentication($user);
+
+        return null;
+    }
+
+    //Dorra: Retrieve and validate the six submitted digits
+    private function getSubmittedEmailCode(array $post)
+    {
+        $digits = $post['code'] ?? [];
+
+        if (!is_array($digits) || count($digits) !== 6) {
+            return null;
+        }
+
+        foreach ($digits as $digit) {
+            if (!is_string($digit) || strlen($digit) !== 1 || !ctype_digit($digit)) {
+                return null;
+            }
+        }
+
+        return implode('', $digits);
+    }
+
+    //Dorra: Compare the submitted email code with the stored verification data
+    private function verifyEmailCode(array $post)
+    {
+        if (!isset($_SESSION['pending_user_id']) || self::isAuthenticated()) {
+            return 'Authentification invalide.';
+        }
+
+        $verification = $_SESSION['email_verification'] ?? null;
+
+        if ($verification === null) {
+            return 'Aucun code de vérification disponible.';
+        }
+
+        if ($verification['user_id'] !== $_SESSION['pending_user_id']) {
+            return 'Code de vérification invalide.';
+        }
+
+        if ($verification['attempts'] >= 5) {
+            return 'Trop de tentatives. Recommencez la connexion.';
+        }
+
+        if (time() - $verification['created_at'] >= 300) {
+            return 'Le code a expiré. Demandez un nouveau code.';
+        }
+
+        $code = $this->getSubmittedEmailCode($post);
+
+        if ($code === null || !password_verify($code, $verification['hash'])) {
+            $_SESSION['email_verification']['attempts']++;
+            return 'Code de vérification incorrect.';
+        }
+
+        unset($_SESSION['email_verification']);
+
+        return null;
+    }
+
+
     // ==============================================================
     // LOGOUT
     // ==============================================================

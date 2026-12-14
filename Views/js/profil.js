@@ -190,10 +190,17 @@ formulairesVerification.forEach(formulaire => {
         });
     });
 
-    // Maquette : le véritable traitement du code sera ajouté en PHP.
+
     function testerVerification(event) {
+
+        if (formulaire.id === "verification-email-form") {
+            return;
+        }
+
         event.preventDefault();
+
         if (!bouton.disabled) {
+
             afficherMessageAuth(message, "Code saisi. La vérification serveur n’est pas encore disponible.");
         }
     }
@@ -209,30 +216,44 @@ formulairesVerification.forEach(formulaire => {
 });
 
 // Renvoi du code : compte à rebours de démonstration (aucun e-mail envoyé).
+// Retrieve the resend button from the current page
 const boutonRenvoi = document.querySelector(".page-2fa .renvoyer-code");
 
+// Only execute this code when the resend button exists
 if (boutonRenvoi) {
-    const message = document.querySelector("[data-renvoi-message]");
-    let minuterie = null;
-    let finRenvoi = 0;
 
+    // Retrieve the remaining cooldown provided by PHP
+    const delai = Number(boutonRenvoi.dataset.delai || 0);
+
+    // Calculate the countdown end time in milliseconds
+    const finRenvoi = Date.now() + delai * 1000;
+
+    // Store the interval identifier
+    let minuterie = null;
+
+    // Update the resend button
     function actualiserRenvoi() {
+
         const secondes = Math.max(0, Math.ceil((finRenvoi - Date.now()) / 1000));
+
         boutonRenvoi.disabled = secondes > 0;
-        boutonRenvoi.textContent = secondes > 0 ? "Renvoyer le code dans " + secondes + " s" : "Renvoyer le code";
-        if (!secondes) {
+
+        boutonRenvoi.textContent = secondes > 0
+            ? "Renvoyer le code dans " + secondes + " s"
+            : "Renvoyer le code";
+
+        if (secondes === 0) {
+
             clearInterval(minuterie);
-            minuterie = null;
         }
     }
 
-    boutonRenvoi.addEventListener("click", () => {
-        if (minuterie !== null) return;
-        afficherMessageAuth(message, "Compte à rebours de démonstration : aucun e-mail n’a été envoyé.");
-        finRenvoi = Date.now() + 60000;
-        actualiserRenvoi();
+    actualiserRenvoi();
+
+    if (delai > 0) {
+
         minuterie = setInterval(actualiserRenvoi, 250);
-    });
+    }
 }
 
 // Caméra : la photo reste uniquement dans le canvas de la page.
