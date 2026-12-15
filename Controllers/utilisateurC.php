@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../Models/utilisateur.php';
+require_once __DIR__ . '/AuthController.php';
 
 class UtilisateurC
 {
@@ -161,10 +162,29 @@ class UtilisateurC
     }
     function deleteUtilisateur($id)
     {
+        AuthController::requireRole('admin');
+        if (!empty($this->verifierSuppression((int) $id))) {
+            return -2;
+        }
+
+        try {
+            (new AuthController())->unenrollFaceForAccountDeletion((int) $id);
+        } catch (\Throwable) {
+            error_log('YallaQuest: account facial cleanup failed or requires reconciliation.');
+            return -2;
+        }
+
         try {
             $db = config::getConnexion();
-            $query = $db->prepare('DELETE FROM utilisateur WHERE id_utilisateur = :id');
+            $query = $db->prepare('DELETE FROM utilisateur WHERE id_utilisateur = :id AND face_id IS NULL');
             $query->execute(['id' => $id]);
+            if ($query->rowCount() === 0) {
+                $check = $db->prepare('SELECT 1 FROM utilisateur WHERE id_utilisateur = :id AND face_id IS NOT NULL');
+                $check->execute(['id' => $id]);
+                if ($check->fetchColumn() !== false) {
+                    return -2;
+                }
+            }
             return $query->rowCount();
         } catch (PDOException $e) {
             if ($e->getCode() == 23000) {

@@ -265,11 +265,11 @@ class AuthController
             return 'Trop de tentatives. Recommencez la connexion.';
         }
 
-        if (time() - ($_SESSION['mail_last_send'] ?? 0) < 60) {
+        if (time() - ($_SESSION['email_last_send'] ?? 0) < 60) {
             return 'Veuillez patienter avant de demander un nouveau code.';
         }
 
-        if (($_session['email_send_count'] ?? 0) >= 5) {
+        if (($_SESSION['email_send_count'] ?? 0) >= 5) {
             return 'Limite de renvoi atteinte. Recommencez la connexion.';
         }
 
@@ -1054,6 +1054,24 @@ class AuthController
         } catch (\Throwable) {
             error_log('YallaQuest: facial login failed.');
             return 'Vérification faciale impossible. Utilisez la connexion habituelle.';
+        }
+    }
+
+    // Dorra: Supprimer la référence faciale avant la suppression du compte par un administrateur
+    public function unenrollFaceForAccountDeletion(int $userId): void
+    {
+        self::requireRole('admin');
+        $faceId = $this->getFaceId($userId);
+        if ($faceId === null) {
+            return;
+        }
+
+        $this->deleteRemoteFace($this->getFaceConfig(), $faceId);
+        $stmt = $this->db->prepare('UPDATE utilisateur SET face_id = NULL
+            WHERE id_utilisateur = :id AND face_id = :face');
+        $stmt->execute(['id' => $userId, 'face' => $faceId]);
+        if ($stmt->rowCount() !== 1) {
+            throw new \RuntimeException('Local face deletion not confirmed.');
         }
     }
 
