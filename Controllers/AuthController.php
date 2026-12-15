@@ -935,8 +935,8 @@ class AuthController
     {
         self::requireAuth();
         $userId = (int) $_SESSION['user_id'];
-        if (($_SESSION['role'] ?? '') !== 'user') {
-            return 'Configuration réservée aux comptes membres.';
+        if (!in_array($_SESSION['role'] ?? '', ['user', 'admin'], true)) {
+            return 'Configuration réservée aux comptes membres et administrateurs.';
         }
         if (($post['consentement_facial'] ?? null) !== '1') {
             return 'Votre consentement est nécessaire.';
@@ -975,7 +975,7 @@ class AuthController
             $safeToCleanup = true;
             $stmt = $this->db->prepare("UPDATE utilisateur SET face_id = :face
                 WHERE id_utilisateur = :id AND face_id IS NULL
-                AND role = 'user' AND (statut IS NULL OR statut <> 'bloque')");
+                AND role IN ('user', 'admin') AND (statut IS NULL OR statut <> 'bloque')");
             $stmt->execute(['face' => $newId, 'id' => $userId]);
             if ($stmt->rowCount() !== 1) {
                 throw new \RuntimeException('Enrollment not saved.');
@@ -1040,12 +1040,13 @@ class AuthController
                 return 'Vérification faciale impossible.';
             }
             $stmt = $this->db->prepare("SELECT id_utilisateur FROM utilisateur
-                WHERE face_id = :face AND role = 'user'
+                WHERE face_id = :face AND role IN ('user', 'admin')
                 AND (statut IS NULL OR statut <> 'bloque') LIMIT 1");
             $stmt->execute(['face' => $faceId]);
             $id = $stmt->fetchColumn();
             $user = $id === false ? null : $this->findById((int) $id);
-            if (!$user || $user->getStatut() === 'bloque' || $user->getRole() !== 'user' ||
+            if (!$user || $user->getStatut() === 'bloque' ||
+                !in_array($user->getRole(), ['user', 'admin'], true) ||
                 $this->getFaceId((int) $id) !== $faceId) {
                 return 'Vérification faciale impossible.';
             }

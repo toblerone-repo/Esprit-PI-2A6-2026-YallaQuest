@@ -239,7 +239,7 @@ if (!$utilisateur) {
         // Retrieve facial registration status
         $authFace = new AuthController();
         $reconnaissanceFacialeConfiguree = $authFace->isFaceEnabled((int) $_SESSION['user_id']);
-        $faceAutorisee = ($_SESSION['role'] ?? '') === 'user';
+        $faceAutorisee = in_array($_SESSION['role'] ?? '', ['user', 'admin'], true);
         ?>
         <section id="securite-compte" class="carte-profil securite-compte">
             <div class="securite-header">

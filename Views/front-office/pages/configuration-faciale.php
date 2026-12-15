@@ -8,7 +8,7 @@ AuthController::requireAuth();
 header('Cache-Control: no-store');
 $authFace = new AuthController();
 $faceConfigure = $authFace->isFaceEnabled((int) $_SESSION['user_id']);
-$faceAutorisee = ($_SESSION['role'] ?? '') === 'user';
+$faceAutorisee = in_array($_SESSION['role'] ?? '', ['user', 'admin'], true);
 $messageFace = $_SESSION['face_message'] ?? '';
 unset($_SESSION['face_message']);
 
@@ -39,7 +39,7 @@ $pageTitle = 'Configuration de la reconnaissance faciale · Yalla Quest';
             <?php if ($faceConfigure): ?>
                 <p class="auth-message">La reconnaissance faciale est déjà configurée.</p>
             <?php elseif (!$faceAutorisee): ?>
-                <p class="auth-message">Configuration réservée aux comptes membres.</p>
+                <p class="auth-message">Configuration réservée aux comptes membres et administrateurs.</p>
             <?php else: ?>
                 <form id="configuration-face-form" action="../../../index.php?action=configure-face"
                     method="post" data-face-form>
