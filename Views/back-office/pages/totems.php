@@ -18,8 +18,16 @@ require_once __DIR__ . '/../../../Controllers/totemC.php';
 $totemC = new TotemC();
 // [DARINE · RECHERCHE] Recherche par nom ou id, lue dans l'adresse (formulaire GET de recherche.php).
 $q = is_string($_GET['q'] ?? null) ? mb_substr(trim($_GET['q']), 0, 100) : '';
-$liste = $totemC->listTotems($q);
-$recherche = ['q' => $q, 'placeholder' => 'Nom ou id…', 'nb' => count($liste)];
+// Filtre comme sur les pages Aventuriers et Quêtes : la compétence du totem.
+require_once __DIR__ . '/../../../Controllers/competenceC.php';
+$optionsCompetence = array_column((new CompetenceC())->listCompetences(), 'nom', 'id_competence');
+$filtreCompetence = isset($optionsCompetence[(int) ($_GET['competence'] ?? 0)]) ? (int) $_GET['competence'] : '';
+$liste = $totemC->listTotems($q, ['competence' => $filtreCompetence]);
+$recherche = [
+  'q' => $q, 'placeholder' => 'Nom, description ou id…', 'nb' => count($liste),
+  'total' => count($totemC->listTotems()), 'noms' => ['totem', 'totems'],
+  'filtres' => [['nom' => 'competence', 'libelle' => 'Compétence', 'tous' => 'Toutes', 'options' => $optionsCompetence, 'valeur' => $filtreCompetence]],
+];
 $nbDisponibles = count($totemC->competencesDisponibles());
 $stats = $totemC->statistiques(); // [DARINE · STATISTIQUES]
 
@@ -34,7 +42,6 @@ require_once __DIR__ . '/../partials/head.php';
 
   <div class="competences-admin-entete">
     <div>
-      <p class="competences-admin-sur-titre">Compétences et XP</p>
       <h1>Totems</h1>
     </div>
     <?php if ($nbDisponibles > 0): ?>

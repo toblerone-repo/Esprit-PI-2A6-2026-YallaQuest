@@ -116,7 +116,7 @@ AuthController::requireRole('admin');
   <?php } else { ?>
 <?php if ($page == 'liste') { ?>
 <div class="title-row">
-  <div><p class="kicker">Administration · communauté</p><h1>Publications</h1><p class="about">Consulter et gérer les publications de la communauté.</p></div>
+  <div><h1>Publications</h1><p class="about">Consulter et gérer les publications de la communauté.</p></div>
   <div class="actions"><a href="publications.php?action=ajouter" class="btn primary">Nouvelle publication +</a></div>
 </div>
 <div class="kpis" aria-label="Chiffres clés">
@@ -175,7 +175,7 @@ AuthController::requireRole('admin');
 <?php } elseif ($page == 'voir') { ?>
 <a href="publications.php" class="btn sm back-link"><span aria-hidden="true">←</span> Publications</a>
 <div class="title-row">
-  <div><p class="kicker">Publication #<?= htmlspecialchars((string) ((int) $publication['id']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p><h1>Détail de la publication</h1></div>
+  <div><h1>Détail de la publication</h1></div>
   <div class="actions"><a href="publications.php?action=modifier&amp;id=<?= (int) $publication['id'] ?>" class="btn primary">Modifier</a><a href="publications.php?action=supprimer&amp;id=<?= (int) $publication['id'] ?>" class="btn danger">Supprimer</a></div>
 </div>
 <div class="detail-grid">
@@ -278,7 +278,7 @@ AuthController::requireRole('admin');
 </section>
 
 <?php } elseif ($page == 'tableau-de-bord') { ?>
-<div class="title-row"><div><p class="kicker">Administration · communauté</p><h1>Tableau de bord</h1><p class="about">Les publications et signalements de la communauté.</p></div><div class="actions"><a href="publications.php?action=ajouter" class="btn primary">Nouvelle publication +</a></div></div>
+<div class="title-row"><div><h1>Tableau de bord</h1><p class="about">Les publications et signalements de la communauté.</p></div><div class="actions"><a href="publications.php?action=ajouter" class="btn primary">Nouvelle publication +</a></div></div>
 <div class="kpis" aria-label="Chiffres clés">
   <article class="kpi"><p class="kpi-label">Publications</p><p class="kpi-value"><?= (int) array_sum($counts) ?></p></article>
   <article class="kpi"><p class="kpi-label">Publiées</p><p class="kpi-value"><?= htmlspecialchars((string) ((int) ($counts['published'])), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p></article>

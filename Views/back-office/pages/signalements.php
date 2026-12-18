@@ -84,10 +84,10 @@ AuthController::requireRole('admin');
   <?php } else { ?>
 <?php if ($page == 'liste') { ?>
 <div class="title-row">
-  <div><p class="kicker">Administration · modération</p><h1>Signalements</h1><p class="about">Examiner les contenus signalés et consulter les décisions.</p></div>
+  <div><h1>Signalements</h1><p class="about">Examiner les contenus signalés et consulter les décisions.</p></div>
 </div>
 <?php if ($botStats !== null) { ?>
-<p class="muted bot-summary">🤖 YallaBot a analysé <strong><?= (int) $botStats['analysees'] ?></strong> publication(s) : <?= (int) $botStats['signalements'] ?> signalée(s), <?= (int) $botStats['masquages'] ?> masquée(s) automatiquement<?php if ($botStats['derniere']) { ?> · dernière analyse le <?= htmlspecialchars(date('d/m/Y à H:i', strtotime($botStats['derniere'])), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?><?php } ?>.</p>
+<p class="muted bot-summary">YallaBot a analysé <strong><?= (int) $botStats['analysees'] ?></strong> publication(s) : <?= (int) $botStats['signalements'] ?> signalée(s), <?= (int) $botStats['masquages'] ?> masquée(s) automatiquement<?php if ($botStats['derniere']) { ?> · dernière analyse le <?= htmlspecialchars(date('d/m/Y à H:i', strtotime($botStats['derniere'])), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?><?php } ?>.</p>
 <?php } ?>
 <div class="kpis" aria-label="Chiffres clés">
   <?php foreach ($reportStatuses as $key => $label) { ?>
@@ -127,7 +127,7 @@ AuthController::requireRole('admin');
             <td><strong class="table-title"><?= htmlspecialchars($report['publication_title'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></strong>
               <small><?php if ($report['comment_id'] !== null) { ?>Commentaire #<?= (int) $report['comment_id'] ?> · <?= htmlspecialchars($report['comment_author'] ?: 'Membre supprimé', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?><?php } else { ?>Publication · <?= htmlspecialchars($report['publication_author'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?><?php } ?></small>
             </td>
-            <td><?php if (isset($reportReasons[$report['reason']])) { echo htmlspecialchars($reportReasons[$report['reason']], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); } else { echo htmlspecialchars($report['reason'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); } ?><?php if (!empty($report['by_bot'])) { ?> <span class="pill bot-badge" title="Signalement automatique">🤖 YallaBot</span><?php } ?></td>
+            <td><?php if (isset($reportReasons[$report['reason']])) { echo htmlspecialchars($reportReasons[$report['reason']], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); } else { echo htmlspecialchars($report['reason'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); } ?><?php if (!empty($report['by_bot'])) { ?> <span class="pill bot-badge" title="Signalement automatique">YallaBot</span><?php } ?></td>
             <td><span class="pill status-<?= htmlspecialchars($report['status'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"><?php if (isset($reportStatuses[$report['status']])) { echo htmlspecialchars($reportStatuses[$report['status']], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); } else { echo htmlspecialchars($report['status'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); } ?></span></td>
             <td><?= htmlspecialchars((string) (date('d/m/Y', strtotime($report['created_at']))), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
             <td><a href="signalements.php?action=voir&amp;id=<?= (int) $report['id'] ?>" class="btn sm<?= $needsReview ? ' primary' : '' ?>"><?= $needsReview ? 'Examiner' : 'Consulter' ?></a></td>
@@ -142,14 +142,14 @@ AuthController::requireRole('admin');
 <?php } elseif ($page == 'voir') { ?>
 <a href="signalements.php" class="btn sm back-link"><span aria-hidden="true">←</span> Signalements</a>
 <div class="title-row">
-  <div><p class="kicker">Administration · modération</p><h1>Signalement #<?= htmlspecialchars((string) ((int) $report['id']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></h1><p>Reçu le <?= htmlspecialchars((string) (date('d/m/Y', strtotime($report['created_at']))), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p></div>
+  <div><h1>Signalement #<?= htmlspecialchars((string) ((int) $report['id']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></h1><p>Reçu le <?= htmlspecialchars((string) (date('d/m/Y', strtotime($report['created_at']))), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p></div>
   <span class="pill status-<?= htmlspecialchars($report['status'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"><?php if (isset($reportStatuses[$report['status']])) { echo htmlspecialchars($reportStatuses[$report['status']], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); } else { echo htmlspecialchars($report['status'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); } ?></span>
 </div>
 <div class="detail-grid">
   <div class="side-panels">
     <section class="panel">
       <h2>Motif du signalement</h2><p><strong><?php if (isset($reportReasons[$report['reason']])) { echo htmlspecialchars($reportReasons[$report['reason']], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); } else { echo htmlspecialchars($report['reason'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); } ?></strong></p>
-      <p class="muted">Signalé par <?php if (!empty($report['by_bot'])) { ?><span class="pill bot-badge">🤖 YallaBot</span> (analyse automatique : embeddinggemma + qwen3:4b)<?php } else { echo htmlspecialchars($report['reporter'] ?? 'membre supprimé', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); } ?></p>
+      <p class="muted">Signalé par <?php if (!empty($report['by_bot'])) { ?><span class="pill bot-badge">YallaBot</span> (analyse automatique : embeddinggemma + qwen3:4b)<?php } else { echo htmlspecialchars($report['reporter'] ?? 'membre supprimé', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); } ?></p>
       <p class="story-text"><?php if (($report['details'] ?? '') !== '') { echo htmlspecialchars($report['details'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); } else { ?>Aucune précision ajoutée.<?php } ?></p>
     </section>
     <article class="panel story-panel">

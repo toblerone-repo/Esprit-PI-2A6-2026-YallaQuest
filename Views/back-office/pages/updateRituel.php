@@ -55,7 +55,6 @@ require_once __DIR__ . '/../partials/head.php';
 
   <div class="competences-admin-entete">
     <div>
-      <p class="competences-admin-sur-titre">Compétences et XP</p>
       <h1>Modifier le rituel</h1>
     </div>
     <a class="competences-admin-bouton" href="rituels.php">← Retour à la liste</a>

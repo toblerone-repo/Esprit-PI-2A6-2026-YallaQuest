@@ -50,9 +50,10 @@
   --night: #15131f;
   --gold: #d7a64b;
   --sage: #7bae8c;
-  --danger-ink: #8a1c1c;
-  --danger-bg: #2c1515;
-  --danger-line: #6b2a2a;
+  --rose: #f2a7a7;            /* suppressions, erreurs : le même rouge dans tout le back-office */
+  --danger-ink: #8a1c1c;      /* rouge lisible sur les cartes ivoire */
+  --danger-bg: rgba(242, 167, 167, 0.10);
+  --danger-line: rgba(242, 167, 167, 0.45);
 
   --display: "Playfair Display", Georgia, serif;
   --font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -60,8 +61,8 @@
   --fs-body: 15px; --fs-small: 13px;
 
   --sidebar-width: 240px;
-  --radius-card: 16px;
-  --radius-control: 12px;
+  --radius-card: 8px;
+  --radius-control: 4px;
   --gap: 24px;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -94,7 +95,7 @@ html:where(:not([data-yq-page="guildes"])) { -webkit-text-size-adjust: 100%; tex
 :where(html:not([data-yq-page="guildes"])) .sidebar .group-label { margin: 24px 10px 8px; color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
 :where(html:not([data-yq-page="guildes"])) .nav-item { display: flex; align-items: center; gap: 10px; height: 38px; padding: 0 10px; border-radius: 10px; color: var(--text-soft); font-size: 14px; text-decoration: none; border: 0; background: none; width: 100%; text-align: left; cursor: pointer; transition: background-color 150ms ease, color 150ms ease; }
 :where(html:not([data-yq-page="guildes"])) .nav-item:hover { background: var(--raised); color: #fff; }
-:where(html:not([data-yq-page="guildes"])) .nav-item[aria-current="page"] { background: #fff; color: #000; font-weight: 500; }
+:where(html:not([data-yq-page="guildes"])) .nav-item[aria-current="page"] { background: var(--accent); color: #000; font-weight: 500; }
 :where(html:not([data-yq-page="guildes"])) .nav-item .count { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: #000; font-size: 12px; font-weight: 600; display: inline-grid; place-items: center; font-variant-numeric: tabular-nums; }
 :where(html:not([data-yq-page="guildes"])) .sidebar .bottom { margin-top: auto; display: grid; gap: 4px; }
 :where(html:not([data-yq-page="guildes"])) .user-row { display: flex; align-items: center; gap: 10px; padding: 14px 8px 2px; margin-top: 8px; border-top: 1px solid var(--rule); min-width: 0; }
@@ -130,26 +131,26 @@ html:where(:not([data-yq-page="guildes"])) { -webkit-text-size-adjust: 100%; tex
 :where(html:not([data-yq-page="guildes"])) h2.section { font-family: var(--display); font-weight: 400; font-size: 26px; line-height: 1.15; margin: 0 0 12px; }
 
 /* ---------- boutons ---------- */
-:where(html:not([data-yq-page="guildes"])) .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--control); background: transparent; color: #fff; font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap; cursor: pointer; transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 100ms ease; }
-:where(html:not([data-yq-page="guildes"])) .btn:hover { border-color: #fff; }
+:where(html:not([data-yq-page="guildes"])) .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 18px; border-radius: var(--radius-control); border: 1px solid var(--control); background: transparent; color: #fff; font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap; cursor: pointer; transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 100ms ease; }
+:where(html:not([data-yq-page="guildes"])) .btn:hover { border-color: var(--accent); color: var(--accent); }
 :where(html:not([data-yq-page="guildes"])) .btn:active { transform: scale(.98); }
 :where(html:not([data-yq-page="guildes"])) .btn.primary { background: var(--accent); border-color: var(--accent); color: #000; height: 44px; padding: 0 22px; font-weight: 600; }
-:where(html:not([data-yq-page="guildes"])) .btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+:where(html:not([data-yq-page="guildes"])) .btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: #000; }
 :where(html:not([data-yq-page="guildes"])) .btn.ghost { border-color: transparent; }
-:where(html:not([data-yq-page="guildes"])) .btn.danger { color: var(--gold); border-color: #4a3a1c; }
-:where(html:not([data-yq-page="guildes"])) .btn.danger:hover { border-color: var(--gold); }
+:where(html:not([data-yq-page="guildes"])) .btn.danger { color: var(--rose); border-color: var(--danger-line); }
+:where(html:not([data-yq-page="guildes"])) .btn.danger:hover { border-color: var(--rose); background: var(--rose); color: #000; }
 :where(html:not([data-yq-page="guildes"])) .btn.sm { height: 34px; padding: 0 14px; font-size: 13px; }
 :where(html:not([data-yq-page="guildes"])) .btn.block { width: 100%; }
 :where(html:not([data-yq-page="guildes"])) .btn.icon { width: 40px; padding: 0; }
 :where(html:not([data-yq-page="guildes"])) .btn svg { width: 16px; height: 16px; }
-:where(html:not([data-yq-page="guildes"])) .btn.primary.destructive { background: var(--gold); border-color: var(--gold); }
+:where(html:not([data-yq-page="guildes"])) .btn.primary.destructive { background: var(--rose); border-color: var(--rose); }
 /* boutons posés sur une carte ivoire */
 :where(html:not([data-yq-page="guildes"])) .on-ivory .btn { color: #000; border-color: #000; }
 :where(html:not([data-yq-page="guildes"])) .on-ivory .btn:hover { background: var(--ivory-well); border-color: #000; }
 :where(html:not([data-yq-page="guildes"])) .on-ivory .btn.primary { border-color: var(--accent); background: var(--accent); }
 :where(html:not([data-yq-page="guildes"])) .on-ivory .btn.primary:hover { background: var(--accent-hover); }
-:where(html:not([data-yq-page="guildes"])) .on-ivory .btn.danger { color: var(--danger-ink); border-color: #c9a3a3; }
-:where(html:not([data-yq-page="guildes"])) .on-ivory .btn.danger:hover { background: #f3e6e6; border-color: var(--danger-ink); }
+:where(html:not([data-yq-page="guildes"])) .on-ivory .btn.danger { color: var(--danger-ink); border-color: var(--danger-ink); }
+:where(html:not([data-yq-page="guildes"])) .on-ivory .btn.danger:hover { background: var(--danger-ink); border-color: var(--danger-ink); color: #fff; }
 
 /* ---------- panneaux, KPI, jauges ---------- */
 :where(html:not([data-yq-page="guildes"])) .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); padding: 24px; min-width: 0; }
@@ -163,7 +164,7 @@ html:where(:not([data-yq-page="guildes"])) { -webkit-text-size-adjust: 100%; tex
 :where(html:not([data-yq-page="guildes"])) .capbar i { display: block; height: 100%; background: var(--accent); border-radius: inherit; transition: width 600ms var(--ease-out); }
 
 /* ---------- pastilles ---------- */
-:where(html:not([data-yq-page="guildes"])) .pill { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--raised); color: #e6e6e6; white-space: nowrap; border: 0; }
+:where(html:not([data-yq-page="guildes"])) .pill { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 2px; font-size: 12px; font-weight: 600; background: var(--raised); color: var(--text-soft); white-space: nowrap; border: 0; }
 :where(html:not([data-yq-page="guildes"])) .pill svg { width: 12px; height: 12px; }
 :where(html:not([data-yq-page="guildes"])) .pill.lilac { background: var(--accent); color: #000; }
 :where(html:not([data-yq-page="guildes"])) .pill.gold { background: var(--gold); color: #000; }
@@ -174,26 +175,26 @@ html:where(:not([data-yq-page="guildes"])) { -webkit-text-size-adjust: 100%; tex
 
 /* ---------- onglets ---------- */
 :where(html:not([data-yq-page="guildes"])) .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 24px; }
-:where(html:not([data-yq-page="guildes"])) .tabs [role="tab"] { height: 36px; padding: 0 14px; border-radius: 999px; display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--border); background: transparent; color: var(--text-soft); font-size: 14px; cursor: pointer; transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease; }
-:where(html:not([data-yq-page="guildes"])) .tabs [role="tab"]:hover { border-color: var(--control); color: #fff; }
-:where(html:not([data-yq-page="guildes"])) .tabs [role="tab"][aria-selected="true"] { background: #fff; color: #000; border-color: #fff; font-weight: 500; }
+:where(html:not([data-yq-page="guildes"])) .tabs [role="tab"] { height: 36px; padding: 0 14px; border-radius: var(--radius-control); display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--border); background: transparent; color: var(--text-soft); font-size: 14px; cursor: pointer; transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease; }
+:where(html:not([data-yq-page="guildes"])) .tabs [role="tab"]:hover { border-color: var(--accent); color: var(--accent); }
+:where(html:not([data-yq-page="guildes"])) .tabs [role="tab"][aria-selected="true"] { background: var(--accent); color: #000; border-color: var(--accent); font-weight: 500; }
 :where(html:not([data-yq-page="guildes"])) .tabs [role="tab"] .n { opacity: .6; font-variant-numeric: tabular-nums; }
 
 /* ---------- champs ---------- */
 :where(html:not([data-yq-page="guildes"])) .field { display: grid; gap: 6px; min-width: 0; align-content: start; }
-:where(html:not([data-yq-page="guildes"])) .field label { font-size: 13px; font-weight: 500; color: #e6e6e6; }
-:where(html:not([data-yq-page="guildes"])) .input { width: 100%; height: 44px; padding: 0 14px; border-radius: var(--radius-control); border: 1px solid var(--control); background: #0a0a0a; color: #fff; }
+:where(html:not([data-yq-page="guildes"])) .field label { font-size: 13px; font-weight: 500; color: var(--text-soft); }
+:where(html:not([data-yq-page="guildes"])) .input { width: 100%; height: 44px; padding: 0 14px; border-radius: var(--radius-control); border: 1px solid var(--control); background: var(--ground); color: #fff; }
 :where(html:not([data-yq-page="guildes"])) .input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--accent-track); }
-:where(html:not([data-yq-page="guildes"])) .input::placeholder { color: #7a7a7a; }
+:where(html:not([data-yq-page="guildes"])) .input::placeholder { color: var(--muted); }
 :where(html:not([data-yq-page="guildes"])) textarea.input { height: 92px; padding: 12px 14px; resize: vertical; }
 :where(html:not([data-yq-page="guildes"])) select.input { appearance: auto; }
 :where(html:not([data-yq-page="guildes"])) input[type="datetime-local"].input { color-scheme: dark; }
-:where(html:not([data-yq-page="guildes"])) .input[aria-invalid="true"] { border-color: var(--gold); }
+:where(html:not([data-yq-page="guildes"])) .input[aria-invalid="true"] { border-color: var(--rose); }
 :where(html:not([data-yq-page="guildes"])) .hint { font-size: 12px; color: var(--muted); }
-:where(html:not([data-yq-page="guildes"])) .field-error { font-size: 12px; color: var(--gold); }
+:where(html:not([data-yq-page="guildes"])) .field-error { font-size: 12px; color: var(--rose); }
 :where(html:not([data-yq-page="guildes"])) .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 :where(html:not([data-yq-page="guildes"])) .form-grid .full { grid-column: 1 / -1; }
-:where(html:not([data-yq-page="guildes"])) .alert { padding: 12px 14px; border-radius: var(--radius-control); background: var(--danger-bg); border: 1px solid var(--danger-line); color: #f1c9c9; font-size: 14px; }
+:where(html:not([data-yq-page="guildes"])) .alert { padding: 12px 14px; border-radius: var(--radius-control); background: var(--danger-bg); border: 1px solid var(--danger-line); color: var(--rose); font-size: 14px; }
 :where(html:not([data-yq-page="guildes"])) .alert ul { margin: 6px 0 0; padding-left: 18px; }
 :where(html:not([data-yq-page="guildes"])) .alert strong { color: #fff; }
 
@@ -208,7 +209,7 @@ html:where(:not([data-yq-page="guildes"])) { -webkit-text-size-adjust: 100%; tex
 :where(html:not([data-yq-page="guildes"])) td .desc { display: block; margin-top: 2px; font-size: 13px; color: var(--muted); max-width: 52ch; }
 :where(html:not([data-yq-page="guildes"])) td strong { font-weight: 600; }
 :where(html:not([data-yq-page="guildes"])) .gcell { display: flex; align-items: center; gap: 14px; }
-:where(html:not([data-yq-page="guildes"])) .gcell img { width: 44px; height: 44px; border-radius: 12px; object-fit: cover; flex: none; }
+:where(html:not([data-yq-page="guildes"])) .gcell img { width: 44px; height: 44px; border-radius: var(--radius-control); object-fit: cover; flex: none; }
 :where(html:not([data-yq-page="guildes"])) .row-actions { display: flex; gap: 6px; justify-content: flex-end; white-space: nowrap; }
 :where(html:not([data-yq-page="guildes"])) .empty { color: var(--muted); padding: 24px 0; text-align: center; }
 
@@ -223,7 +224,7 @@ html:where(:not([data-yq-page="guildes"])) { -webkit-text-size-adjust: 100%; tex
 :where(html:not([data-yq-page="guildes"])) .ivory { background: var(--ivory); color: #000; border-radius: var(--radius-card); }
 
 /* ---------- fenêtre de dialogue et toast ---------- */
-:where(html:not([data-yq-page="guildes"])) dialog { border: 1px solid var(--border); padding: 0; border-radius: 20px; width: min(520px, calc(100vw - 32px)); max-height: calc(100svh - 32px); background: var(--surface); color: #fff; font-family: var(--font); box-shadow: 0 24px 64px rgba(0, 0, 0, .6); }
+:where(html:not([data-yq-page="guildes"])) dialog { border: 1px solid var(--border); padding: 0; border-radius: var(--radius-card); width: min(520px, calc(100vw - 32px)); max-height: calc(100svh - 32px); background: var(--surface); color: #fff; font-family: var(--font); box-shadow: 0 24px 64px rgba(0, 0, 0, .6); }
 :where(html:not([data-yq-page="guildes"])) dialog::backdrop { background: rgba(0, 0, 0, .7); }
 :where(html:not([data-yq-page="guildes"])) dialog form { padding: 28px; display: grid; gap: 18px; }
 :where(html:not([data-yq-page="guildes"])) dialog h2 { font-family: var(--display); font-weight: 400; font-size: 30px; text-transform: uppercase; line-height: 1.05; }
@@ -326,10 +327,10 @@ html:where(:not([data-yq-page="guildes"])) { -webkit-text-size-adjust: 100%; tex
   font-size: 11px;
   font-weight: 500;
   padding: 2px 8px;
-  border-radius: 999px;
-  background: rgba(229, 208, 255, 0.15);
-  color: var(--lilac);
-  border: 1px solid rgba(229, 208, 255, 0.25);
+  border-radius: 2px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid var(--accent-track);
 }
 :where(html:not([data-yq-page="guildes"])) .top-nav-bar .nav-pills {
   display: flex;
@@ -342,7 +343,7 @@ html:where(:not([data-yq-page="guildes"])) { -webkit-text-size-adjust: 100%; tex
   align-items: center;
   gap: 8px;
   padding: 7px 16px;
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   font-size: 13px;
   font-weight: 500;
   color: var(--text-soft);
@@ -352,13 +353,13 @@ html:where(:not([data-yq-page="guildes"])) { -webkit-text-size-adjust: 100%; tex
   transition: all 150ms ease;
 }
 :where(html:not([data-yq-page="guildes"])) .top-nav-bar .nav-pill:hover {
-  background: var(--raised);
-  color: #fff;
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 :where(html:not([data-yq-page="guildes"])) .top-nav-bar .nav-pill.active {
-  background: #fff;
+  background: var(--accent);
   color: #000;
-  border-color: #fff;
+  border-color: var(--accent);
   font-weight: 600;
 }
 @media (max-width: 640px) {
@@ -398,7 +399,7 @@ html:where(:not([data-yq-page="guildes"])) { -webkit-text-size-adjust: 100%; tex
 
 /* pastilles cliquables (rôle, statut, état) : la pastille dit l'état, le libellé accessible dit l'action */
 :where(html:not([data-yq-page="guildes"])) .pill.role-admin { background: var(--accent); color: #000; }
-:where(html:not([data-yq-page="guildes"])) .pill.role-joueur { background: var(--raised); color: #e6e6e6; }
+:where(html:not([data-yq-page="guildes"])) .pill.role-joueur { background: var(--raised); color: var(--text-soft); }
 :where(html:not([data-yq-page="guildes"])) .pill.st-actif { background: var(--sage); color: #000; }
 :where(html:not([data-yq-page="guildes"])) .pill.st-suspendu { background: var(--gold); color: #000; }
 
@@ -1021,11 +1022,11 @@ html:where([data-yq-page="guildes"]) { -webkit-text-size-adjust: 100%; text-size
 :where(html[data-yq-page="guildes"]) .inline-form { display: inline-flex; margin: 0; }
 
 /* ---------- Back Office guildes : modifier / supprimer (guilde_admin.php) ---------- */
-:where(html:not([data-yq-page="guildes"])) .gadmin-flash { margin: 0 0 20px; padding: 12px 16px; border-radius: 12px; background: var(--accent); color: #000; font-weight: 600; }
-:where(html:not([data-yq-page="guildes"])) .gadmin-flash.err { background: var(--danger-bg); color: #f3d6d6; border: 1px solid var(--danger-line); }
+:where(html:not([data-yq-page="guildes"])) .gadmin-flash { margin: 0 0 20px; padding: 12px 16px; border-radius: var(--radius-control); background: var(--accent); color: #000; font-weight: 600; }
+:where(html:not([data-yq-page="guildes"])) .gadmin-flash.err { background: var(--danger-bg); color: var(--rose); border: 1px solid var(--danger-line); }
 :where(html:not([data-yq-page="guildes"])) .gadmin-actions { white-space: nowrap; }
 :where(html:not([data-yq-page="guildes"])) .gadmin-actions details { display: inline-block; vertical-align: top; margin: 0 6px 6px 0; }
 :where(html:not([data-yq-page="guildes"])) .gadmin-actions summary { list-style: none; cursor: pointer; }
 :where(html:not([data-yq-page="guildes"])) .gadmin-actions summary::-webkit-details-marker { display: none; }
-:where(html:not([data-yq-page="guildes"])) .gadmin-form { display: grid; gap: 12px; width: min(340px, 80vw); margin-top: 10px; padding: 14px; border: 1px solid var(--rule); border-radius: 12px; background: var(--surface); white-space: normal; }
+:where(html:not([data-yq-page="guildes"])) .gadmin-form { display: grid; gap: 12px; width: min(340px, 80vw); margin-top: 10px; padding: 14px; border: 1px solid var(--rule); border-radius: var(--radius-card); background: var(--surface); white-space: normal; }
 :where(html:not([data-yq-page="guildes"])) .gadmin-form p { margin: 0; color: var(--muted); font-size: 13px; }

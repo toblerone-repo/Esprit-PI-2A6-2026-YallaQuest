@@ -198,8 +198,8 @@ if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELE
       <div class="welcome-grid">
         <div class="quest-art">
           <img src="../../img/competences/force.jpg" alt="" class="art-card art-left">
-          <img src="../../img/totems/graine.jpg" alt="" class="art-card art-center">
-          <img src="../../img/totems/plume.jpg" alt="" class="art-card art-right">
+          <img src="../../img/communaute-graine.jpg" alt="" class="art-card art-center">
+          <img src="../../img/communaute-plume.jpg" alt="" class="art-card art-right">
           <span class="art-caption">Chacun son chemin. Ensemble, l’aventure.</span>
         </div>
         <article class="welcome-card">

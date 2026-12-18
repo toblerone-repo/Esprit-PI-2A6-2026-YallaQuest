@@ -5,6 +5,13 @@ require_once __DIR__ . '/../Models/utilisateur.php';
 
 class UtilisateurC
 {
+    // Avatars proposés (table images, fichiers dans Views/img/avatars) : nom affiché de chacun.
+    public const AVATAR_PAR_DEFAUT = 'renard';
+    public const NOMS_AVATARS = [
+        'renard' => 'Renard', 'chat' => 'Chat', 'grenouille' => 'Grenouille', 'hibou' => 'Hibou',
+        'lapin' => 'Lapin', 'loutre' => 'Loutre', 'panda' => 'Panda',
+    ];
+
     private PDO $db;
 
     public function __construct()
@@ -177,7 +184,8 @@ class UtilisateurC
     }
     function listerImagesProfil()
     {
-        $sql = "SELECT id_image AS id, chemin FROM images";
+        // Renard (l'avatar par défaut) en premier, puis les autres par ordre alphabétique.
+        $sql = "SELECT id_image AS id, chemin FROM images ORDER BY id_image = 'renard' DESC, id_image";
         $db = config::getConnexion();
 
         try {
@@ -298,8 +306,8 @@ class UtilisateurC
     private function insertUser(Utilisateur $utilisateur): bool
     {
         $db = config::getConnexion();
-        $sql = "INSERT INTO utilisateur (nom, prenom, pseudo, mail, mot_de_passe_hash, role, statut)
-                VALUES (:nom, :prenom, :pseudo, :mail, :mp, 'user', 'actif')";
+        $sql = "INSERT INTO utilisateur (nom, prenom, pseudo, mail, mot_de_passe_hash, role, statut, img_profil)
+                VALUES (:nom, :prenom, :pseudo, :mail, :mp, 'user', 'actif', :img_profil)";
 
         try {
             $query = $db->prepare($sql);
@@ -309,6 +317,7 @@ class UtilisateurC
                 'pseudo' => $utilisateur->getPseudo(),
                 'mail' => $utilisateur->getEmail(),
                 'mp' => $utilisateur->getMp(),
+                'img_profil' => $utilisateur->getImgProfil() !== '' ? $utilisateur->getImgProfil() : null,
             ]);
         } catch (PDOException $e) {
             error_log('SQL utilisateur : ' . $e->getMessage());
@@ -349,6 +358,11 @@ class UtilisateurC
         if ($motDePasse !== $confirmation) {
             $errors[] = "Les mots de passe ne correspondent pas.";
         }
+        // Avatar choisi parmi les avatars proposés (table images) ; Renard si aucun n'est choisi.
+        $imgProfil = is_string($post['img_profil'] ?? null) && $post['img_profil'] !== '' ? $post['img_profil'] : self::AVATAR_PAR_DEFAUT;
+        if (!in_array($imgProfil, array_map('strval', array_column($this->listerImagesProfil(), 'id')), true)) {
+            $errors[] = "Choisissez un avatar dans la liste.";
+        }
 
         if (!empty($errors)) {
             return $errors;
@@ -363,6 +377,7 @@ class UtilisateurC
 
         $utilisateur = new Utilisateur($nom, $prenom, $email, $hash, new DateTimeImmutable("now"), "");
         $utilisateur->setPseudo($pseudo);
+        $utilisateur->setImgProfil($imgProfil);
 
         if (!$this->insertUser($utilisateur)) {
             $errors[] = "Une erreur est survenue lors de la création du compte.";
@@ -515,6 +530,10 @@ class UtilisateurC
         }
         if (!in_array($statut, ['actif', 'bloque'], true)) {
             $errors['statut'] = "Le statut sélectionné est invalide.";
+        }
+        $imgProfil = (string) ($data['img_profil'] ?? self::AVATAR_PAR_DEFAUT);
+        if (!in_array($imgProfil, array_map('strval', array_column($this->listerImagesProfil(), 'id')), true)) {
+            $errors['img_profil'] = "Choisissez un avatar dans la liste.";
         }
         return $errors;
     }

@@ -506,6 +506,17 @@ dialog .foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6
 .auth .switch { padding-top: 16px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 14px; }
 .auth .switch a { color: var(--accent); font-weight: 600; text-underline-offset: 3px; }
 .auth .foot-note { margin-top: 20px; color: var(--muted); font-size: 13px; text-align: center; }
+/* Choix de l'avatar à l'inscription (includes/choix-avatar.php) */
+.auth .choix-avatars { grid-column: 1 / -1; min-width: 0; margin: 0; padding: 0; border: 0; display: grid; gap: 10px; }
+.auth .choix-avatars legend { margin-bottom: 10px; font-size: 13px; font-weight: 600; }
+.auth .grille-avatars { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 12px 8px; }
+.auth .option-avatar { position: relative; display: grid; justify-items: center; gap: 6px; cursor: pointer; color: var(--muted); font-size: 12px; }
+.auth .option-avatar input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.auth .option-avatar img { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; background: var(--raised, #1b1b1b); box-shadow: 0 0 0 1px var(--border); transition: box-shadow .15s, transform .15s; }
+.auth .option-avatar:hover img { transform: translateY(-2px); }
+.auth .option-avatar input:checked + img { box-shadow: 0 0 0 2px var(--surface, #111), 0 0 0 4px var(--accent); }
+.auth .option-avatar input:checked ~ span { color: var(--accent); font-weight: 600; }
+.auth .option-avatar input:focus-visible + img { outline: 2px solid var(--text, #fff); outline-offset: 4px; }
 
 .join { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 56px; align-items: center; width: min(1080px, 100%); }
 .join-intro { display: grid; gap: 16px; }

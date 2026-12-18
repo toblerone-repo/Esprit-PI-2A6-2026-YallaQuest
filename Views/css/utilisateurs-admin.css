@@ -27,12 +27,14 @@
   --lilas: #ebc1f2;
   --or: #d7a64b;
   --sauge: #7bae8c;
-  --rouge: #e5484d;
+  --rouge: #f2a7a7;          /* --rose : suppressions, erreurs (même rouge que tout le back-office) */
+  --lilas-survol: #f3d7f7;   /* --accent-hover */
+  --lilas-doux: #241a27;     /* --accent-soft */
 
   --police-titre: "Playfair Display", Georgia, serif;
   --police-texte: "Inter", Arial, sans-serif;
 
-  --rayon-carte: 16px;
+  --rayon-carte: 8px;
 }
 
 /* ---------- 2. Base ---------- */
@@ -176,7 +178,7 @@ body {
    [DARINE · GUIDE] Classes à réutiliser par les autres membres sur listuser.php :
      <button class="btn primary">Inscrire un aventurier</button>   bouton principal (lilas)
      <a class="btn sm" href="...">Modifier</a>                     petit bouton contour
-     <button class="btn danger sm">Supprimer</button>              petit bouton doré (danger)
+     <button class="btn danger sm">Supprimer</button>              petit bouton rose (danger)
    Pastilles : "pill role-admin", "pill role-user", "pill st-actif", "pill st-bloque".
    Mettre plusieurs boutons dans <span class="row-actions"> pour les aligner. */
 .btn {
@@ -187,12 +189,12 @@ body {
   height: 40px;
   padding: 0 18px;
   border: 1px solid var(--controle);
-  border-radius: 999px;
+  border-radius: 4px;
   background-color: transparent;
   color: var(--texte);
   font-family: inherit;
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
@@ -201,7 +203,8 @@ body {
 
 .btn:hover,
 .btn:focus-visible {
-  border-color: var(--texte);
+  border-color: var(--lilas);
+  color: var(--lilas);
 }
 
 .btn.primary {
@@ -213,14 +216,23 @@ body {
   font-weight: 600;
 }
 
+.btn.primary:hover,
+.btn.primary:focus-visible {
+  border-color: var(--lilas-survol);
+  background-color: var(--lilas-survol);
+  color: #000000;
+}
+
 .btn.danger {
-  border-color: #4a3a1c;
-  color: var(--or);
+  border-color: rgba(242, 167, 167, 0.45);
+  color: var(--rouge);
 }
 
 .btn.danger:hover,
 .btn.danger:focus-visible {
-  border-color: var(--or);
+  border-color: var(--rouge);
+  background-color: var(--rouge);
+  color: #000000;
 }
 
 .btn.sm {
@@ -249,8 +261,8 @@ body {
   height: 40px;
   padding: 0 14px;
   border: 1px solid var(--controle);
-  border-radius: 12px;
-  background-color: #0a0a0a;
+  border-radius: 4px;
+  background-color: #000000;
   color: var(--texte);
   font-family: inherit;
   font-size: 14px;
@@ -264,7 +276,7 @@ body {
 .search-error {
   margin-bottom: 16px;
   font-size: 13px;
-  color: var(--or);
+  color: var(--rouge);
 }
 
 /* ---------- 7. Tableau ---------- */
@@ -347,7 +359,7 @@ body {
 
 /* Ligne de l'administrateur connecté */
 .admin-table .is-me {
-  background-color: #1a141c;
+  background-color: var(--lilas-doux);
 }
 
 .you {
@@ -396,12 +408,12 @@ body {
   gap: 6px;
   height: 24px;
   padding: 0 10px;
-  border-radius: 999px;
+  border-radius: 2px;
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
   background-color: var(--releve);
-  color: #e6e6e6;
+  color: var(--texte-doux);
 }
 
 .pill svg {
@@ -518,7 +530,7 @@ body {
   margin: 0 0 24px;
   padding: 12px 16px;
   border: 1px solid var(--bordure);
-  border-radius: 12px;
+  border-radius: 4px;
   background-color: var(--surface);
   font-size: 14px;
 }
@@ -589,7 +601,7 @@ body {
 }
 
 .input::placeholder {
-  color: #666666;
+  color: var(--gris);
 }
 
 select.input {
@@ -631,7 +643,7 @@ select.input option {
   padding: 12px 16px;
   background-color: #000000;
   border: 1px solid var(--controle);
-  border-radius: 12px;
+  border-radius: 4px;
 }
 
 .avatar-preview-box .avatar {
@@ -652,7 +664,7 @@ select.input option {
 }
 
 .btn-role-admin {
-  border-color: #55411d;
+  border-color: rgba(215, 166, 75, 0.45);
   color: var(--or);
 }
 
@@ -664,7 +676,7 @@ select.input option {
 }
 
 .btn-role-user {
-  border-color: #4a344f;
+  border-color: var(--lilas-doux);
   color: var(--lilas);
 }
 
@@ -677,16 +689,16 @@ select.input option {
 
 .alert {
   padding: 14px 18px;
-  border-radius: 12px;
+  border-radius: 4px;
   font-size: 14px;
   margin-bottom: 24px;
   line-height: 1.5;
 }
 
 .alert-danger {
-  background-color: rgba(229, 72, 77, 0.12);
-  border: 1px solid rgba(229, 72, 77, 0.4);
-  color: #ff9d9f;
+  background-color: rgba(242, 167, 167, 0.10);
+  border: 1px solid rgba(242, 167, 167, 0.45);
+  color: var(--rouge);
 }
 
 .alert-danger ul {
@@ -695,7 +707,7 @@ select.input option {
 }
 
 .alert-success {
-  background-color: rgba(123, 174, 140, 0.12);
-  border: 1px solid rgba(123, 174, 140, 0.4);
-  color: #a7e2b8;
+  background-color: rgba(123, 174, 140, 0.10);
+  border: 1px solid rgba(123, 174, 140, 0.45);
+  color: var(--sauge);
 }

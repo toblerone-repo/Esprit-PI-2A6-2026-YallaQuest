@@ -209,12 +209,11 @@ class GuildeMetierC
     }
 
     // Niveau du joueur : même formule que les guildes, appliquée à son XP total (utilisateur.niveau n'évolue pas).
+    // La règle est écrite une seule fois, dans le modèle Utilisateur, pour que toutes les pages affichent le même niveau.
     public static function niveauJoueur(int $xp): int
     {
-        for ($n = 1; $n < 100 && $xp >= round(100 * $n ** 1.5); $n++) {
-            $xp -= (int) round(100 * $n ** 1.5);
-        }
-        return $n;
+        require_once __DIR__ . '/../Models/utilisateur.php';
+        return Utilisateur::niveauPourXp($xp);
     }
 
     // Lecture sûre d'un champ de formulaire (texte, jamais un tableau).

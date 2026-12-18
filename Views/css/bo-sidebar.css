@@ -4,12 +4,14 @@
 
 .bo-sidebar {
   --bo-sidebar-width: 232px;
-  --bo-sidebar-bg: #111115;
-  --bo-sidebar-border: #2a2a33;
-  --bo-sidebar-text: #f1f0f5;
-  --bo-sidebar-muted: #a4a1af;
-  --bo-sidebar-hover: #1d1d24;
-  --bo-sidebar-accent: #cbb5f4;
+  /* Palette Yalla Quest (Views/css/yq-tokens.css) */
+  --bo-sidebar-bg: #15131f;       /* --night */
+  --bo-sidebar-border: #3a2a3e;   /* --accent-track */
+  --bo-sidebar-text: #ffffff;     /* --text */
+  --bo-sidebar-muted: #d4d4d4;    /* --text-soft */
+  --bo-sidebar-hover: #241a27;    /* --accent-soft */
+  --bo-sidebar-accent: #ebc1f2;   /* --accent (lilas) */
+  --bo-sidebar-danger: #f2a7a7;   /* --rose : actions destructives */
 
   position: fixed;
   inset: 0 auto 0 0;
@@ -66,17 +68,63 @@ body:has(.bo-sidebar) {
 .bo-sidebar-links {
   display: flex;
   flex-direction: column;
+  gap: 18px;
+}
+
+/* Un groupe : petit titre puis ses liens */
+.bo-sidebar-group {
+  display: flex;
+  flex-direction: column;
   gap: 2px;
 }
 
+/* Filets : sous le logo et entre chaque groupe */
+.bo-sidebar-brand {
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--bo-sidebar-border);
+}
+
+.bo-sidebar-group + .bo-sidebar-group {
+  padding-top: 6px;               /* le filet du titre sépare déjà les groupes */
+}
+
+/* Titre de groupe : texte lilas suivi d'un filet fin qui file jusqu'au bord */
+.bo-sidebar .bo-sidebar-group-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 6px;
+  padding: 0 12px;
+  color: var(--bo-sidebar-accent);       /* lilas */
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.bo-sidebar .bo-sidebar-group-title::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--bo-sidebar-border);
+}
+
 .bo-sidebar .bo-sidebar-link {
-  display: block;
-  padding: 9px 10px;
-  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 4px;
   color: var(--bo-sidebar-muted);
+  font-size: 14px;
   font-weight: 500;
   text-decoration: none;
-  transition: background-color 150ms ease, color 150ms ease;
+  transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+}
+
+.bo-sidebar .bo-sidebar-icon {
+  flex: none;
+  opacity: 0.75;
 }
 
 .bo-sidebar .bo-sidebar-link:hover {
@@ -85,10 +133,20 @@ body:has(.bo-sidebar) {
   text-decoration: none;
 }
 
+.bo-sidebar .bo-sidebar-link:hover .bo-sidebar-icon {
+  opacity: 1;
+}
+
+/* Page ouverte : barre lilas à gauche, fond lilas très doux */
 .bo-sidebar .bo-sidebar-link[aria-current="page"] {
   background: var(--bo-sidebar-hover);
+  box-shadow: inset 3px 0 0 var(--bo-sidebar-accent);
   color: var(--bo-sidebar-accent);
   font-weight: 600;
+}
+
+.bo-sidebar .bo-sidebar-link[aria-current="page"] .bo-sidebar-icon {
+  opacity: 1;
 }
 
 .bo-sidebar .bo-sidebar-footer,
@@ -108,8 +166,8 @@ body:has(.bo-sidebar) {
   gap: 8px;
   padding: 9px 12px;
   border: 1px solid var(--bo-sidebar-border);
-  border-radius: 999px;
-  background: #16161b;
+  border-radius: 4px;
+  background: transparent;
   color: var(--bo-sidebar-text);
   font-weight: 600;
   font-size: 13px;
@@ -120,7 +178,7 @@ body:has(.bo-sidebar) {
 
 .bo-sidebar .bo-sidebar-front:hover {
   border-color: var(--bo-sidebar-accent);
-  background: var(--bo-sidebar-hover);
+  background: transparent;
   color: var(--bo-sidebar-accent);
   text-decoration: none;
 }
@@ -131,10 +189,10 @@ body:has(.bo-sidebar) {
   justify-content: center;
   gap: 8px;
   padding: 9px 12px;
-  border: 1px solid rgba(239, 68, 68, 0.35);
-  border-radius: 999px;
-  background: rgba(239, 68, 68, 0.08);
-  color: #fca5a5;
+  border: 1px solid rgba(242, 167, 167, 0.45);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--bo-sidebar-danger);
   font-weight: 600;
   font-size: 13px;
   text-align: center;
@@ -143,9 +201,9 @@ body:has(.bo-sidebar) {
 }
 
 .bo-sidebar .bo-sidebar-logout:hover {
-  background: rgba(239, 68, 68, 0.22);
-  border-color: #ef4444;
-  color: #ffffff;
+  background: var(--bo-sidebar-danger);
+  border-color: var(--bo-sidebar-danger);
+  color: #000000;
   text-decoration: none;
 }
 
@@ -175,6 +233,7 @@ body:has(.bo-sidebar) {
 
   .bo-sidebar-brand {
     padding: 0;
+    border-bottom: 0;
   }
 
   .bo-sidebar .bo-sidebar-footer,
@@ -195,6 +254,7 @@ body:has(.bo-sidebar) {
   .bo-sidebar-links {
     order: 3;
     width: 100%;
+    gap: 2px;
     flex-direction: row;
     overflow-x: auto;
     scrollbar-width: none;
@@ -203,6 +263,19 @@ body:has(.bo-sidebar) {
   .bo-sidebar .bo-sidebar-link {
     flex: none;
     white-space: nowrap;
+  }
+
+  /* Sur petit écran, les groupes se suivent sur une seule ligne qui défile, sans leurs titres. */
+  .bo-sidebar-group {
+    display: contents;
+  }
+
+  .bo-sidebar .bo-sidebar-group-title {
+    display: none;
+  }
+
+  .bo-sidebar .bo-sidebar-link[aria-current="page"] {
+    box-shadow: inset 0 -2px 0 var(--bo-sidebar-accent);
   }
 }
 /* Intégration : la déconnexion est un bouton de formulaire (POST + jeton CSRF). */

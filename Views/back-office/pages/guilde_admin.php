@@ -24,7 +24,7 @@ extract(GuildePageC::afficherAdmin(), EXTR_SKIP);
 $statuts = [
     'en_vote' => ['En vote', 'pill lilac'],
     'adoptee' => ['Adoptée', 'pill gold'],
-    'rejetee' => ['Rejetée', 'pill'],
+    'rejetee' => ['Rejetée', 'pill rose'],
 ];
 ?>
 <?php
@@ -34,7 +34,6 @@ require_once __DIR__ . '/../partials/head.php';
 <main class="canvas" id="canvas" tabindex="-1">
     <div class="title-row">
         <div>
-            <p class="kicker">Administration · guildes</p>
             <h1>Guildes</h1>
             <p class="about">Une seule guilde par membre, <?= GuildeC::MEMBRES_MAX ?> membres au départ, plus selon le niveau.</p>
             <p class="sub"><strong><?= count($guildes) ?> guilde<?= count($guildes) > 1 ? 's' : '' ?>, <?= $nbMembres ?> membre<?= $nbMembres > 1 ? 's' : '' ?>.</strong> <?= $nbEnVote ?> proposition<?= $nbEnVote > 1 ? 's' : '' ?> de quêtes <?= $nbEnVote > 1 ? 'sont' : 'est' ?> en vote.</p>

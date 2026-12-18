@@ -101,7 +101,6 @@ if ($emailSaisie !== null) {
     <!-- En-tête de la page -->
     <header class="title-row">
         <div>
-            <p class="kicker">Administration · aventuriers</p>
             <h1>Changer le rôle</h1>
             <p class="about">Promouvoir un utilisateur standard au rang d'administrateur par son adresse e-mail.</p>
         </div>

@@ -30,6 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'nom' => is_string($_POST['nom'] ?? null) ? $_POST['nom'] : '',
         'pseudo' => is_string($_POST['pseudo'] ?? null) ? $_POST['pseudo'] : '',
         'email' => is_string($_POST['email'] ?? null) ? $_POST['email'] : '',
+        'img_profil' => is_string($_POST['img_profil'] ?? null) ? $_POST['img_profil'] : '',
     ];
 
     if (empty($errors)) {
@@ -99,6 +100,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             <label for="confirmer_mot_de_passe">Confirmer le mot de passe</label>
                             <input class="input" type="password" id="confirmer_mot_de_passe" name="confirmer_mot_de_passe" autocomplete="new-password" required>
                         </div>
+                        <?php
+                        // Avatars proposés : l'aventurier choisit son image de profil dès l'inscription.
+                        $avatarsProposes = (new UtilisateurC())->listerImagesProfil();
+                        $avatarChoisi = ($old['img_profil'] ?? '') !== '' ? $old['img_profil'] : UtilisateurC::AVATAR_PAR_DEFAUT;
+                        require __DIR__ . '/../includes/choix-avatar.php';
+                        ?>
                         <div class="full"><button type="submit" class="btn primary block">Créer mon compte</button></div>
                     </div>
                 </form>

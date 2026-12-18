@@ -125,6 +125,20 @@ CREATE TABLE `images` (
   `chemin` varchar(2048) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+--
+-- Avatars proposés (Views/img/avatars) : choisis à l'inscription ou dans « Modifier le profil ».
+-- Le chemin part d'une page de Views/front-office/pages ou Views/back-office/pages.
+--
+
+INSERT INTO `images` (`id_image`, `chemin`) VALUES
+('chat', '../../img/avatars/chat.png'),
+('grenouille', '../../img/avatars/grenouille.png'),
+('hibou', '../../img/avatars/hibou.png'),
+('lapin', '../../img/avatars/lapin.png'),
+('loutre', '../../img/avatars/loutre.png'),
+('panda', '../../img/avatars/panda.png'),
+('renard', '../../img/avatars/renard.png');
+
 -- --------------------------------------------------------
 
 --
