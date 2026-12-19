@@ -699,3 +699,107 @@ select.input option {
   border: 1px solid rgba(123, 174, 140, 0.4);
   color: #a7e2b8;
 }
+
+/* ---------- Gestion des administrateurs (gestion-administrateurs.php) ---------- */
+.role-super {
+  background-color: var(--texte);
+  color: #000000;
+}
+
+.admin-fiche-entete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.admin-fiche-infos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 16px;
+  margin: 0;
+}
+
+.admin-fiche-infos dt {
+  margin-bottom: 6px;
+  font-size: 12px;
+  color: var(--gris);
+}
+
+.admin-fiche-infos dd {
+  margin: 0;
+}
+/* Tableau des administrateurs : e-mail et pseudo sous le nom, actions sur deux colonnes (pas de défilement horizontal). */
+.admins-page .contact {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--gris);
+  overflow-wrap: anywhere;
+}
+
+.admins-page .row-actions {
+  display: flex;
+  flex-wrap: wrap; /* une seule ligne quand la place suffit, jamais de défilement horizontal */
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Bouton « Voir » : petite icône œil ronde. */
+.admins-page .btn-icone {
+  width: 34px;
+  padding: 0;
+}
+
+/* Boutons négatifs (bloquer, rétrograder) en rouge. */
+.admins-page .btn.danger {
+  border-color: #6b2a2a;
+  color: var(--rouge);
+}
+
+.admins-page .btn.danger:hover,
+.admins-page .btn.danger:focus-visible {
+  border-color: var(--rouge);
+}
+
+/* Fiche d'un administrateur : ses dernières actions (table journal_admin). */
+.admin-journal-titre {
+  margin: 28px 0 12px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--texte);
+}
+
+.admin-journal-vide {
+  font-size: 13px;
+  color: var(--gris);
+}
+
+.admin-journal {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-journal li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--filet);
+  font-size: 14px;
+  color: var(--texte-doux);
+}
+
+.admin-journal time {
+  min-width: 120px;
+  font-variant-numeric: tabular-nums;
+  color: var(--gris);
+}
+
+.admin-journal li.negatif span {
+  color: var(--rouge);
+}

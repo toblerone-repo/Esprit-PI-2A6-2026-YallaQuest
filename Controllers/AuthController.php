@@ -54,7 +54,7 @@ declare(strict_types=1);
  *
  * Le CSRF ne verifie pas les droits : chaque action doit aussi verifier
  * l'utilisateur connecte et ses autorisations dans le module concerne.
- * Les en-tetes HTTP de securite sont deja declares dans index.php.
+ * Les en-tetes HTTP de securite sont envoyes par Controllers/securite.php (inclus ici).
  * Les methodes d'authentification de ce controleur restent a integrer dans leur lot.
  */
 
@@ -63,6 +63,7 @@ declare(strict_types=1);
    Le modèle (Models/utilisateur.php) ne fait que porter les données.
    Utilisé par le routeur index.php (actions login, logout, dashboard). */
 
+require_once __DIR__ . '/securite.php';
 include_once __DIR__ . '/../config.php';
 include_once __DIR__ . '/../Models/utilisateur.php';
 
@@ -218,13 +219,21 @@ class AuthController
         return rtrim($views === false ? dirname($script) : substr($script, 0, $views), '/.');
     }
 
-    // Intégration : rôle de la session
+    // Intégration : rôle de la session. hasRole('admin') est vrai aussi pour un super_admin.
+    // Le rôle de session est relu dans la base par requireAuth() : appeler requireRole() d'abord.
     public static function hasRole(string $role): bool
     {
-        return self::isAuthenticated() && ($_SESSION['role'] ?? '') === $role;
+        return self::isAuthenticated() && Utilisateur::roleInclut((string) ($_SESSION['role'] ?? ''), $role);
     }
 
-    // Intégration : protection des pages back-office
+    // Vrai pour admin et super_admin (redirections vers le back-office).
+    public static function estRoleAdministration(string $role): bool
+    {
+        return in_array($role, Utilisateur::ROLES_ADMINISTRATION, true);
+    }
+
+    // Intégration : protection des pages back-office.
+    // requireRole('super_admin') : réservé au super-administrateur (gestion des administrateurs).
     public static function requireRole(string $role): void
     {
         self::requireAuth();

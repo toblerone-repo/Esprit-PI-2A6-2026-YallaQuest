@@ -62,7 +62,7 @@ if ($emailSaisie !== null) {
         if ($cible === null) {
             // L'adresse e-mail n'existe pas en base
             $messageError = "Erreur : Aucun utilisateur trouvé avec l'adresse e-mail « " . htmlspecialchars($emailSaisie, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . " » (cette adresse n'existe pas).";
-        } elseif ($cible->getRole() === 'admin') {
+        } elseif ($cible->estAdministrateur()) {
             // L'utilisateur est déjà admin
             $messageError = "Erreur : L'utilisateur " . htmlspecialchars($cible->getPrenom() . ' ' . $cible->getNom(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . " (« " . htmlspecialchars($emailSaisie, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . " ») possède déjà le rôle Administrateur. Le changement de rôle est impossible.";
         } elseif (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
@@ -148,7 +148,7 @@ if ($emailSaisie !== null) {
         <?php if ($cible !== null): ?>
             <?php
             $initiales = mb_strtoupper(mb_substr($cible->getPrenom(), 0, 1) . mb_substr($cible->getNom(), 0, 1));
-            $estAdmin  = $cible->getRole() === 'admin';
+            $estAdmin  = $cible->estAdministrateur();
             $estBloque = $cible->getStatut() === 'bloque';
             ?>
             <div style="margin-top: 28px; padding: 20px; background: #000000; border: 1px solid var(--bordure); border-radius: 12px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;">
@@ -161,7 +161,7 @@ if ($emailSaisie !== null) {
                 </div>
                 <div style="display: flex; gap: 10px; align-items: center;">
                     <span class="pill <?= $estAdmin ? 'role-admin' : 'role-user' ?>">
-                        Rôle : <?= $estAdmin ? 'Admin' : 'User' ?>
+                        Rôle : <?= htmlspecialchars(Utilisateur::libelleRole($cible->getRole()), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
                     </span>
                     <span class="pill <?= $estBloque ? 'st-bloque' : 'st-actif' ?>">
                         Statut : <?= $estBloque ? 'Bloqué' : 'Actif' ?>

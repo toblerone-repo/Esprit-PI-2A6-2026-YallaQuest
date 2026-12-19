@@ -1,5 +1,4 @@
 <?php
-// Dorra : modification du profil/avatar. Amine : REGEX. Houssem : sécurité.
 require_once __DIR__ . '/../../../Controllers/AuthController.php';
 $csrfToken = AuthController::getCsrfToken();
 $cspNonce = $cspNonce ?? bin2hex(random_bytes(16));
@@ -23,33 +22,14 @@ if ($id === null) {
      exit('Connexion requise.');
 }
 
-//$id = 1;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     header('Content-type: application/json');
 }
 
-// $ancienUtilisateur = [
-//     'prenom' => 'Camille',
-//     'nom' => 'Martin',
-//     'mail' => 'camille.demo@gmail.com',
-//     'mot_de_passe_hash' => password_hash('MotDePasseDemo123!', PASSWORD_DEFAULT),
-//     'derniere_prolongation_at' => '2026-11-21',
-//     'img_profil' => 'chat',
-//     'chemin' => '../../img/avatars/chat.png',
-// ];
-
-// $images = [
-//     ['id' => 'renard', 'chemin' => '../../img/avatars/renard.png'],
-//     ['id' => 'chat', 'chemin' => '../../img/avatars/chat.png'],
-//     ['id' => 'grenouille', 'chemin' => '../../img/avatars/grenouille.png'],
-//     ['id' => 'hibou', 'chemin' => '../../img/avatars/hibou.png'],
-//     ['id' => 'lapin', 'chemin' => '../../img/avatars/lapin.png'],
-//     ['id' => 'panda', 'chemin' => '../../img/avatars/panda.png'],
-//     ['id' => 'loutre', 'chemin' => '../../img/avatars/loutre.png'],
-// ];
 
 include_once __DIR__ . '/../../../Controllers/utilisateurC.php';
+require_once __DIR__ . '/../../../Controllers/historiqueModificationProfilC.php';
 $utilisateurC = new UtilisateurC();
 $ancienUtilisateur = $utilisateurC->getProfilUtilisateur((int) $id);
 $images = $utilisateurC->listerImagesProfil();
@@ -57,7 +37,7 @@ if (!$ancienUtilisateur) { http_response_code(404); exit('Compte introuvable.');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     foreach (['nom', 'prenom', 'email'] as $field) {
-        if (!is_string($_POST[$field] ?? null)) { http_response_code(400); echo json_encode('Données invalides.', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); exit; }
+        if (!is_string($_POST[$field] ?? null)) { http_response_code(400); echo json_encode('Données invalides.'); exit; }
     }
     $hash = $ancienUtilisateur['mot_de_passe_hash'];
 
@@ -73,27 +53,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($changerMotDePasse) {
         if (!is_string($ancien_mot_de_passe) || $ancien_mot_de_passe === '' ||
             !is_string($nouveau_mp) || strlen(trim($nouveau_mp)) < 8 || $nouveau_mp !== $confirmation_mp) {
-            echo json_encode("Données invalides.", JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+            echo json_encode("Données invalides.");
             exit();
         }
 
         $resultat = password_verify($ancien_mot_de_passe, $hash);
 
         if (!$resultat) {
-            echo json_encode(false, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+            echo json_encode(false);
             exit();
         }
     }
 
     if (empty(trim($nom)) || empty(trim($prenom)) || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
-        echo json_encode("Données invalides.", JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+        echo json_encode("Données invalides.");
         exit();
     }
     $imgProfil = $_POST['img_profil'] ?? $ancienUtilisateur['img_profil'] ?? '';
     $id_images = array_map('strval', array_column($images, 'id'));
 
     if (!is_string($imgProfil) || ($imgProfil !== '' && !in_array($imgProfil, $id_images, true))) {
-        echo json_encode('Imadge de profil invalide.', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+        echo json_encode('Imadge de profil invalide.');
         exit();
     }
 
@@ -101,15 +81,42 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $utilisateur = new Utilisateur($nom, $prenom, $email, $nouveau_hash, $imgProfil, $id);
     try {
+        $historiqueC = new HistoriqueModificationProfilC();
+        $db = config::getConnexion();
+        $db->beginTransaction();
+        $profilAvant = $historiqueC->verrouillerProfil((int) $id);
         $resultat = $utilisateurC->updateProfilUtilisateur($utilisateur, (int) $id, $ancien_mot_de_passe);
+        $profilApres = null;
+        if ($resultat && $profilAvant) {
+            try {
+                $profilApres = $utilisateurC->getProfilUtilisateur((int) $id);
+            } catch (PDOException $e) {
+                error_log('Historique du profil, lecture : ' . $e->getCode());
+            }
+        }
+        $db->commit();
     } catch (PDOException $e) {
+        if (isset($db) && $db->inTransaction()) {
+            $db->rollBack();
+        }
         error_log('Modification du profil : ' . $e->getMessage());
         http_response_code($e->getCode() === '23000' ? 409 : 500);
         echo json_encode($e->getCode() === '23000' ? 'Cette adresse e-mail est déjà utilisée.' : 'La modification a échoué.', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
         exit;
     }
 
-    echo json_encode($resultat, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+    if ($resultat && $profilAvant && $profilApres) {
+        $motDePasseModifie = $changerMotDePasse
+            && $profilAvant['mot_de_passe_hash'] !== $profilApres['mot_de_passe_hash']
+            && !password_verify($nouveau_mp, $profilAvant['mot_de_passe_hash']);
+        try {
+            $historiqueC->enregistrerModifications((int) $id, $profilAvant, $profilApres, $motDePasseModifie);
+        } catch (PDOException $e) {
+            error_log('Historique du profil, enregistrement : ' . $e->getCode());
+        }
+    }
+
+    echo json_encode($resultat);
     exit();
 };
 
@@ -142,17 +149,17 @@ $pageTitle = 'Modifier mon profil · Yalla Quest';
                 <div class="field-grid">
                     <div class="field">
                         <label for="prenom">Prénom</label>
-                        <input class="input" type="text" id="prenom" name="prenom" value="<?php echo htmlspecialchars($ancienUtilisateur['prenom'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+                        <input class="input" type="text" id="prenom" name="prenom" value="<?php echo htmlspecialchars($ancienUtilisateur['prenom']) ?>">
                         <span></span>
                     </div>
                     <div class="field">
                         <label for="nom">Nom</label>
-                        <input class="input" type="text" id="nom" name="nom" value="<?php echo htmlspecialchars($ancienUtilisateur['nom'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+                        <input class="input" type="text" id="nom" name="nom" value="<?php echo htmlspecialchars($ancienUtilisateur['nom']) ?>">
                         <span></span>
                     </div>
                     <div class="field full">
                         <label for="email">E-mail</label>
-                        <input class="input" type="email" id="email" name="email" value="<?php echo htmlspecialchars($ancienUtilisateur['mail'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+                        <input class="input" type="email" id="email" name="email" value="<?php echo htmlspecialchars($ancienUtilisateur['mail']) ?>">
                         <span></span>
                     </div>
                     <fieldset class="choix-avatars full">
@@ -164,10 +171,10 @@ $pageTitle = 'Modifier mon profil · Yalla Quest';
                             ?>
                                 <label class="option-avatar">
                                     <input type="radio" name="img_profil"
-                                        value="<?= htmlspecialchars($idImage, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"
-                                        aria-label="<?= htmlspecialchars('Image de profil ' . $idImage, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"
+                                        value="<?= htmlspecialchars($idImage) ?>"
+                                        aria-label="<?= htmlspecialchars('Image de profil ' . $idImage) ?>"
                                         <?= $estSelectionnee ? 'checked' : '' ?>>
-                                    <img src="<?= htmlspecialchars($image['chemin'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"
+                                    <img src="<?= htmlspecialchars($image['chemin']) ?>"
                                         alt="" width="64" height="64">
                                 </label>
                             <?php } ?>

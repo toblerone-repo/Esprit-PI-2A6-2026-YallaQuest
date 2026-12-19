@@ -17,6 +17,8 @@ $navbarPages = [
 ];
 $navbarAlias = [
     'modifier-profil.php' => 'page-profil.php',
+    'smart-journal.php'   => 'journal.php',   // Eya : le Smart Journal fait partie du journal
+    'bibliotheque-totems.php' => 'competences.php', // [DARINE · BIBLIOTHÈQUE]
 ];
 $navbarCurrent = basename($_SERVER['SCRIPT_NAME'] ?? '');
 $navbarCurrent = $navbarAlias[$navbarCurrent] ?? $navbarCurrent;
@@ -24,7 +26,7 @@ $navbarCurrent = $navbarAlias[$navbarCurrent] ?? $navbarCurrent;
 // Mohamed : liens Back-office / Déconnexion / Connexion selon la session.
 require_once __DIR__ . '/../../../Controllers/AuthController.php';   // session.php sécurisé d'Amine
 $isUserConnected = !empty($_SESSION['user_id']) || !empty($_SESSION['utilisateur']);
-$isAdminUser = (($_SESSION['role'] ?? ($_SESSION['utilisateur']['role'] ?? '')) === 'admin');
+$isAdminUser = AuthController::estRoleAdministration((string) ($_SESSION['role'] ?? ($_SESSION['utilisateur']['role'] ?? '')));
 ?>
 <link rel="stylesheet" href="../../css/communaute-navbar.css">
 <header class="yq-community-navbar">

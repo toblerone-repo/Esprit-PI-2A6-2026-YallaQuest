@@ -9,16 +9,20 @@
 $boSidebarPages = [
     'listuser.php'       => 'Aventuriers', // [DARINE · LISTE UTILISATEURS]
     'liste_utilisateurs.php' => 'Suppression des comptes',
+    'historique-modifications-profil.php' => 'Historique des modifications',
     'quetes-listes.php'  => 'Quêtes',
+    'categories-listes.php' => 'Catégories',
     'activites.php'      => 'Activités',
     'types-activite.php' => "Types d'activité",
     'competences.php'    => 'Compétences',
     'totems.php'         => 'Totems',
+    'rituels.php'        => "Rituels d'éveil",
     'guilde_admin.php'   => 'Guildes',
     'back-objectifs.php' => 'Objectifs',
+    '../../front-office/pages/front-objectifs.php' => 'Mes objectifs',
     'publications.php'   => 'Publications',
     'signalements.php'   => 'Signalements',
-    'statistiques-communaute.php' => 'Statistiques communauté',
+    'statistiques-communaute.php' => 'Statistiques communauté'
 ];
 $boSidebarCurrent = basename($_SERVER['SCRIPT_NAME'] ?? '');
 // Mohamed : actions sur les comptes, affichées sous « Aventuriers » avec le même style que les autres liens.
@@ -26,6 +30,10 @@ $boSidebarActions = [
     'addUser.php'    => '+ Inscrire un aventurier',
     'changeRole.php' => 'Changer un rôle',
 ];
+// Gestion des administrateurs : lien visible pour le seul super_admin (la page vérifie aussi le rôle côté serveur).
+if (AuthController::hasRole('super_admin')) {
+    $boSidebarActions['gestion-administrateurs.php'] = 'Gestion des administrateurs';
+}
 ?>
 <link rel="stylesheet" href="../../css/bo-sidebar.css">
 <nav class="bo-sidebar" aria-label="Back-office">

@@ -8,6 +8,7 @@ class ProgrammationQuete
     private DateTimeImmutable $dateDebut;
     private DateTimeImmutable $dateFin;
     private string $statut;
+    private bool $surprise = false;
 
     function __construct(int $id_quete, int $id_utilisateur, int $id_prog = NULL)
     {
@@ -15,7 +16,7 @@ class ProgrammationQuete
         $this->id_quete = $id_quete;
         $this->id_utilisateur = $id_utilisateur;
         $this->dateDebut = new DateTimeImmutable("today");
-        $this->dateFin = $this->dateDebut->add(new DateInterval("P5D"));
+        $this->dateFin = $this->dateDebut->add(new DateInterval("P2D"));
         $this->statut = "programmee";
     }
 
@@ -59,5 +60,15 @@ class ProgrammationQuete
     function setStatut(string $statut)
     {
         $this->statut = $statut;
+    }
+
+    function getSurprise(): bool
+    {
+        return $this->surprise;
+    }
+
+    function setSurprise(bool $surprise)
+    {
+        $this->surprise = $surprise;
     }
 }

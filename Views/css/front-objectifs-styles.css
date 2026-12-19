@@ -218,6 +218,75 @@ dialog h2 { font-family: var(--display); font-weight: 400; font-size: 30px; text
 dialog .lead { color: var(--muted); font-size: 14px; }
 dialog .lead strong { color: #fff; }
 dialog .foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+
+/* Assistant à la création d'un objectif */
+.objectif-assistant-launch {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 15;
+  box-shadow: 0 4px 20px #0009;
+}
+.objectif-assistant-link { justify-self: start; }
+.objectif-assistant {
+  position: fixed;
+  inset: auto max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) auto;
+  margin: 0;
+  width: min(460px, calc(100vw - 32px));
+  max-height: min(680px, calc(100dvh - 32px));
+  border-color: #686868;
+  overflow: auto;
+}
+.objectif-assistant[open] { display: grid; grid-template-rows: auto minmax(3rem, 1fr) auto; }
+.objectif-assistant::backdrop { background: #0006; }
+.objectif-assistant-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--control);
+}
+.objectif-assistant h2 { font-size: 23px; text-transform: none; }
+.objectif-assistant h3 { font-size: 15px; }
+.objectif-assistant-scroll { overflow-y: auto; padding: 14px 16px; }
+.objectif-assistant-log,
+.objectif-assistant-preview { display: grid; gap: 10px; }
+.objectif-assistant-message {
+  justify-self: start;
+  max-width: 92%;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--raised);
+  overflow-wrap: anywhere;
+}
+.objectif-assistant-message.utilisateur { justify-self: end; background: var(--accent-soft); color: var(--accent-hover); }
+.objectif-assistant-preview { margin-top: 14px; }
+.objectif-assistant-preview > .btn { justify-self: start; }
+.objectif-assistant-suggestion {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+  padding: 10px 0;
+  border-top: 1px solid var(--control);
+}
+.objectif-assistant-suggestion p,
+.objectif-assistant-suggestion ol { color: var(--text-soft); overflow-wrap: anywhere; }
+.objectif-assistant-suggestion ol { padding-left: 20px; }
+.objectif-assistant .objectif-assistant-form { padding: 12px 16px; gap: 8px; border-top: 1px solid var(--control); }
+.objectif-assistant-form label,
+.objectif-assistant-status { font-size: 13px; color: var(--text-soft); }
+.objectif-assistant-compose,
+.objectif-assistant-actions { display: flex; gap: 8px; }
+.objectif-assistant-compose .input { min-width: 0; border-color: #787878; }
+.objectif-assistant-compose .input:focus { border-color: var(--accent); }
+.objectif-assistant .btn:not(.primary),
+.objectif-assistant-link.btn { border-color: #787878; }
+.objectif-assistant .btn:disabled { opacity: .65; cursor: wait; }
+.objectif-assistant-actions:has(> :not([hidden])) { flex-wrap: wrap; }
+.objectif-assistant-actions:not(:has(> :not([hidden]))) { display: none; }
+
 .toast { position: fixed; left: 50%; bottom: 24px; z-index: 30; transform: translate(-50%, 16px); opacity: 0; pointer-events: none; padding: 12px 18px; border-radius: 999px; background: var(--accent); color: #000; font-weight: 600; transition: opacity 200ms ease, transform 200ms ease; max-width: calc(100vw - 32px); text-align: center; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
@@ -402,7 +471,7 @@ dialog .foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6
 .kpi-label .dot.sage { background: var(--sage); }
 
 /* ---------- carte d'objectif : ivoire, comme les quêtes de Guildes ---------- */
-.obj-list { display: grid; gap: 20px; max-width: 980px; }
+.obj-list { display: grid; gap: 20px; }
 .obj-card { display: grid; grid-template-columns: 168px minmax(0, 1fr); overflow: hidden; }
 .obj-card .art { width: 100%; height: 100%; min-height: 220px; object-fit: cover; }
 .obj-card .body { padding: 22px 26px 18px; display: grid; gap: 12px; min-width: 0; }

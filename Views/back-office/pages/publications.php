@@ -146,27 +146,26 @@ AuthController::requireRole('admin');
   <div class="table-wrap">
     <table class="publications-table">
       <caption><?= htmlspecialchars((string) (count($publications)), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?> publication<?php if (count($publications) > 1) { ?>s<?php } ?> affichée<?php if (count($publications) > 1) { ?>s<?php } ?></caption>
-      <thead><tr><th scope="col">Publication</th><th scope="col">Auteur</th><th scope="col">Type</th><th scope="col">Statut</th><th class="n" scope="col">J’aime</th><th class="n" scope="col">Commentaires</th><th class="n" scope="col">Signalements</th><th class="n" scope="col">Actions</th></tr></thead>
+      <thead><tr><th scope="col">Publication</th><th scope="col">Auteur</th><th scope="col">Statut</th><th class="n" scope="col">J’aime</th><th class="n" scope="col">Commentaires</th><th class="n" scope="col">Signalements</th><th class="n" scope="col">Actions</th></tr></thead>
       <tbody>
         <?php foreach ($publications as $publication) { $publicationId = (int) $publication['id']; ?>
           <tr>
             <td class="table-title"><?= htmlspecialchars($publication['title'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
             <td><?= htmlspecialchars($publication['author'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
-            <td><?= htmlspecialchars($publication['type'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
             <td><span class="pill status-<?= htmlspecialchars($publication['status'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"><?php if (isset($publicationStatuses[$publication['status']])) { echo htmlspecialchars($publicationStatuses[$publication['status']], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); } else { echo htmlspecialchars($publication['status'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); } ?></span></td>
             <td class="n"><?= (int) $publication['like_count'] ?></td>
             <td class="n"><?= (int) $publication['comment_count'] ?></td>
             <td class="n"><?= (int) $publication['report_count'] ?></td>
             <td>
               <div class="row-actions table-actions">
-                <a href="publications.php?action=voir&amp;id=<?= $publicationId ?>" class="btn primary sm">Consulter</a>
+                <a href="publications.php?action=voir&amp;id=<?= $publicationId ?>" class="btn sm btn-role-admin">Consulter</a>
                 <a href="publications.php?action=modifier&amp;id=<?= $publicationId ?>" class="btn sm">Modifier</a>
                 <a href="publications.php?action=supprimer&amp;id=<?= $publicationId ?>" class="btn danger sm">Supprimer</a>
               </div>
             </td>
           </tr>
         <?php } ?>
-        <?php if (empty($publications)) { ?><tr><td colspan="8" class="empty-state">Aucune publication à afficher.</td></tr><?php } ?>
+        <?php if (empty($publications)) { ?><tr><td colspan="7" class="empty-state">Aucune publication à afficher.</td></tr><?php } ?>
       </tbody>
     </table>
   </div>

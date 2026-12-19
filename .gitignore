@@ -1,5 +1,6 @@
 .DS_Store
 compte-test.md
+.venv/
 
 # YallaBot
 bot-moderation/.venv/

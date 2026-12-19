@@ -13,29 +13,6 @@ AuthController::requireRole('admin');
 
 /* =====================================================================
    [DARINE · LISTE UTILISATEURS] Back-office : liste des aventuriers
-   ---------------------------------------------------------------------
-   Vue = affichage uniquement (workshop 1.3) : aucune requête SQL ici,
-   les données viennent de Controllers/utilisateurC.php.
-   Design repris de YallaQuest1 (page Aventuriers), style dans
-   Views/css/utilisateurs-admin.css (CSS externe, aucun style inline).
-
-   ---------------------------------------------------------------------
-   [DARINE · GUIDE] POUR LES AUTRES MEMBRES QUI AJOUTENT LEUR PARTIE ICI
-   ---------------------------------------------------------------------
-   Repérez les commentaires [À COMPLÉTER · partie ...] plus bas :
-     - Ajout       : bouton dans <div class="actions"> (classe "btn primary")
-     - Recherche   : formulaire juste au-dessus du tableau ; remplacez
-                     $liste par le résultat de votre méthode de recherche
-                     (elle doit renvoyer des objets Utilisateur).
-     - Modifier / Rôle / Bloquer : dans la cellule Actions,
-       bloc <?php else: ?> (lignes des AUTRES comptes uniquement ;
-       la ligne de l'admin connecté affiche le cadenas).
-       Classe prête : "btn sm" (Modifier).
-     - Supprimer : fait ([SUPPRESSION]), le bouton envoie l'id à supprimer_utilisateur.php,
-       qui appelle UtilisateurC::verifierSuppression() puis deleteUtilisateur().
-   Variables disponibles dans cette page :
-     $utilisateurC, $liste (Utilisateur[]), $totalUsers, $totalAdmins,
-     $totalRegular, et dans la boucle : $u, $soiMeme, $estAdmin, $estBloque.
    ===================================================================== */
 
 // [DARINE · RÈGLE ADMIN] Session nécessaire pour savoir quel admin est connecté.
@@ -149,7 +126,7 @@ $pageTitle = 'Aventuriers · Administration · Yalla Quest';
                     $soiMeme    = UtilisateurC::estSoiMeme($u->getId());
                     $nomComplet = trim($u->getPrenom() . ' ' . $u->getNom());
                     $initiales  = mb_strtoupper(mb_substr($u->getPrenom(), 0, 1) . mb_substr($u->getNom(), 0, 1));
-                    $estAdmin   = $u->getRole() === 'admin';
+                    $estAdmin   = $u->estAdministrateur();
                     $estBloque  = $u->getStatut() === 'bloque';
                     ?>
                     <tr<?= $soiMeme ? ' class="is-me"' : '' ?>>
@@ -169,7 +146,7 @@ $pageTitle = 'Aventuriers · Administration · Yalla Quest';
                             <span class="desc"><?= htmlspecialchars((string) ($u->getXp()), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?> XP</span>
                         </td>
                         <td>
-                            <span class="pill <?= $estAdmin ? 'role-admin' : 'role-user' ?>"><?= $estAdmin ? 'Admin' : 'User' ?></span>
+                            <span class="pill <?= $u->getRole() === 'super_admin' ? 'role-super' : ($estAdmin ? 'role-admin' : 'role-user') ?>"><?= htmlspecialchars(Utilisateur::libelleRole($u->getRole()), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
                         </td>
                         <td>
                             <span class="pill <?= $estBloque ? 'st-bloque' : 'st-actif' ?>"><?= $estBloque ? 'Bloqué' : 'Actif' ?></span>

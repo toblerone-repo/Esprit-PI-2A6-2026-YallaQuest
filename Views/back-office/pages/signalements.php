@@ -130,7 +130,7 @@ AuthController::requireRole('admin');
             <td><?php if (isset($reportReasons[$report['reason']])) { echo htmlspecialchars($reportReasons[$report['reason']], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); } else { echo htmlspecialchars($report['reason'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); } ?><?php if (!empty($report['by_bot'])) { ?> <span class="pill bot-badge" title="Signalement automatique">🤖 YallaBot</span><?php } ?></td>
             <td><span class="pill status-<?= htmlspecialchars($report['status'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>"><?php if (isset($reportStatuses[$report['status']])) { echo htmlspecialchars($reportStatuses[$report['status']], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); } else { echo htmlspecialchars($report['status'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); } ?></span></td>
             <td><?= htmlspecialchars((string) (date('d/m/Y', strtotime($report['created_at']))), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
-            <td><a href="signalements.php?action=voir&amp;id=<?= (int) $report['id'] ?>" class="btn sm<?= $needsReview ? ' primary' : '' ?>"><?= $needsReview ? 'Examiner' : 'Consulter' ?></a></td>
+            <td><a href="signalements.php?action=voir&amp;id=<?= (int) $report['id'] ?>" class="btn sm btn-role-admin"><?= $needsReview ? 'Examiner' : 'Consulter' ?></a></td>
           </tr>
         <?php } ?>
         <?php if (empty($reports)) { ?><tr><td colspan="5" class="empty-state">Aucun signalement à afficher.</td></tr><?php } ?>

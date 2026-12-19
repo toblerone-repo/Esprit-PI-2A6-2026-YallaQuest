@@ -2,15 +2,15 @@
 // Amine : session sécurisée et expiration après 30 minutes.
 /* PARTIE 5.5 (Amine) : configuration avant le démarrage et expiration après 30 minutes.
    Le routeur et les vues directes utilisent le même fichier, une seule fois par requête. */
-$sessionLifetime = 30 * 60;
 if (session_status() !== PHP_SESSION_ACTIVE) {
-    ini_set('session.gc_maxlifetime', (string) max($sessionLifetime, (int) ini_get('session.gc_maxlifetime')));
     ini_set('session.use_strict_mode', '1');
     ini_set('session.cookie_httponly', '1');
     ini_set('session.cookie_samesite', 'Lax');
+    ini_set('session.gc_maxlifetime', '1800'); // PHP garde le fichier de session au moins 30 minutes
     ini_set('session.cookie_secure', !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' ? '1' : '0');
     session_start();
 }
+$sessionLifetime = 1800; // 30 minutes d'inactivité (en secondes)
 if (!defined('YQ_SESSION_DUREE')) {
     define('YQ_SESSION_DUREE', $sessionLifetime);   // lu par le compteur d'inactivité du front-office
 }
@@ -24,7 +24,7 @@ if (isset($_SESSION['last_activity'], $_SESSION['user_id']) && time() - $_SESSIO
     $_SESSION['last_activity'] = time();
     // Un formulaire envoyé après l'expiration porte l'ancien jeton : au lieu de « Jeton de sécurité
     // invalide », on renvoie vers la connexion avec le message d'inactivité.
-    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET' && !headers_sent()) {
+    if (empty($sessionResponseJson) && ($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET' && !headers_sent()) {
         $yqScript = str_replace('\\', '/', (string) ($_SERVER['SCRIPT_NAME'] ?? '/index.php'));
         $yqViews = strpos($yqScript, '/Views/');
         $yqBase = rtrim($yqViews === false ? dirname($yqScript) : substr($yqScript, 0, $yqViews), '/.');

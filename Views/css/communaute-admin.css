@@ -180,3 +180,22 @@
   .yq-community-admin .filter-form > .actions { width: 100%; }
   .yq-community-admin .filter-form > .actions > * { flex: 1 1 8rem; }
 }
+
+/* Boutons négatifs (supprimer, masquer) en rouge sur les pages Publications et Signalements. */
+.yq-community-admin .btn.danger { color: #e5484d; border-color: #6b2a2a; }
+.yq-community-admin .btn.danger:hover,
+.yq-community-admin .btn.danger:focus-visible { border-color: #e5484d; }
+.yq-community-admin .btn.primary.destructive { background: #e5484d; border-color: #e5484d; }
+
+/* Examiner / Consulter : même apparence que le bouton « Super-admin » de la gestion des administrateurs. */
+.yq-community-admin .btn.btn-role-admin { background: transparent; border-color: #55411d; color: #d7a64b; }
+.yq-community-admin .btn.btn-role-admin:hover,
+.yq-community-admin .btn.btn-role-admin:focus-visible { background: #d7a64b; border-color: #d7a64b; color: #000000; }
+
+/* Publications (sans la colonne Type) : colonnes plus espacées et boutons plus larges sur grand écran. */
+@media (min-width: 1391px) {
+  .yq-community-admin .publications-table th,
+  .yq-community-admin .publications-table td { padding-inline: 18px; }
+  .yq-community-admin .publications-table .table-actions { gap: 10px; }
+  .yq-community-admin .publications-table .table-actions .btn { padding-inline: 18px; }
+}

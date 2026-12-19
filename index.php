@@ -10,12 +10,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/session.php';                       // Partie 5.5 : seul session_start()
 require_once __DIR__ . '/Controllers/AuthController.php';
 
-// En-têtes HTTP de sécurité de Houssem, adaptés aux ressources des six templates.
-$cspNonce = bin2hex(random_bytes(16));
-header('X-Frame-Options: DENY');
-header('X-Content-Type-Options: nosniff');
-header('Referrer-Policy: strict-origin-when-cross-origin');
-header("Content-Security-Policy: default-src 'self'; script-src 'self' 'nonce-$cspNonce' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://code.jquery.com; script-src-attr 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; img-src 'self' data: https:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'");
+// En-têtes HTTP de sécurité de Houssem : envoyés par Controllers/securite.php (inclus par AuthController).
 $csrfToken = AuthController::getCsrfToken();
 // Intégration : le compteur d'Amine envoie la déconnexion automatique en POST. Si le serveur a déjà
 // fermé la session, son ancien jeton n'est plus valide : personne n'est connecté, on affiche la connexion.
@@ -46,7 +41,7 @@ switch ($action) {
     case 'login':
         if (AuthController::isAuthenticated()) {
             // Déjà connecté : l'admin retourne au back-office, l'utilisateur à son espace.
-            header('Location: ' . (($_SESSION['role'] ?? '') === 'admin' ? 'Views/back-office/pages/listuser.php' : 'index.php?action=dashboard'));
+            header('Location: ' . (AuthController::estRoleAdministration((string) ($_SESSION['role'] ?? '')) ? 'Views/back-office/pages/listuser.php' : 'index.php?action=dashboard'));
             exit;
         }
         $errors = [];
@@ -58,7 +53,7 @@ switch ($action) {
             $errors = $authController->login($_POST);
             if (empty($errors)) {
                 // Admin : directement au back-office (liste des aventuriers) ; utilisateur : son espace.
-                if (($_SESSION['role'] ?? '') === 'admin') {
+                if (AuthController::estRoleAdministration((string) ($_SESSION['role'] ?? ''))) {
                     header('Location: Views/back-office/pages/listuser.php');
                 } else {
                     header('Location: index.php?action=dashboard');
@@ -111,7 +106,7 @@ switch ($action) {
         exit;
 
     case 'home':
-        $destination = AuthController::isAuthenticated() ? (($_SESSION['role'] ?? '') === 'admin' ? 'admin' : 'dashboard') : 'login';
+        $destination = AuthController::isAuthenticated() ? (AuthController::estRoleAdministration((string) ($_SESSION['role'] ?? '')) ? 'admin' : 'dashboard') : 'login';
         header('Location: index.php?action=' . $destination);
         exit;
 

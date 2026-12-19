@@ -29,9 +29,9 @@ $currentPage = $currentPage ?? '';
     <title><?= htmlspecialchars($pageTitle ?? $title ?? 'YallaQuest', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></title>
 
     <!-- ========== All CSS files linkup ========= -->
-    <?php if ($currentPage === 'competences' || $currentPage === 'totems'): ?>
+    <?php if ($currentPage === 'competences' || $currentPage === 'totems' || $currentPage === 'rituels'): ?>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Playfair+Display&display=swap">
-    <link rel="stylesheet" href="../../css/competences-admin.css">
+    <link rel="stylesheet" href="../../css/competences-admin.css?v=<?= (int) @filemtime(__DIR__ . '/../../css/competences-admin.css') ?>">
     <?php endif; ?>
 
     <?php if ($currentPage === 'activites'): ?>
@@ -54,11 +54,11 @@ $currentPage = $currentPage ?? '';
     <link rel="stylesheet" href="../../css/guilde.css">
     <?php endif; ?>
 
-    <?php if ($currentPage === 'utilisateurs'): ?>
-    <!-- [DARINE · LISTE] page listuser.php -->
+    <?php if ($currentPage === 'utilisateurs' || $currentPage === 'administrateurs'): ?>
+    <!-- [DARINE · LISTE] page listuser.php (et gestion-administrateurs.php) -->
     <meta name="description" content="Liste des aventuriers de Yalla Quest (administration).">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display&display=swap">
-    <link rel="stylesheet" href="../../css/utilisateurs-admin.css">
+    <link rel="stylesheet" href="../../css/utilisateurs-admin.css?v=<?= (int) @filemtime(__DIR__ . '/../../css/utilisateurs-admin.css') ?>">
     <?php endif; ?>
 
     <?php if ($currentPage === 'quetes'): ?>
@@ -71,7 +71,7 @@ $currentPage = $currentPage ?? '';
     <?php endif; ?>
 
     <?php if (in_array($currentPage, ['publications', 'signalements', 'statistiques-communaute'], true)): ?>
-    <link rel="stylesheet" href="../../css/communaute-admin.css">
+    <link rel="stylesheet" href="../../css/communaute-admin.css?v=<?= (int) @filemtime(__DIR__ . '/../../css/communaute-admin.css') ?>">
     <?php endif; ?>
   </head>
 

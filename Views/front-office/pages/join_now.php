@@ -4,7 +4,7 @@
 // Toute la validation et l'accès à la base sont dans UtilisateurC::register().
 require_once __DIR__ . '/../../../Controllers/AuthController.php';
 $csrfToken = AuthController::getCsrfToken();
-$cspNonce = bin2hex(random_bytes(16));
+$cspNonce = $cspNonce ?? bin2hex(random_bytes(16));
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET' && !AuthController::verifyCsrfToken($_POST['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null)) { http_response_code(403); exit('Jeton de sécurité invalide.'); }
 
 include_once __DIR__ . '/../../../Controllers/utilisateurC.php';

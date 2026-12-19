@@ -1,0 +1,97 @@
+/* Guildes · compléments des métiers. Uniquement ce que guilde.css n'a pas ; mêmes variables, aucune nouvelle couleur. */
+:where(html[data-yq-page="guildes"]) .gform-1 { grid-template-columns: minmax(0, 1fr); }
+:where(html[data-yq-page="guildes"]) .gform input[type="datetime-local"].input { color-scheme: dark; }
+:where(html[data-yq-page="guildes"]) fieldset.gchoix { border: 0; margin: 0; padding: 0; min-width: 0; }
+:where(html[data-yq-page="guildes"]) .gchoix legend { font-size: 13px; font-weight: 500; color: #e6e6e6; padding: 0 0 6px; }
+:where(html[data-yq-page="guildes"]) .gchoix input[type="checkbox"] { accent-color: var(--accent); margin-right: 6px; }
+:where(html[data-yq-page="guildes"]) .greco { display: grid; gap: 14px; }
+:where(html[data-yq-page="guildes"]) .greco .hint { display: block; }
+:where(html[data-yq-page="guildes"]) .greco .cap { margin: 0; }
+:where(html[data-yq-page="guildes"]) .gsplit-egal { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+:where(html[data-yq-page="guildes"]) .gchart { height: 260px; }
+:where(html[data-yq-page="guildes"]) .rows .row .who strong { overflow-wrap: anywhere; }
+:where(html[data-yq-page="guildes"]) .btn:disabled { opacity: .5; cursor: not-allowed; }
+:where(html[data-yq-page="guildes"]) #calendrier-guilde {
+  --fc-border-color: var(--border); --fc-page-bg-color: var(--surface); --fc-today-bg-color: var(--raised);
+  --fc-event-bg-color: var(--accent); --fc-event-border-color: var(--accent); --fc-event-text-color: #000;
+  --fc-button-bg-color: transparent; --fc-button-border-color: var(--control); --fc-button-hover-bg-color: var(--raised);
+  --fc-button-hover-border-color: #fff; --fc-button-active-bg-color: #fff; --fc-neutral-bg-color: var(--raised); --fc-list-event-hover-bg-color: var(--raised);
+}
+:where(html[data-yq-page="guildes"]) #calendrier-guilde .fc-toolbar-title { font-family: var(--display); font-weight: 400; font-size: 26px; }
+:where(html[data-yq-page="guildes"]) #calendrier-guilde .fc-button { border-radius: 999px; }
+:where(html[data-yq-page="guildes"]) #calendrier-guilde .fc-button-primary:not(:disabled).fc-button-active { color: #000; }
+:where(html[data-yq-page="guildes"]) #calendrier-guilde .fc-event { cursor: pointer; }
+:where(html[data-yq-page="guildes"]) #calendrier-guilde .fc-daygrid-event { color: #fff; }
+:where(html[data-yq-page="guildes"]) #calendrier-guilde .fc-daygrid-block-event { color: #000; }
+@media (max-width: 860px) {
+  :where(html[data-yq-page="guildes"]) .gsplit-egal { grid-template-columns: minmax(0, 1fr); }
+  :where(html[data-yq-page="guildes"]) #calendrier-guilde .fc-toolbar { flex-wrap: wrap; gap: 8px; }
+}
+
+/* ---------- chatbot (sous la fenêtre d'inactivité, z-index 1000) ---------- */
+:where(html[data-yq-page="guildes"]) .gchat[hidden], :where(html[data-yq-page="guildes"]) .gchat-bouton[hidden], :where(html[data-yq-page="guildes"]) .gchat .chips[hidden], :where(html[data-yq-page="guildes"]) .gchat-choix[hidden] { display: none; }
+:where(html[data-yq-page="guildes"]) .gchat-bouton { --totem: #9fcf8f; position: fixed; right: 24px; bottom: 24px; z-index: 900; display: flex; align-items: center; gap: 10px; padding: 0 18px 0 0; border: 1px solid var(--control); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; cursor: pointer; box-shadow: 0 12px 32px rgba(0, 0, 0, .55); transition: border-color .2s, transform .2s; }
+:where(html[data-yq-page="guildes"]) .gchat-bouton:hover, :where(html[data-yq-page="guildes"]) .gchat-bouton:focus-visible { border-color: var(--totem); transform: translateY(-2px); }
+:where(html[data-yq-page="guildes"]) .gchat-bouton-socle { position: relative; width: 64px; height: 64px; border-radius: 50%; background: radial-gradient(circle at 50% 65%, color-mix(in srgb, var(--totem) 85%, #fff 0%), color-mix(in srgb, var(--totem) 25%, var(--night)) 72%); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--totem) 60%, transparent); }
+:where(html[data-yq-page="guildes"]) .gchat-bouton-socle img { position: absolute; left: 50%; bottom: 4px; width: 84px; height: 84px; translate: -50% 0; object-fit: contain; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .6)); animation: gchat-flotte 3.6s ease-in-out infinite; }
+:where(html[data-yq-page="guildes"]) .gchat-bouton-texte { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15; text-align: left; }
+:where(html[data-yq-page="guildes"]) .gchat-bouton-petit { font-family: var(--cond); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+:where(html[data-yq-page="guildes"]) #gchat-bouton-nom { font-family: var(--display); font-size: 17px; }
+:where(html[data-yq-page="guildes"]) .gchat { --totem: #9fcf8f; position: fixed; right: 24px; bottom: 24px; z-index: 900; width: min(420px, calc(100vw - 32px)); height: min(640px, calc(100dvh - 48px)); display: flex; flex-direction: column; gap: 12px; padding-top: 0; overflow: hidden; box-shadow: 0 24px 64px rgba(0, 0, 0, .6); }
+:where(html[data-yq-page="guildes"]) .gchat > header.gchat-scene { position: relative; margin: 0 calc(-1 * var(--card-pad)); padding: 14px var(--card-pad) 12px 0; display: grid; grid-template-columns: 170px 1fr; align-items: end; gap: 10px; border-bottom: 1px solid var(--border);
+  background: radial-gradient(60% 85% at 18% 92%, color-mix(in srgb, var(--totem) 55%, transparent), transparent 70%), linear-gradient(180deg, var(--night), var(--surface)); }
+:where(html[data-yq-page="guildes"]) .gchat-socle { position: relative; height: 200px; }
+:where(html[data-yq-page="guildes"]) .gchat-socle::after { content: ""; position: absolute; left: 20px; right: 20px; bottom: 6px; height: 18px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--totem) 70%, transparent), transparent); filter: blur(2px); animation: gchat-lueur 3.6s ease-in-out infinite; }
+:where(html[data-yq-page="guildes"]) .gchat-modele, :where(html[data-yq-page="guildes"]) .gchat-modele model-viewer { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; --poster-color: transparent; --progress-bar-color: var(--totem); }
+:where(html[data-yq-page="guildes"]) .gchat-modele model-viewer { animation: gchat-flotte 3.6s ease-in-out infinite; }
+:where(html[data-yq-page="guildes"]) .gchat[data-etat="reflechit"] .gchat-modele model-viewer { animation: gchat-reflechit .9s ease-in-out infinite; }
+:where(html[data-yq-page="guildes"]) .gchat[data-etat="repond"] .gchat-modele model-viewer { animation: gchat-saute .7s cubic-bezier(.3, 1.6, .5, 1) 2; }
+:where(html[data-yq-page="guildes"]) .gchat[data-etat="erreur"] .gchat-modele model-viewer { animation: gchat-secoue .5s ease-in-out 1; }
+:where(html[data-yq-page="guildes"]) .gchat-identite { min-width: 0; padding-bottom: 14px; }
+:where(html[data-yq-page="guildes"]) .gchat-kicker { margin: 0; font-family: var(--cond); font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--totem); }
+:where(html[data-yq-page="guildes"]) .gchat h2 { margin: 2px 0 0; font-family: var(--display); font-weight: 400; font-size: 24px; line-height: 1.1; }
+:where(html[data-yq-page="guildes"]) .gchat-role { margin: 4px 0 0; font-size: var(--fs-small); color: var(--text-soft); }
+:where(html[data-yq-page="guildes"]) .gchat-statut { margin: 10px 0 0; display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+:where(html[data-yq-page="guildes"]) .gchat-point { width: 8px; height: 8px; border-radius: 50%; background: var(--totem); box-shadow: 0 0 0 0 var(--totem); }
+:where(html[data-yq-page="guildes"]) .gchat[data-etat="reflechit"] .gchat-point { animation: gchat-pouls 1s ease-out infinite; }
+:where(html[data-yq-page="guildes"]) .gchat[data-etat="erreur"] .gchat-point { background: var(--gold); }
+:where(html[data-yq-page="guildes"]) .gchat-actions { position: absolute; top: 12px; right: var(--card-pad); z-index: 2; display: flex; gap: 6px; }
+:where(html[data-yq-page="guildes"]) .gchat-actions .btn { padding: 6px 10px; font-size: 12px; }
+:where(html[data-yq-page="guildes"]) .gchat-choix { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+:where(html[data-yq-page="guildes"]) .gchat-carte { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px; border: 1px solid var(--border); border-radius: 12px; background: var(--raised); color: var(--text); font: inherit; cursor: pointer; text-align: center; }
+:where(html[data-yq-page="guildes"]) .gchat-carte img { width: 64px; height: 64px; object-fit: contain; border-radius: 50%; background: radial-gradient(circle at 50% 62%, color-mix(in srgb, var(--totem) 70%, transparent), transparent 70%); transition: transform .2s; }
+:where(html[data-yq-page="guildes"]) .gchat-carte strong { font-size: 12px; font-weight: 600; }
+:where(html[data-yq-page="guildes"]) .gchat-carte span { font-size: 11px; color: var(--muted); }
+:where(html[data-yq-page="guildes"]) .gchat-carte:hover img, :where(html[data-yq-page="guildes"]) .gchat-carte:focus-visible img { transform: translateY(-3px) scale(1.06); }
+:where(html[data-yq-page="guildes"]) .gchat-carte[aria-checked="true"] { border-color: var(--totem); background: color-mix(in srgb, var(--totem) 14%, var(--raised)); }
+:where(html[data-yq-page="guildes"]) .gchat-fil { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+:where(html[data-yq-page="guildes"]) .gchat-ligne { display: flex; align-items: flex-end; gap: 8px; max-width: 94%; }
+:where(html[data-yq-page="guildes"]) .gchat-portrait { flex: none; width: 34px; height: 34px; border-radius: 50%; object-fit: contain; background: radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--totem) 75%, transparent), var(--night) 80%); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--totem) 50%, transparent); }
+:where(html[data-yq-page="guildes"]) .gchat-msg { max-width: 88%; margin: 0; padding: 10px 14px; border-radius: 14px; background: var(--raised); white-space: pre-wrap; overflow-wrap: anywhere; }
+:where(html[data-yq-page="guildes"]) .gchat-ligne .gchat-msg { max-width: none; border-bottom-left-radius: 4px; border-left: 2px solid color-mix(in srgb, var(--totem) 70%, transparent); }
+:where(html[data-yq-page="guildes"]) .gchat-msg.moi { align-self: flex-end; background: var(--accent); color: #000; border-bottom-right-radius: 4px; }
+:where(html[data-yq-page="guildes"]) .gchat-msg.erreur { background: #2b2414; color: #f3e2bf; border-color: var(--gold); }
+:where(html[data-yq-page="guildes"]) .gchat-msg.attente { color: var(--muted); font-style: italic; }
+:where(html[data-yq-page="guildes"]) .gchat-relais { align-self: center; margin: 4px 0; font-family: var(--cond); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+:where(html[data-yq-page="guildes"]) .gchat .chip { border: 0; font: inherit; font-size: 12px; cursor: pointer; text-align: left; white-space: normal; }
+:where(html[data-yq-page="guildes"]) .gchat .chips { padding-left: 38px; }
+:where(html[data-yq-page="guildes"]) .gchat form { display: flex; gap: 8px; }
+@keyframes gchat-flotte { 0%, 100% { translate: 0 0; } 50% { translate: 0 -5px; } }
+@keyframes gchat-lueur { 0%, 100% { opacity: .65; transform: scaleX(1); } 50% { opacity: 1; transform: scaleX(.9); } }
+@keyframes gchat-reflechit { 0%, 100% { translate: 0 0; rotate: 0deg; } 25% { rotate: -3deg; } 50% { translate: 0 -6px; } 75% { rotate: 3deg; } }
+@keyframes gchat-saute { 0%, 100% { translate: 0 0; } 40% { translate: 0 -16px; } }
+@keyframes gchat-secoue { 0%, 100% { translate: 0 0; } 25% { translate: -6px 0; } 75% { translate: 6px 0; } }
+@keyframes gchat-pouls { from { box-shadow: 0 0 0 0 var(--totem); } to { box-shadow: 0 0 0 8px transparent; } }
+@media (prefers-reduced-motion: reduce) {
+  :where(html[data-yq-page="guildes"]) .gchat-bouton-socle img, :where(html[data-yq-page="guildes"]) .gchat-socle::after, :where(html[data-yq-page="guildes"]) .gchat .gchat-modele model-viewer, :where(html[data-yq-page="guildes"]) .gchat-point { animation: none !important; }
+}
+@media (max-width: 860px) {
+  :where(html[data-yq-page="guildes"]) .gchat, :where(html[data-yq-page="guildes"]) .gchat-bouton { right: 16px; bottom: 16px; }
+}
+@media (max-width: 520px) {
+  :where(html[data-yq-page="guildes"]) .gchat > header.gchat-scene { grid-template-columns: 120px 1fr; }
+  :where(html[data-yq-page="guildes"]) .gchat-socle { height: 150px; }
+  :where(html[data-yq-page="guildes"]) .gchat-identite { padding-top: 40px; }
+  :where(html[data-yq-page="guildes"]) .gchat-bouton-texte { display: none; }
+  :where(html[data-yq-page="guildes"]) .gchat-bouton { padding: 0; }
+}
