@@ -16,14 +16,17 @@
   flex-direction: column;
   min-height: 100svh;
   margin: 0;
+  /* Fond fixe : rose des vents en haut à droite, carte du ciel en bas à gauche (juste après la barre
+     latérale, qui est fixe et large de 232 px), sur le noir pur des deux images. */
+  --bo-fond-gauche: 232px;
   background:
-    linear-gradient(to right, var(--ground) 38%, color-mix(in srgb, var(--ground) 62%, transparent) 78%) no-repeat,
-    linear-gradient(to bottom, transparent 240px, var(--ground) 560px) no-repeat,
-    url(../img/landing/heros.webp) right -220px top -40px / 1100px auto no-repeat,
+    url(../img/back-office/fond-boussole.webp) right top / min(1074px, 100%) auto no-repeat fixed,
+    url(../img/back-office/fond-carte-celeste.webp) left var(--bo-fond-gauche) bottom 0 / 344px auto no-repeat fixed,
     var(--ground);
   color: var(--text);
   font-family: var(--font);
 }
+@media (max-width: 860px) { :root body:has(.bo-sidebar) { --bo-fond-gauche: 0px; } }
 :root body .competences-admin {
   --noir: var(--ground); --gris-fonce: var(--surface); --bordure: var(--border); --gris: var(--muted); --blanc: var(--text);
   --lilas: var(--accent); --or: var(--gold); --rouge: var(--rose);
@@ -37,7 +40,7 @@
 
 /* ---------- barre latérale ---------- */
 :root body .bo-sidebar {
-  --bo-sidebar-bg: var(--night); --bo-sidebar-border: var(--accent-track); --bo-sidebar-text: var(--text); --bo-sidebar-muted: var(--text-soft);
+  --bo-sidebar-bg: color-mix(in srgb, var(--night) 35%, var(--ground)); --bo-sidebar-border: var(--accent-track); --bo-sidebar-text: var(--text); --bo-sidebar-muted: var(--text-soft);
   --bo-sidebar-hover: var(--accent-soft); --bo-sidebar-accent: var(--accent);
   padding: 22px 0 20px;
 }
