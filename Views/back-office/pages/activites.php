@@ -135,7 +135,6 @@ require_once __DIR__ . '/../partials/head.php';
 
   <div class="journal-entete-page">
     <div>
-      <p class="journal-sous-titre">Journal d'activité</p>
       <h1>Activités</h1>
     </div>
     <div class="journal-actions">
@@ -196,7 +195,7 @@ require_once __DIR__ . '/../partials/head.php';
           <td><?= (int) $a['id_activite'] ?></td>
           <td><strong><?= e($a['nom']) ?></strong></td>
           <td class="journal-description"><?= ($a['description'] ?? '') !== '' ? e($a['description']) : '-' ?></td>
-          <td class="journal-quantite"><?= e(ActiviteQuete::formatQuantite($a['quantite'])) ?></td>
+          <td class="journal-quantite"><span class="journal-nombre"><?= e(ActiviteQuete::formatQuantite($a['quantite'])) ?></span></td>
           <td><?= e($a['unite_mesure'] ?? '-') ?></td>
           <td><?= e($a['nom_type']) ?></td>
           <td>

@@ -12,18 +12,24 @@ class CompetenceC {
 
     // jointure : on récupère aussi le nom du totem de chaque compétence.
     // [DARINE · RECHERCHE] Recherche facultative : par nom ou par id
-    public function listCompetences($recherche = '') {
+    // $filtres['totem'] : 'avec' (compétences qui ont un totem) ou 'sans' (aucun totem) ; vide = toutes.
+    public function listCompetences($recherche = '', array $filtres = []) {
         $conditions = [];
         $params = [];
         $recherche = trim((string) $recherche);
         if ($recherche !== '') {
-            $condition = "competence.nom LIKE :q";
-            $params['q'] = '%' . addcslashes($recherche, '%_\\') . '%';   // % et _ cherchés comme du texte
+            $condition = "competence.nom LIKE :q OR competence.description LIKE :q2";
+            $params['q'] = $params['q2'] = '%' . addcslashes($recherche, '%_\\') . '%';   // % et _ cherchés comme du texte
             if (ctype_digit($recherche)) {
                 $condition .= " OR competence.id_competence = :id";
                 $params['id'] = (int) $recherche;
             }
             $conditions[] = "($condition)";
+        }
+        if (($filtres['totem'] ?? '') === 'avec') {
+            $conditions[] = "totem.id_totem IS NOT NULL";
+        } elseif (($filtres['totem'] ?? '') === 'sans') {
+            $conditions[] = "totem.id_totem IS NULL";
         }
         $sql = "SELECT competence.*, totem.nom AS nom_totem
                 FROM competence

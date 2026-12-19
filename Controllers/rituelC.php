@@ -31,15 +31,30 @@ class RituelC {
     }
 
     // [DARINE · RECHERCHE] Recherche facultative dans le nom du totem ou de la compétence.
-    public function listRituels($recherche = '') {
+    // $filtres['competence'] : id de la compétence du totem ; $filtres['exercice'] : clé de EXERCICES ; vide = tous.
+    public function listRituels($recherche = '', array $filtres = []) {
         $params = [];
-        $where = '';
+        $conditions = [];
         $recherche = trim((string) $recherche);
         if ($recherche !== '') {
-            $where = " WHERE (t.nom LIKE :q1 OR c.nom LIKE :q2)";
+            $condition = "t.nom LIKE :q1 OR c.nom LIKE :q2 OR r.consigne LIKE :q3";
             $motif = '%' . addcslashes($recherche, '%_\\') . '%';
-            $params = ['q1' => $motif, 'q2' => $motif];
+            $params = ['q1' => $motif, 'q2' => $motif, 'q3' => $motif];
+            if (ctype_digit($recherche)) {
+                $condition .= " OR r.id_rituel = :id";
+                $params['id'] = (int) $recherche;
+            }
+            $conditions[] = "($condition)";
         }
+        if ((int) ($filtres['competence'] ?? 0) > 0) {
+            $conditions[] = "c.id_competence = :competence";
+            $params['competence'] = (int) $filtres['competence'];
+        }
+        if (isset(self::EXERCICES[$filtres['exercice'] ?? ''])) {
+            $conditions[] = "r.exercice = :exercice";
+            $params['exercice'] = $filtres['exercice'];
+        }
+        $where = $conditions ? " WHERE " . implode(" AND ", $conditions) : '';
         $sql = "SELECT r.*, t.nom AS nom_totem, t.visuel AS visuel_totem, t.seuil, c.nom AS nom_competence
                 FROM rituel r
                 JOIN totem t ON t.id_totem = r.id_totem

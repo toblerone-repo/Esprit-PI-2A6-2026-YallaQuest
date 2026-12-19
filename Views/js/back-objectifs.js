@@ -32,7 +32,7 @@ function ajouterEtapeAdmin() {
     var div = document.createElement('div');
     div.style = "display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,0.05);padding:6px 12px;border-radius:6px;";
     div.innerHTML = '<input type="hidden" name="etapes[]" value="' + escapeHtml(val) + '">' +
-                    '<span>🔹 ' + escapeHtml(val) + '</span>' +
+                    '<span>' + escapeHtml(val) + '</span>' +
                     '<button type="button" class="btn danger sm" onclick="this.parentElement.remove()" style="padding:2px 8px;font-size:12px;">✕</button>';
     liste.appendChild(div);
     txt.value = '';

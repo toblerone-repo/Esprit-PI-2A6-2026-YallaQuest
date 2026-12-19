@@ -45,31 +45,29 @@
 :root body .bo-sidebar-brand img { border-radius: var(--yq-radius-card); }
 :root body .bo-sidebar-name { font: 600 20px/1 var(--cond); letter-spacing: .03em; text-transform: uppercase; }
 :root body .bo-sidebar-tag { color: var(--accent); font: 600 13px/1.2 var(--cond); letter-spacing: .08em; }
-:root body .bo-sidebar-links { gap: 0; }
-:root body .bo-sidebar .bo-sidebar-link { padding: 9px 20px; border-radius: 0; font: 600 15px/1.3 var(--cond); letter-spacing: .05em; text-transform: uppercase; }
-:root body .bo-sidebar .bo-sidebar-link:hover { color: var(--accent); }
-:root body .bo-sidebar .bo-sidebar-link[aria-current="page"] { background: var(--accent); color: var(--ground); }
-:root body .bo-sidebar .bo-sidebar-footer { padding: 16px 20px 0; }
-:root body .bo-sidebar :is(.bo-sidebar-front, .bo-sidebar-logout) { box-sizing: border-box; min-height: 40px; border-radius: var(--yq-radius); background: transparent; font: 600 14px/1.2 var(--font); }
+/* Liens rangés par groupe, avec icône ; page ouverte = barre lilas à gauche (voir bo-sidebar.css) */
+:root body .bo-sidebar-links { padding-inline: 12px; }
+:root body .bo-sidebar .bo-sidebar-group-title { color: var(--accent); font: 600 13px/1.2 var(--cond); letter-spacing: .1em; }
+:root body .bo-sidebar .bo-sidebar-link { padding: 8px 12px; border-radius: var(--yq-radius); font: 500 14px/1.3 var(--font); letter-spacing: 0; text-transform: none; }
+:root body .bo-sidebar .bo-sidebar-link:hover { background: var(--accent-soft); color: var(--text); }
+:root body .bo-sidebar .bo-sidebar-link[aria-current="page"] { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); color: var(--accent); font-weight: 600; }
+:root body .bo-sidebar .bo-sidebar-footer { gap: 6px; padding: 12px 20px 0; }
+:root body .bo-sidebar :is(.bo-sidebar-front, .bo-sidebar-logout) { box-sizing: border-box; min-height: 32px; padding: 6px 12px; border-radius: var(--yq-radius); background: transparent; font: 600 13px/1.2 var(--font); }
 :root body .bo-sidebar .bo-sidebar-logout { border-color: color-mix(in srgb, var(--rose) 45%, transparent); color: var(--rose); }
 :root body .bo-sidebar .bo-sidebar-logout:hover { border-color: var(--rose); background: var(--rose); color: var(--ground); }
 :root body .bo-sidebar :is(a, button):focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
-:root body .bo-sidebar .bo-sidebar-link[aria-current="page"]:focus-visible { outline-color: var(--ground); }
 
 /* ---------- en-tête et pied ---------- */
 :root body .bo-header { background: transparent; border-bottom: 1px solid var(--rule); color: var(--text); font-family: var(--font); }
 :root body .bo-header-brand strong { font: 600 17px/1 var(--cond); letter-spacing: .04em; text-transform: uppercase; }
 :root body .bo-header-tag { margin: 0; color: var(--accent); font: 600 14px/1 var(--cond); letter-spacing: .08em; }
-:root body .bo-header .bo-header-link { border-radius: var(--yq-radius); color: var(--text-soft); font: 600 15px/1 var(--cond); letter-spacing: .05em; text-transform: uppercase; }
-:root body .bo-header .bo-header-link:hover { background: var(--accent-soft); color: var(--accent); }
-:root body .bo-header .bo-header-link[aria-current="page"] { background: var(--accent); color: var(--ground); }
 :root body .bo-footer { flex: none; margin-top: auto; border: 0; background: var(--accent); color: var(--ground); font: 600 15px/1.4 var(--cond); letter-spacing: .04em; }
 
 /* ---------- titres ---------- */
-:root body:has(.bo-sidebar) :is(.title-row, .competences-admin-entete, .journal-entete-page) { margin-bottom: clamp(28px, 3.5vw, 48px); padding-top: clamp(16px, 2.5vw, 36px); }
+:root body:has(.bo-sidebar) :is(.title-row, .competences-admin-entete, .journal-entete-page) { margin-bottom: clamp(24px, 3vw, 40px); padding-top: clamp(14px, 2vw, 28px); }
 :root body:has(.bo-sidebar) :is(.title-row h1, .competences-admin h1, .journal-admin h1, #liste-categorie-titre, #liste-quete-titre, .delete-panel h1) {
   font-family: var(--display);
-  font-size: clamp(2.5rem, 5vw, 4.25rem);
+  font-size: clamp(2.25rem, 3.8vw, 3.5rem);   /* un peu sous l'ancien 4.25rem : les données remontent */
   font-weight: 400;
   line-height: 1.06;
   letter-spacing: -.035em;
@@ -87,27 +85,60 @@
 :root body:has(.bo-sidebar) .kpis { overflow: hidden; }
 :root body:has(.bo-sidebar) .kpi-label,
 :root body .stats-libelle { color: var(--muted); font: 600 15px/1.3 var(--cond); letter-spacing: .06em; text-transform: uppercase; }
-:root body:has(.bo-sidebar) .kpi-value { font: 400 clamp(1.8rem, 2.5vw, 2.35rem)/1.1 var(--display); letter-spacing: -.02em; }
-:root body .stats-valeur { font: 400 clamp(1.6rem, 2.4vw, 2.2rem)/1.15 var(--display); letter-spacing: -.02em; }
+/* Chiffres des bandeaux : police du texte (Inter), chiffres de même largeur pour qu'ils s'alignent */
+:root body:has(.bo-sidebar) .kpi-value { font: 600 clamp(1.7rem, 2.3vw, 2.15rem)/1.1 var(--font); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+:root body .stats-valeur { font: 600 clamp(1.5rem, 2.2vw, 2rem)/1.15 var(--font); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 
 /* ---------- boutons ---------- */
 :root body:has(.bo-sidebar) :is(.btn, .competences-admin-bouton, .journal-bouton, .submit-btn, .btn-rechercher, .btn-reinitialiser) { border-radius: var(--yq-radius); font-family: var(--font); font-weight: 600; }
 :root body:has(.bo-sidebar) :is(.btn.primary, .competences-admin-bouton-principal, .journal-principal, .submit-btn, .btn-rechercher) { border: 1px solid var(--accent); background: var(--accent); color: var(--ground); }
 :root body:has(.bo-sidebar) :is(.btn.primary, .competences-admin-bouton-principal, .journal-principal, .submit-btn, .btn-rechercher):hover { border-color: var(--pink); background: var(--pink); color: var(--ground); }
-:root body:has(.bo-sidebar) .btn-reinitialiser { border: 1px solid var(--control); background: transparent; color: var(--text); }
+/* bouton secondaire : même contour gris (--control) dans tous les modules */
+:root body:has(.bo-sidebar) :is(.btn:not(.primary):not(.danger), .competences-admin-bouton:not(.competences-admin-bouton-principal), .journal-bouton:not(.journal-principal), .btn-reinitialiser) { border: 1px solid var(--control); background: transparent; color: var(--text); }
 :root body:has(.bo-sidebar) :is(.btn:not(.primary), .competences-admin-bouton:not(.competences-admin-bouton-principal), .journal-bouton:not(.journal-principal), .btn-reinitialiser):hover { border-color: var(--accent); background: transparent; color: var(--accent); }
-:root body:has(.bo-sidebar) .btn.danger { border-color: color-mix(in srgb, var(--gold) 40%, transparent); color: var(--gold); }
-:root body:has(.bo-sidebar) .btn.danger:hover { border-color: var(--gold); color: var(--gold); }
-:root body:has(.bo-sidebar) .btn-role-admin:hover { border-color: var(--gold); background: var(--gold); color: var(--ground); }
+/* bouton Supprimer : rose dans tous les modules */
+:root body:has(.bo-sidebar) :is(.btn.danger:not(.primary), .competences-admin-bouton.competences-admin-bouton-supprimer, .journal-bouton.journal-supprimer) { border: 1px solid color-mix(in srgb, var(--rose) 45%, transparent); background: transparent; color: var(--rose); }
+:root body:has(.bo-sidebar) :is(.btn.danger:not(.primary), .competences-admin-bouton.competences-admin-bouton-supprimer, .journal-bouton.journal-supprimer):hover { border-color: var(--rose); background: var(--rose); color: var(--ground); }
+/* Modifier / Supprimer dans les tableaux : même taille partout que les « .btn sm » de la page Aventuriers */
+:root body:has(.bo-sidebar) :is(.btn.sm, .competences-admin-bouton-petit, .journal-petit, .backoffice-layout .table-liste .action-btn) {
+  display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
+  height: 34px; margin: 0; padding: 0 14px; font: 600 13px/1 var(--font); text-decoration: none; white-space: nowrap; vertical-align: middle;
+}
+/* Supprimer désactivé (type ou activité encore utilisé) : même rose que les autres Supprimer */
+:root body:has(.bo-sidebar) .journal-actions .journal-bouton.journal-petit:disabled,
+:root body:has(.bo-sidebar) .journal-actions .journal-bouton.journal-petit:disabled:hover { border-color: color-mix(in srgb, var(--rose) 45%, transparent); background: transparent; color: var(--rose); cursor: not-allowed; }
+:root body:has(.bo-sidebar) :is(.competences-admin-actions, .journal-actions, .backoffice-layout .actions-boutons) { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; }
+:root body:has(.bo-sidebar) :is(.competences-admin-actions, .journal-actions, .backoffice-layout .actions-boutons) form { display: contents; margin: 0; }
+/* Quêtes et catégories : Modifier en gris, Supprimer en rose, comme les autres pages */
+:root body .backoffice-layout .table-liste tr .action-btn { border: 1px solid var(--control); background: transparent; color: var(--text); }
+:root body .backoffice-layout .table-liste tr .action-btn:hover { border-color: var(--accent); background: transparent; color: var(--accent); }
+:root body .backoffice-layout .table-liste tr .action-btn:is(.supp-btn, .supp-categorie-btn) { border-color: color-mix(in srgb, var(--rose) 45%, transparent); color: var(--rose); }
+:root body .backoffice-layout .table-liste tr .action-btn:is(.supp-btn, .supp-categorie-btn):hover { border-color: var(--rose); background: var(--rose); color: var(--ground); }
 :root body .yq-community-admin .tabs .btn[aria-current="page"],
 :root body .yq-community-admin .stats-periods .btn[aria-current="page"] { border-color: var(--accent); background: var(--accent); color: var(--ground); }
 
-:root body:has(.bo-sidebar) :is(.title-row, .competences-admin-entete, .journal-entete-page) :is(.btn:not(.primary), .competences-admin-bouton:not(.competences-admin-bouton-principal), .journal-bouton:not(.journal-principal)) { border-color: var(--muted); background: var(--ground); }
+:root body:has(.bo-sidebar) :is(.title-row, .competences-admin-entete, .journal-entete-page) :is(.btn:not(.primary):not(.danger),.competences-admin-bouton:not(.competences-admin-bouton-principal), .journal-bouton:not(.journal-principal)) { border-color: var(--control); background: var(--ground); }
 :root body:has(.bo-sidebar) :is(#form-recherche-quetes, #form-recherche-categories) .btn-rechercher { border: 1px solid var(--accent); background: var(--accent); color: var(--ground); }
 :root body:has(.bo-sidebar) :is(#form-recherche-quetes, #form-recherche-categories) .btn-rechercher:hover { border-color: var(--pink); background: var(--pink); }
 
 /* ---------- pastilles ---------- */
-:root body:has(.bo-sidebar) :is(.pill, .journal-nombre, .journal-statut, .competences-admin-pourcentage) { border-radius: 2px; font: 600 14px/1.2 var(--cond); letter-spacing: .04em; }
+/* Pastilles dans les tableaux : même police que les cellules et les boutons (Inter), un peu plus petite */
+:root body:has(.bo-sidebar) :is(.pill, .journal-nombre, .journal-statut, .competences-admin-pourcentage) { border-radius: 2px; font: 600 12px/1.2 var(--font); letter-spacing: .01em; }
+/* Rôle et statut : seul « Admin » est plein (lilas) ; les autres sont des contours, comme les boutons */
+/* Toutes les pastilles sont des contours ; la couleur dit l'état, partout la même :
+   gris = neutre (brouillon, classé, étiquettes), or = à traiter / en cours, lilas = à venir / en examen,
+   sauge = actif / publié / traité / atteint, rose = bloqué / masqué. */
+:root body:has(.bo-sidebar) .pill { border: 1px solid var(--control); background: transparent; color: var(--text-soft); }
+:root body:has(.bo-sidebar) .pill.role-admin { border-color: var(--accent); background: var(--accent); color: var(--ground); }
+:root body:has(.bo-sidebar) .pill:is(.role-user, .role-joueur, .status-draft, .status-dismissed) { border-color: var(--control); background: transparent; color: var(--text-soft); }
+:root body:has(.bo-sidebar) .pill:is(.status-pending, .st-en_cours, .gold) { border-color: color-mix(in srgb, var(--gold) 50%, transparent); background: color-mix(in srgb, var(--gold) 12%, transparent); color: var(--gold); }
+:root body:has(.bo-sidebar) .pill:is(.status-reviewing, .st-a_venir, .lilac) { border-color: color-mix(in srgb, var(--accent) 50%, transparent); background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); }
+:root body:has(.bo-sidebar) .pill:is(.st-actif, .status-published, .status-resolved, .st-atteint, .sage) { border-color: color-mix(in srgb, var(--sage) 50%, transparent); background: color-mix(in srgb, var(--sage) 12%, transparent); color: var(--sage); }
+:root body:has(.bo-sidebar) .pill:is(.st-bloque, .status-hidden, .rose) { border-color: color-mix(in srgb, var(--rose) 50%, transparent); background: color-mix(in srgb, var(--rose) 12%, transparent); color: var(--rose); }
+/* Consulter / Examiner dans les tableaux : même bouton gris que Modifier, même hauteur (34px) */
+:root body:has(.bo-sidebar) td :is(.btn.sm, .btn.sm.primary) { min-height: 34px; height: 34px; }
+:root body:has(.bo-sidebar) td .btn.sm.primary { border: 1px solid var(--control); background: transparent; color: var(--text); }
+:root body:has(.bo-sidebar) td .btn.sm.primary:hover { border-color: var(--accent); background: transparent; color: var(--accent); }
 
 /* ---------- tableaux ---------- */
 :root body:has(.bo-sidebar) :is(.table-wrap, .competences-admin-tableau, .journal-tableau, .backoffice-layout .container) th {
@@ -124,8 +155,15 @@
   :root body:has(.bo-sidebar) .table-wrap td { border-bottom-style: dotted; border-bottom-color: var(--control); }
 }
 :root body:has(.bo-sidebar) :is(.table-wrap, .competences-admin-tableau, .journal-tableau, .backoffice-layout .container) tbody tr:hover td { background: var(--accent-soft); color: var(--text); }
-:root body .backoffice-layout .table-liste .action-btn { color: var(--accent); background: transparent; }
-:root body .backoffice-layout .table-liste tr:hover .action-btn { background: var(--ground); color: var(--accent); }
+/* Activités : chaque activité dans sa propre boîte, les titres de quête entre les boîtes */
+:root body:has(.bo-sidebar) #liste .journal-tableau:has(.journal-titre-groupe) { padding: 0; border: 0; border-radius: 0; background: transparent; }
+:root body:has(.bo-sidebar) #liste .journal-tableau:has(.journal-titre-groupe) table { border-collapse: separate; border-spacing: 0 8px; }
+:root body:has(.bo-sidebar) #liste .journal-tableau:has(.journal-titre-groupe) tr:not(.journal-titre-groupe) > td { padding: 14px 16px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); background: var(--surface); }
+:root body:has(.bo-sidebar) #liste .journal-tableau:has(.journal-titre-groupe) tr:not(.journal-titre-groupe) > td:first-child { border-left: 1px solid var(--border); border-radius: var(--yq-radius-card) 0 0 var(--yq-radius-card); }
+:root body:has(.bo-sidebar) #liste .journal-tableau:has(.journal-titre-groupe) tr:not(.journal-titre-groupe) > td:last-child { border-right: 1px solid var(--border); border-radius: 0 var(--yq-radius-card) var(--yq-radius-card) 0; }
+:root body:has(.bo-sidebar) #liste .journal-tableau:has(.journal-titre-groupe) tr:not(.journal-titre-groupe):hover > td { border-color: var(--accent-track); background: var(--accent-soft); }
+:root body:has(.bo-sidebar) #liste .journal-tableau:has(.journal-titre-groupe) th { border-bottom: 0; }
+:root body:has(.bo-sidebar) #liste .journal-tableau:has(.journal-titre-groupe) .journal-titre-groupe td { padding: 24px 4px 0; border: 0; background: transparent; }
 :root body:has(.bo-sidebar) .journal-titre-groupe td { padding-top: 28px; color: var(--accent); font-family: var(--display); font-size: 1.3rem; }
 :root body:has(.bo-sidebar) :is(.journal-description, .competences-admin-description) { color: var(--muted); }
 :root body:has(.bo-sidebar) :is(.journal-tableau td.journal-quantite, .competences-admin-tableau td.competences-admin-totem, .competences-admin-totem) { color: var(--gold); }
@@ -137,10 +175,23 @@
 :root body:has(.bo-sidebar) :is(.input, .competences-admin-champ :is(input, select, textarea), .recherche-admin :is(input, select), .journal-champ :is(input, select, textarea), .recherche-champ .form-control, .recherche-champ .custom-select) { border-color: var(--control); border-radius: var(--yq-radius); background-color: var(--ground); color: var(--text); }
 :root body:has(.bo-sidebar) :is(input, textarea)::placeholder { color: var(--muted); opacity: 1; }
 :root body:has(.bo-sidebar) .recherche-admin { background: transparent; }
-:root body .backoffice-layout :is(#form-recherche-quetes, #form-recherche-categories) { border: 1px solid var(--border); border-radius: var(--yq-radius-card); background: var(--surface); }
-:root body .backoffice-layout .form-container { border-radius: var(--yq-radius-card); background: var(--ivory); color: var(--ground); }
+:root body .backoffice-layout :is(#form-recherche-quetes, #form-recherche-categories) { padding: 0; border: 0; border-radius: 0; background: transparent; }
+:root body .backoffice-layout .form-container { border: 1px solid var(--border); border-radius: var(--yq-radius-card); background: var(--surface); color: var(--text); }
 :root body .backoffice-layout .form-title { font-family: var(--display); letter-spacing: -.02em; }
 :root body:has(.bo-sidebar) :is(.notice, .alert, .feedback, .competences-admin-message, .journal-message, .avatar-preview-box) { border-radius: var(--yq-radius); }
+
+/* ---------- listes : même mise en page que la page Aventuriers ----------
+   Les chiffres dans une bande, la recherche posée sur la page, chaque tableau dans sa propre carte.
+   Les panneaux qui ne contiennent qu'un formulaire gardent leur carte. */
+:root body:has(.bo-sidebar) :is(.competences-admin-bloc, .journal-panneau):has(.competences-admin-tableau, .journal-tableau, .stats-chiffres, .recherche-admin, .journal-filtres),
+:root body .yq-community-admin .sheet.list-panel { padding: 0; border: 0; border-radius: 0; background: transparent; }
+:root body:has(.bo-sidebar) .stats-chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1px; margin: 0 0 24px; border: 1px solid var(--border); border-radius: var(--yq-radius-card); background: var(--border); overflow: hidden; }
+:root body:has(.bo-sidebar) .stats-chiffres > .stats-chiffre { margin: 0; padding: 16px 20px; border: 0; border-radius: 0; background: var(--surface); }
+:root body:has(.bo-sidebar) :is(.recherche-admin, .journal-filtres),
+:root body .yq-community-admin .list-panel > .filter-form { margin: 0 0 16px; padding: 0; border: 0; background: transparent; }
+:root body:has(.bo-sidebar) :is(.competences-admin-tableau, .journal-tableau),
+:root body .yq-community-admin .list-panel > .table-wrap { padding: 4px 16px; border: 1px solid var(--border); border-radius: var(--yq-radius-card); background: var(--surface); }
+:root body .backoffice-layout .table-liste { border-collapse: separate; border-spacing: 0; padding: 4px 16px; border: 1px solid var(--border); border-radius: var(--yq-radius-card); background: var(--surface); }
 
 /* ---------- quêtes et catégories : bouton d'ajout et titre dans la page ---------- */
 :root body .backoffice-layout .main-content { max-width: none; padding: clamp(24px, 3vw, 44px) 32px 64px; }
@@ -150,13 +201,15 @@
 
 /* ---------- focus ---------- */
 :root body:has(.bo-sidebar) :is(.app, .canvas, .competences-admin, .journal-admin, .backoffice-layout, dialog) :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-:root body .backoffice-layout .form-container :focus-visible { outline-color: var(--night); }
+:root body .backoffice-layout .form-container :focus-visible { outline-color: var(--accent); }
 
 @media (max-width: 860px) {
   :root body .bo-sidebar { padding: 12px 16px; }
   :root body .bo-sidebar-brand { padding: 0; }
   :root body .bo-sidebar .bo-sidebar-footer { padding: 0; }
   :root body .bo-sidebar .bo-sidebar-link { padding: 10px 12px; border-radius: var(--yq-radius); }
+  :root body .bo-sidebar-links { padding-inline: 0; }
+  :root body .bo-sidebar .bo-sidebar-link[aria-current="page"] { box-shadow: inset 0 -2px 0 var(--accent); }
   :root body .backoffice-layout .main-content { padding-inline: 16px; }
   :root body:has(.bo-sidebar) .form-sheet { padding-inline: 18px; }
   :root body:has(.bo-sidebar) .form-sheet .form-actions { flex-wrap: wrap; }
@@ -169,3 +222,106 @@
 :root body:has(.bo-sidebar) dialog .field-grid > .field { grid-template-columns: minmax(0, 1fr); }
 :root body:has(.bo-sidebar) dialog .field-grid .input { min-width: 0; padding-inline: 10px; font-size: 14px; }
 :root body:has(.bo-sidebar) .backoffice-layout .container th { color: var(--text-soft); }
+
+/* ---------- échelle des tailles de texte ----------
+   Une seule échelle pour toutes les pages (chaque module avait gardé ses propres tailles) :
+   cellules 15px et noms en semi-gras, étiquettes 13px semi-gras, champs 14px, boutons 14px
+   (13px pour les petits, réglés plus haut), textes d'aide 13px. */
+:root body:has(.bo-sidebar) td { font-size: 15px; }
+:root body:has(.bo-sidebar) td :is(strong, b) { font-weight: 600; }
+:root body:has(.bo-sidebar) :is(td .desc, .journal-description, .competences-admin-description) { font-size: 13px; }
+:root body:has(.bo-sidebar) label:not(:is(.bo-sidebar, .bo-header, .bo-footer) *),
+:root body .backoffice-layout :is(#form-recherche-quetes, #form-recherche-categories) label { font-family: var(--font); font-size: 13px; font-weight: 600; }
+:root body:has(.bo-sidebar) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"]), select, textarea) { font-family: var(--font); font-size: 14px; }
+:root body:has(.bo-sidebar) :is(.btn, .competences-admin-bouton, .journal-bouton, .submit-btn, .btn-rechercher, .btn-reinitialiser) { font-size: 14px; }
+:root body:has(.bo-sidebar) :is(.hint, .search-results, .competences-admin-info, .journal-aide, caption:not(.sr)) { font-size: 13px; }
+/* Avatars : image ronde dans les listes ; choix de l'avatar sur « Nouvel aventurier » (includes/choix-avatar.php) */
+:root body:has(.bo-sidebar) .avatar.avatar-image { overflow: hidden; padding: 0; background: var(--raised); box-shadow: 0 0 0 1px var(--border); }
+:root body:has(.bo-sidebar) .avatar.avatar-image img { display: block; width: 100%; height: 100%; object-fit: cover; }
+:root body:has(.bo-sidebar) .choix-avatars { grid-column: 1 / -1; min-width: 0; margin: 0; padding: 0; border: 0; display: grid; gap: 10px; }
+:root body:has(.bo-sidebar) .choix-avatars legend { margin-bottom: 10px; color: var(--text); font: 600 13px/1.3 var(--font); }
+:root body:has(.bo-sidebar) .grille-avatars { display: flex; flex-wrap: wrap; gap: 14px; }
+:root body:has(.bo-sidebar) .option-avatar { position: relative; display: grid; justify-items: center; gap: 6px; min-width: 64px; cursor: pointer; color: var(--muted); font: 500 12px/1.2 var(--font); }
+:root body:has(.bo-sidebar) .option-avatar input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+:root body:has(.bo-sidebar) .option-avatar img { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; background: var(--raised); box-shadow: 0 0 0 1px var(--border); transition: box-shadow .15s, transform .15s; }
+:root body:has(.bo-sidebar) .option-avatar:hover img { transform: translateY(-2px); }
+:root body:has(.bo-sidebar) .option-avatar input:checked + img { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
+:root body:has(.bo-sidebar) .option-avatar input:checked ~ span { color: var(--accent); font-weight: 600; }
+:root body:has(.bo-sidebar) .option-avatar input:focus-visible + img { outline: 2px solid var(--text); outline-offset: 4px; }
+/* Statistiques : petits titres des répartitions et dates du graphique en étiquettes étroites, comme ailleurs */
+:root body:has(.bo-sidebar) .community-stats :is(.stats-distribution h4, .stats-chart-dates span) { color: var(--muted); font: 600 14px/1.3 var(--cond); letter-spacing: .06em; text-transform: uppercase; }
+
+/* Barres de défilement : fines et sombres, comme le reste (le navigateur mettait une barre claire).
+   scrollbar-color est hérité : il vaut pour la page, les tableaux larges et les fenêtres. */
+html:has(.bo-sidebar) { scrollbar-color: #4a4a4a var(--ground); scrollbar-width: thin; }
+html:has(.bo-sidebar) :is(dialog, .table-wrap, .competences-admin-tableau, .journal-tableau, textarea) { scrollbar-color: #4a4a4a transparent; }
+
+/* ---------- animations ----------
+   Courtes (150 à 400 ms) et seulement pour aider à comprendre : arrivée de la page, chiffres, lignes,
+   messages, boutons, barre latérale, graphiques, fenêtres. Rien ne bouge pour qui a choisi
+   « réduire les animations » dans son système : tout est dans ce bloc. Le décompte des chiffres,
+   le décalage des barres et la disparition des messages sont faits par le script de partials/sidebar.php. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes yq-monter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  @keyframes yq-apparaitre { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes yq-glisser { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+  @keyframes yq-pousser-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+  @keyframes yq-pousser-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  @keyframes yq-barre-active { from { box-shadow: inset 0 0 0 var(--accent); } to { box-shadow: inset 3px 0 0 var(--accent); } }
+  @keyframes yq-fenetre { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }
+
+  /* 1. Arrivée de la page : titre, bande de chiffres, recherche, tableau, l'un après l'autre */
+  :root body:has(.bo-sidebar) :is(main.canvas, .competences-admin, .journal-admin, .backoffice-layout .main-content) > :not(dialog, script, template, style) {
+    animation: yq-monter .4s cubic-bezier(.2, .7, .2, 1) backwards;
+  }
+  :root body:has(.bo-sidebar) :is(main.canvas, .competences-admin, .journal-admin, .backoffice-layout .main-content) > :nth-child(2) { animation-delay: 50ms; }
+  :root body:has(.bo-sidebar) :is(main.canvas, .competences-admin, .journal-admin, .backoffice-layout .main-content) > :nth-child(3) { animation-delay: 100ms; }
+  :root body:has(.bo-sidebar) :is(main.canvas, .competences-admin, .journal-admin, .backoffice-layout .main-content) > :nth-child(4) { animation-delay: 150ms; }
+  :root body:has(.bo-sidebar) :is(main.canvas, .competences-admin, .journal-admin, .backoffice-layout .main-content) > :nth-child(5) { animation-delay: 200ms; }
+  :root body:has(.bo-sidebar) :is(main.canvas, .competences-admin, .journal-admin, .backoffice-layout .main-content) > :nth-child(n+6) { animation-delay: 250ms; }
+
+  /* 3. Lignes des tableaux : les 12 premières l'une après l'autre, les suivantes ensemble (longues listes) */
+  :root body:has(.bo-sidebar) tbody tr { animation: yq-apparaitre .3s ease-out backwards; animation-delay: 380ms; }
+  :root body:has(.bo-sidebar) tbody tr:nth-child(1) { animation-delay: 200ms; }
+  :root body:has(.bo-sidebar) tbody tr:nth-child(2) { animation-delay: 215ms; }
+  :root body:has(.bo-sidebar) tbody tr:nth-child(3) { animation-delay: 230ms; }
+  :root body:has(.bo-sidebar) tbody tr:nth-child(4) { animation-delay: 245ms; }
+  :root body:has(.bo-sidebar) tbody tr:nth-child(5) { animation-delay: 260ms; }
+  :root body:has(.bo-sidebar) tbody tr:nth-child(6) { animation-delay: 275ms; }
+  :root body:has(.bo-sidebar) tbody tr:nth-child(7) { animation-delay: 290ms; }
+  :root body:has(.bo-sidebar) tbody tr:nth-child(8) { animation-delay: 305ms; }
+  :root body:has(.bo-sidebar) tbody tr:nth-child(9) { animation-delay: 320ms; }
+  :root body:has(.bo-sidebar) tbody tr:nth-child(10) { animation-delay: 335ms; }
+  :root body:has(.bo-sidebar) tbody tr:nth-child(11) { animation-delay: 350ms; }
+  :root body:has(.bo-sidebar) tbody tr:nth-child(12) { animation-delay: 365ms; }
+  :root body:has(.bo-sidebar) tbody td { transition: background-color .18s ease, border-color .18s ease; }
+
+  /* 4. Messages : glissent depuis le haut ; ceux de réussite s'effacent seuls (script) */
+  :root body:has(.bo-sidebar) :is(.alert, .notice, .feedback, .competences-admin-message, .journal-message, .gadmin-flash) {
+    animation: yq-glisser .35s cubic-bezier(.2, .7, .2, 1) backwards; animation-delay: 120ms;
+  }
+  :root body:has(.bo-sidebar) .yq-message-efface {
+    overflow: hidden; opacity: 0; transition: opacity .3s ease, height .35s ease .1s, margin .35s ease .1s, padding .35s ease .1s;
+  }
+
+  /* 5. Boutons et champs : couleurs en douceur, léger enfoncement au clic, halo lilas au focus */
+  :root body:has(.bo-sidebar) :is(.btn, .competences-admin-bouton, .journal-bouton, .submit-btn, .btn-rechercher, .btn-reinitialiser, .action-btn, .bo-sidebar-logout, .bo-sidebar-front) {
+    transition: background-color .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease, transform .1s ease;
+  }
+  :root body:has(.bo-sidebar) :is(.btn, .competences-admin-bouton, .journal-bouton, .submit-btn, .btn-rechercher, .btn-reinitialiser, .action-btn):not(:disabled):active { transform: translateY(1px) scale(.98); }
+  :root body:has(.bo-sidebar) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"]), select, textarea) { transition: border-color .15s ease, box-shadow .2s ease; }
+  :root body:has(.bo-sidebar) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"]), select, textarea):focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+
+  /* 6. Barre latérale : la barre lilas de la page active glisse, les icônes bougent un peu au survol */
+  :root body .bo-sidebar .bo-sidebar-link[aria-current="page"] { animation: yq-barre-active .35s ease-out .1s backwards; }
+  :root body .bo-sidebar .bo-sidebar-icon { transition: transform .18s ease, opacity .18s ease; }
+  :root body .bo-sidebar .bo-sidebar-link:hover .bo-sidebar-icon { transform: translateX(2px); }
+
+  /* 7. Graphiques : les barres de Statistiques montent, les répartitions s'allongent */
+  :root body:has(.bo-sidebar) .stats-chart-bar { transform-origin: bottom; animation: yq-pousser-y .5s cubic-bezier(.2, .7, .2, 1) backwards; animation-delay: calc(250ms + var(--yq-rang, 0) * 12ms); }
+  :root body:has(.bo-sidebar) .stats-distribution meter { transform-origin: left; animation: yq-pousser-x .6s cubic-bezier(.2, .7, .2, 1) .3s backwards; }
+
+  /* 8. Fenêtres (Assigner un but…) : apparaissent en douceur, le fond s'assombrit */
+  :root body:has(.bo-sidebar) dialog[open] { animation: yq-fenetre .25s cubic-bezier(.2, .7, .2, 1); }
+  :root body:has(.bo-sidebar) dialog[open]::backdrop { animation: yq-apparaitre .25s ease; }
+}

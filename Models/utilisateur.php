@@ -77,6 +77,22 @@ class Utilisateur
         return $this->niveau;
     }
 
+    /* Niveau calculé à partir de l'XP total (la colonne utilisateur.niveau n'est jamais mise à jour).
+       Même règle que les guildes : passer du niveau n au suivant coûte 100 × n^1,5 XP
+       (100, 283, 520, 800…), niveau 100 au plus. Utilisé aussi par GuildeMetierC::niveauJoueur(). */
+    public static function niveauPourXp(int $xp): int
+    {
+        for ($n = 1; $n < 100 && $xp >= round(100 * $n ** 1.5); $n++) {
+            $xp -= (int) round(100 * $n ** 1.5);
+        }
+        return $n;
+    }
+
+    public function getNiveauSelonXp(): int
+    {
+        return self::niveauPourXp($this->totalXp);
+    }
+
     public function getDerniereProlongationAt(): string
     {
         return $this->derniereProlongationAt;

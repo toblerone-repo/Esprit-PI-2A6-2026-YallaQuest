@@ -19,8 +19,15 @@ require_once __DIR__ . '/../../../Controllers/competenceC.php';
 $competenceC = new CompetenceC();
 // [DARINE · RECHERCHE] Recherche par nom ou id, lue dans l'adresse (formulaire GET de recherche.php).
 $q = is_string($_GET['q'] ?? null) ? mb_substr(trim($_GET['q']), 0, 100) : '';
-$liste = $competenceC->listCompetences($q);
-$recherche = ['q' => $q, 'placeholder' => 'Nom ou id…', 'nb' => count($liste)];
+// Filtre comme sur les pages Aventuriers et Quêtes : compétences avec ou sans totem.
+$optionsTotem = ['avec' => 'Avec totem', 'sans' => 'Sans totem'];
+$filtreTotem = isset($optionsTotem[$_GET['totem'] ?? '']) ? $_GET['totem'] : '';
+$liste = $competenceC->listCompetences($q, ['totem' => $filtreTotem]);
+$recherche = [
+  'q' => $q, 'placeholder' => 'Nom, description ou id…', 'nb' => count($liste),
+  'total' => count($competenceC->listCompetences()), 'noms' => ['compétence', 'compétences'],
+  'filtres' => [['nom' => 'totem', 'libelle' => 'Totem', 'tous' => 'Tous', 'options' => $optionsTotem, 'valeur' => $filtreTotem]],
+];
 $totalParts = $competenceC->totalPourcentages();
 $stats = $competenceC->statistiques(); // [DARINE · STATISTIQUES]
 
@@ -36,7 +43,6 @@ require_once __DIR__ . '/../partials/head.php';
 
   <div class="competences-admin-entete">
     <div>
-      <p class="competences-admin-sur-titre">Compétences et XP</p>
       <h1>Compétences</h1>
     </div>
     <a class="competences-admin-bouton competences-admin-bouton-principal" href="addCompetence.php">+ Nouvelle compétence</a>

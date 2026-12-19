@@ -253,7 +253,7 @@ require_once __DIR__ . '/../partials/head.php';
         </div>
 
 
-        <h2 id="liste-quete-titre">Quêtes disponibles</h2>
+        <h1 id="liste-quete-titre">Quêtes disponibles</h1>
         <div class="container">
 
             <form action="quetes-listes.php" method="get" id="form-recherche-quetes" novalidate>
@@ -329,11 +329,11 @@ require_once __DIR__ . '/../partials/head.php';
                         ."<td>" .$quete['nb_programmations']."</td>"
                         . "<td class='cellule-actions'>"
                         . "<div class='actions-boutons'>"
-                        . "<button data-id='{$quete['id_quete']}' name='mod-btn' type='button' class='action-btn mod-btn'> <i class='fa-solid fa-pen'></i></button>"
+                        . "<button data-id='{$quete['id_quete']}' name='mod-btn' type='button' class='action-btn mod-btn'>Modifier</button>"
                         . "<form action='quetes-listes.php' method='POST'>"
                         . "<input type='hidden' name='id_quete' value='" . $quete['id_quete'] . "'>"
                         . "<input type='hidden' name='csrf_token' value='" . htmlspecialchars($csrfToken) . "'>"
-                        . "<button name='supprimer' data-id='{$quete['id_quete']}' type='submit' class='action-btn supp-btn'><i class='fa-solid fa-trash'></i> </button>"
+                        . "<button name='supprimer' data-id='{$quete['id_quete']}' type='submit' class='action-btn supp-btn'>Supprimer</button>"
                         . "</form>"
                         . "</div>"
                         . "</td>"

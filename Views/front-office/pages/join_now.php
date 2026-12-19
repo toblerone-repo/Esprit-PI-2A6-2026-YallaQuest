@@ -30,6 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'nom' => is_string($_POST['nom'] ?? null) ? $_POST['nom'] : '',
         'pseudo' => is_string($_POST['pseudo'] ?? null) ? $_POST['pseudo'] : '',
         'email' => is_string($_POST['email'] ?? null) ? $_POST['email'] : '',
+        'img_profil' => is_string($_POST['img_profil'] ?? null) ? $_POST['img_profil'] : '',
     ];
 
     if (empty($errors)) {
@@ -95,6 +96,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 </div>
                             </div>
                         </div>
+                        <?php
+                        // Avatars proposés : l'aventurier choisit son image de profil dès l'inscription.
+                        $avatarsProposes = (new UtilisateurC())->listerImagesProfil();
+                        $avatarChoisi = ($old['img_profil'] ?? '') !== '' ? $old['img_profil'] : UtilisateurC::AVATAR_PAR_DEFAUT;
+                        $legendeAvatar = 'Image de profil';
+                        require __DIR__ . '/../includes/choix-avatar.php';
+                        ?>
                         <div id="joinError" class="yq-p-erreur" role="alert"<?= empty($errors) ? ' hidden' : '' ?>>
                             <?php if (!empty($errors)): ?>
                             <ul>

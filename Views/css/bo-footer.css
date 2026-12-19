@@ -12,8 +12,8 @@
   margin: 0;
   padding: 18px 32px;
   /* Fond propre (le même que la barre latérale) : le pied de page ne dépend pas du fond de la page. */
-  background: #111115;
-  border-top: 1px solid #2a2a33;
+  background: #15131f;           /* --night */
+  border-top: 1px solid #3a2a3e; /* --accent-track */
   color: #a8a8a8;
   font: 400 13px/1.5 "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   text-align: left;

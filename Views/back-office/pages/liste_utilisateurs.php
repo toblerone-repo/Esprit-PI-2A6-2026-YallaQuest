@@ -59,7 +59,6 @@ $pageTitle = 'Aventuriers · Administration · Yalla Quest';
     <!-- En-tête de la page -->
     <header class="title-row">
         <div>
-            <p class="kicker">Administration · aventuriers</p>
             <h1>Aventuriers</h1>
             <p class="about">Consulter les comptes, les rôles (user / admin) et les statuts.</p>
             <p class="sub">
@@ -132,7 +131,12 @@ $pageTitle = 'Aventuriers · Administration · Yalla Quest';
                     <tr<?= $soiMeme ? ' class="is-me"' : '' ?>>
                         <td>
                             <span class="gcell">
-                                <span class="avatar" aria-hidden="true"><?= htmlspecialchars($initiales, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
+                                <?php $cheminsAvatars ??= array_column((new UtilisateurC())->listerImagesProfil(), 'chemin', 'id'); ?>
+                                <?php if (isset($cheminsAvatars[$u->getImgProfil()])): // avatar choisi, sinon les initiales ?>
+                                    <span class="avatar avatar-image" aria-hidden="true"><img src="<?= htmlspecialchars($cheminsAvatars[$u->getImgProfil()], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" alt="" width="40" height="40" loading="lazy"></span>
+                                <?php else: ?>
+                                    <span class="avatar" aria-hidden="true"><?= htmlspecialchars($initiales, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
+                                <?php endif; ?>
                                 <span>
                                     <strong><?= htmlspecialchars($nomComplet, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></strong>
                                     <?php if ($soiMeme): ?><span class="you">(vous)</span><?php endif; ?>
@@ -142,7 +146,7 @@ $pageTitle = 'Aventuriers · Administration · Yalla Quest';
                         </td>
                         <td class="hide-md"><?= htmlspecialchars($u->getEmail(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
                         <td>
-                            Niveau <?= htmlspecialchars((string) ($u->getNiveau()), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
+                            Niveau <?= htmlspecialchars((string) ($u->getNiveauSelonXp()), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
                             <span class="desc"><?= htmlspecialchars((string) ($u->getXp()), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?> XP</span>
                         </td>
                         <td>
