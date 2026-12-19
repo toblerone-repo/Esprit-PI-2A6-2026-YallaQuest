@@ -263,7 +263,11 @@ if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELE
               <div class="publication-body">
                 <div class="publication-header">
                   <div class="publication-author">
+                    <?php if (!empty($publication['author_avatar'])) { ?>
+                    <img class="publication-avatar publication-avatar--photo" src="<?= htmlspecialchars($publication['author_avatar'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" alt="" width="42" height="42" loading="lazy">
+                    <?php } else { ?>
                     <span class="publication-avatar"><?= htmlspecialchars(mb_strtoupper(mb_substr($publication['author'], 0, 2, 'UTF-8'), 'UTF-8'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
+                    <?php } ?>
                     <div>
                       <p class="author-name"><?= htmlspecialchars($publication['author'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p>
                       <p class="author-context"><?php if ($isPreview) { ?>Aperçu de ta publication<?php } else { ?>Autour du feu de camp<?php } ?></p>

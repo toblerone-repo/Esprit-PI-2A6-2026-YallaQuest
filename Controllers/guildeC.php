@@ -665,6 +665,36 @@ class GuildeC
         return $complet !== '' ? $complet : 'membre';
     }
 
+    /**
+     * Pastille d'un membre : sa photo de profil (table images) ou, sans photo, ses initiales.
+     * $ligne doit contenir id_utilisateur et nom_affiche ; $classe garde les classes de la pastille (avatar, avatar sm).
+     */
+    public static function avatar(array $ligne, string $classe = 'avatar'): string
+    {
+        static $photos = null;
+        if ($photos === null) {
+            $photos = [];
+            try {
+                $res = config::getConnexion()->query(
+                    'SELECT u.id_utilisateur, i.chemin FROM utilisateur u JOIN images i ON i.id_image = u.img_profil'
+                );
+                foreach ($res->fetchAll(PDO::FETCH_NUM) as [$id, $chemin]) {
+                    $photos[(int) $id] = (string) $chemin;
+                }
+            } catch (PDOException $e) {
+                error_log('Photos des membres : ' . $e->getMessage());
+            }
+        }
+        $classe = htmlspecialchars($classe, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $photo = $photos[(int) ($ligne['id_utilisateur'] ?? 0)] ?? '';
+        if ($photo !== '') {
+            return '<img class="' . $classe . ' avatar-photo" src="' . htmlspecialchars($photo, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+                . '" alt="" width="40" height="40" loading="lazy">';
+        }
+        return '<span class="' . $classe . '" aria-hidden="true">'
+            . htmlspecialchars(self::initiales((string) ($ligne['nom_affiche'] ?? '')), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</span>';
+    }
+
     public static function initiales(string $texte): string
     {
         $mots = preg_split('/[\s._\-]+/u', trim($texte), -1, PREG_SPLIT_NO_EMPTY) ?: [];

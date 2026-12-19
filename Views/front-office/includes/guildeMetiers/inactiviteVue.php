@@ -10,7 +10,7 @@ $nomsRoles = ['chef' => 'Chef', 'officier' => 'Officier', 'membre' => 'Membre'];
           <?php if (!$inactivite['membres']): ?><div class="g-vide g-vide--petit"><p>Aucun membre pour l’instant.</p></div><?php endif; ?>
           <ul class="g-liste">
           <?php foreach ($inactivite['membres'] as $m): $estMoi = (int) $m['id_utilisateur'] === $idUser; ?>
-          <li class="g-ligne<?= $estMoi ? ' me' : '' ?>"><span class="avatar sm" aria-hidden="true"><?= $e(GuildeC::initiales($m['nom_affiche'])) ?></span>
+          <li class="g-ligne<?= $estMoi ? ' me' : '' ?>"><?= GuildeC::avatar($m, 'avatar sm') ?>
             <span class="who"><strong><?= $e($m['nom_affiche']) ?><?= $estMoi ? ' (toi)' : '' ?></strong><span><?= $m['jours'] === 0 ? 'actif aujourd’hui' : 'dernière activité il y a ' . $m['jours'] . ' jour' . ($m['jours'] > 1 ? 's' : '') ?></span></span>
             <?php if ($m['inactif']): ?><span class="g-badge g-badge--rose">inactif</span><?php endif; ?>
             <span class="g-badge<?= ['chef' => ' g-badge--or', 'officier' => ' g-badge--lilas', 'membre' => ''][$m['role']] ?>"><?= $e($nomsRoles[$m['role']]) ?></span>

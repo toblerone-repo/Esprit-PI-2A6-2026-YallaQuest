@@ -41,3 +41,31 @@ CREATE TABLE IF NOT EXISTS historique_modifications_profil (
     KEY idx_historique_profil_date (date_modification, id_modification),
     CONSTRAINT fk_historique_profil_utilisateur FOREIGN KEY (id_utilisateur) REFERENCES utilisateur (id_utilisateur) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Profil : nouvelles images de profil (10 portraits gravés, Views/img/avatars/*.jpg).
+-- La loutre et le panda disparaissent : leurs membres passent au héron et à l'ours, puis les deux lignes sont retirées
+-- (seule exception à « sans supprimer de ligne » : leurs fichiers n'existent plus).
+CREATE TABLE IF NOT EXISTS images (
+    id_image VARCHAR(64) NOT NULL,
+    chemin VARCHAR(2048) NOT NULL,
+    PRIMARY KEY (id_image)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+INSERT INTO images (id_image, chemin) VALUES
+    ('belier', '../../img/avatars/belier.jpg'), ('chat', '../../img/avatars/chat.jpg'),
+    ('grenouille', '../../img/avatars/grenouille.jpg'), ('herisson', '../../img/avatars/herisson.jpg'),
+    ('heron', '../../img/avatars/heron.jpg'), ('hibou', '../../img/avatars/hibou.jpg'),
+    ('lapin', '../../img/avatars/lapin.jpg'), ('ours', '../../img/avatars/ours.jpg'),
+    ('renard', '../../img/avatars/renard.jpg'), ('souris', '../../img/avatars/souris.jpg')
+ON DUPLICATE KEY UPDATE chemin = VALUES(chemin);
+UPDATE utilisateur SET img_profil = 'heron' WHERE img_profil = 'loutre';
+UPDATE utilisateur SET img_profil = 'ours' WHERE img_profil = 'panda';
+DELETE FROM images WHERE id_image IN ('loutre', 'panda');
+
+-- Profil : chaque compte sans image de profil en reçoit une, réparties à tour de rôle en commençant par les moins choisies.
+UPDATE utilisateur u
+JOIN (SELECT id_utilisateur, ROW_NUMBER() OVER (ORDER BY id_utilisateur) - 1 AS n
+      FROM utilisateur WHERE img_profil IS NULL OR img_profil = '') s ON s.id_utilisateur = u.id_utilisateur
+JOIN (SELECT i.id_image, ROW_NUMBER() OVER (ORDER BY COUNT(u2.id_utilisateur), i.id_image) - 1 AS k,
+             (SELECT COUNT(*) FROM images) AS total
+      FROM images i LEFT JOIN utilisateur u2 ON u2.img_profil = i.id_image GROUP BY i.id_image) im ON im.k = s.n % im.total
+SET u.img_profil = im.id_image;

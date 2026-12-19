@@ -63,7 +63,7 @@
 :root body.yq-portail .yq-p-grille .yq-p-plein { grid-column: 1 / -1; }
 
 /* Champs */
-:root body.yq-portail .yq-p-champ { display: grid; gap: 8px; min-width: 0; }
+:root body.yq-portail .yq-p-champ { display: grid; align-content: start; gap: 8px; min-width: 0; }
 :root body.yq-portail .yq-p-champ label { color: var(--text-dim); font: 600 11px/1.2 var(--cond); letter-spacing: .12em; text-transform: uppercase; }
 :root body.yq-portail .yq-p-input {
   width: 100%;

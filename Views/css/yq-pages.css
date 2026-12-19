@@ -51,6 +51,13 @@
   color: var(--text);
 }
 :root body.page-quetes-programmation { --yq-fond: url(../img/landing/heros.webp); }
+/* Quêtes : voile plus léger, l'illustration reste bien visible derrière le titre et ne se fond dans le noir que sous les boutons. */
+:root body.page-quetes-programmation {
+  background:
+    linear-gradient(to bottom, color-mix(in srgb, var(--ground) 30%, transparent), color-mix(in srgb, var(--ground) 18%, transparent) 300px, color-mix(in srgb, var(--ground) 30%, transparent) 560px, var(--ground) 920px) no-repeat,
+    var(--yq-fond) 50% -40px / max(100%, 1760px) auto no-repeat,
+    var(--ground);
+}
 :root body:has(> .auth):not(.page-modifier-profil) { --yq-fond: url(../img/landing/heros.webp); }
 :root body:has(> .journal-page) { --yq-fond: url(../img/landing/fond-journal.webp?v=2); }
 :root body:has(> .competences-page) { --yq-fond: url(../img/landing/fond-competences.webp?v=2); }
@@ -147,11 +154,18 @@
 :root body .user-space-badge { border: 1px solid var(--gold); background: var(--ground); color: var(--gold); font: 600 15px/1 var(--cond); letter-spacing: .05em; text-transform: uppercase; }
 
 /* ---------- petites étiquettes ---------- */
-:root body :is(.competences-sur-titre, .journal-sous-titre, .surtitre-profil, .kicker, .eyebrow, .etiquette-carte, .journal-libelle) {
+:root body :is(.competences-sur-titre, .journal-sous-titre, .surtitre-profil, .kicker, .eyebrow, .etiquette-carte, .journal-libelle, .welcome-header, .kpi-label) {
   font-family: var(--cond);
   font-size: .95rem;
   font-weight: 600;
   letter-spacing: .08em;
+  text-transform: uppercase;
+}
+/* Pastilles et badges : même police que les sur-titres, leur taille ne change pas. */
+:root body :is(.welcome-badge, .smart-badge), :root body:has(.objectif-assistant-launch) .pill {
+  font-family: var(--cond);
+  font-weight: 600;
+  letter-spacing: .06em;
   text-transform: uppercase;
 }
 
@@ -256,3 +270,210 @@
 @media (prefers-reduced-motion: reduce) {
   :root body .yq-titre-anime .yq-lettre { opacity: 1; transform: none; animation: none; }
 }
+
+/* ---------- boutons principaux : contour lilas (comme « Ouvrir la bibliothèque des totems ») ----------
+   Fond sombre teinté, contour et texte lilas ; au survol il se remplit de lilas, monte d'un pixel et brille.
+   La taille et la place de chaque bouton ne changent pas. Le bouton or « Quête surprise! » reste or. */
+:root body :is(
+  .yq-community-navbar .community-navbar-cta, .bouton-modifier-profil, .yq-session-timeout-rester,
+  .yq-ac-bouton:not(.yq-ac-bouton-contour), .yq-gd-bouton:not(.yq-gd-bouton-contour),
+  .submit-btn:not(.surprise-btn), .journal-bouton.journal-principal, .btn.primary, .primary-button,
+  .g-mapuce--creer, #yq-assist-form button[type="submit"]
+) {
+  border: 1px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--ground));
+  color: var(--accent);
+  font-family: var(--font);
+  font-weight: 600;
+  letter-spacing: .02em;
+  text-transform: none;
+  text-decoration: none;
+  box-shadow: none;
+  transition: background-color .2s ease, color .2s ease, transform .2s ease, box-shadow .2s ease;
+}
+:root body :is(
+  .yq-community-navbar .community-navbar-cta, .bouton-modifier-profil, .yq-session-timeout-rester,
+  .yq-ac-bouton:not(.yq-ac-bouton-contour), .yq-gd-bouton:not(.yq-gd-bouton-contour),
+  .submit-btn:not(.surprise-btn), .journal-bouton.journal-principal, .btn.primary, .primary-button,
+  .g-mapuce--creer, #yq-assist-form button[type="submit"]
+):is(:hover, :focus-visible):not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--ground);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 25%, transparent);
+  text-decoration: none;
+}
+:root body :is(
+  .yq-community-navbar .community-navbar-cta, .bouton-modifier-profil, .yq-session-timeout-rester,
+  .yq-ac-bouton:not(.yq-ac-bouton-contour), .yq-gd-bouton:not(.yq-gd-bouton-contour),
+  .submit-btn:not(.surprise-btn), .journal-bouton.journal-principal, .btn.primary, .primary-button,
+  .g-mapuce--creer, #yq-assist-form button[type="submit"]
+):active:not(:disabled) { transform: translateY(0); }
+/* Le petit losange ◈ devant le texte, comme sur « Ouvrir la bibliothèque des totems ». */
+:root body :is(
+  .yq-community-navbar .community-navbar-cta, .bouton-modifier-profil, .yq-session-timeout-rester,
+  .yq-ac-bouton:not(.yq-ac-bouton-contour), .yq-gd-bouton:not(.yq-gd-bouton-contour),
+  .submit-btn:not(.surprise-btn), .journal-bouton.journal-principal, .btn.primary, .primary-button,
+  .g-mapuce--creer, #yq-assist-form button[type="submit"]
+) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+:root body :is(
+  .yq-community-navbar .community-navbar-cta, .bouton-modifier-profil, .yq-session-timeout-rester,
+  .yq-ac-bouton:not(.yq-ac-bouton-contour), .yq-gd-bouton:not(.yq-gd-bouton-contour),
+  .submit-btn:not(.surprise-btn), .journal-bouton.journal-principal, .btn.primary, .primary-button,
+  .g-mapuce--creer, #yq-assist-form button[type="submit"]
+)::before { content: "◈"; flex: none; font-size: 1rem; line-height: 1; }
+@media (prefers-reduced-motion: reduce) {
+  :root body :is(.community-navbar-cta, .bouton-modifier-profil, .yq-ac-bouton, .yq-gd-bouton, .submit-btn, .journal-principal, .btn.primary, .primary-button, .g-mapuce--creer, #yq-assist-form button) { transition: none; transform: none !important; }
+}
+
+/* ---------- cases à cocher : une ligne-carte par choix ----------
+   Chaque choix est une carte sombre avec une case carrée ; coché, la carte prend un contour lilas
+   et la case se remplit d'un petit carré lilas. Guildes (centres d'intérêt, règles) et Journal. */
+:root body :is(.gchoix label:has(> input[type="checkbox"]), .journal-champ-case:has(> input[type="checkbox"])) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--control);
+  border-radius: var(--yq-radius);
+  background: color-mix(in srgb, var(--text) 4%, var(--ground));
+  color: var(--text);
+  font-weight: 400;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: border-color .2s ease, background-color .2s ease;
+}
+:root body .journal-formulaire .journal-champ-case:is(.journal-champ-case):has(> input[type="checkbox"]) { margin-bottom: 20px; }
+:root body .journal-champ-case > label { cursor: pointer; }
+:root body :is(.gchoix label, .journal-champ-case):has(> input[type="checkbox"]):hover {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--control));
+}
+:root body :is(.gchoix label, .journal-champ-case):has(> input[type="checkbox"]:checked) {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--ground));
+}
+:root body :is(.gchoix label, .journal-champ-case) > input[type="checkbox"] {
+  appearance: none;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border: 1.5px solid color-mix(in srgb, var(--text) 55%, transparent);
+  border-radius: 2px;
+  background: transparent;
+  cursor: pointer;
+  transition: border-color .2s ease, background-color .2s ease, box-shadow .2s ease;
+}
+:root body :is(.gchoix label, .journal-champ-case) > input[type="checkbox"]:checked {
+  border-color: var(--accent);
+  background: var(--accent);
+  box-shadow: inset 0 0 0 3px var(--ground);
+}
+:root body :is(.gchoix label, .journal-champ-case) > input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* Les centres d'intérêt : grille de cartes, un peu plus d'air entre les lignes. */
+:root body fieldset.gchoix { gap: 10px 12px; }
+:root body .g-cote .gform fieldset.gchoix { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+:root body .gchoix label:has(> input[type="checkbox"]) { min-width: 0; overflow-wrap: anywhere; }
+
+/* Étapes des objectifs : même ligne-carte que les autres cases à cocher. */
+:root body .etapes-list { gap: 8px; }
+:root body .etape-row {
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--control);
+  border-radius: var(--yq-radius);
+  background: color-mix(in srgb, var(--text) 4%, var(--ground));
+  font-size: 14px;
+  transition: border-color .2s ease, background-color .2s ease;
+}
+:root body .etape-row:hover { border-color: color-mix(in srgb, var(--accent) 55%, var(--control)); background: color-mix(in srgb, var(--text) 4%, var(--ground)); }
+:root body .etape-row:has(.etape-check:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--ground)); }
+:root body .etape-row .etape-title { cursor: pointer; }
+:root body .etape-row .etape-check {
+  appearance: none;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border: 1.5px solid color-mix(in srgb, var(--text) 55%, transparent);
+  border-radius: 2px;
+  background: transparent;
+  cursor: pointer;
+  transition: border-color .2s ease, background-color .2s ease, box-shadow .2s ease;
+}
+:root body .etape-row .etape-check:checked { border-color: var(--accent); background: var(--accent); box-shadow: inset 0 0 0 3px var(--ground); }
+:root body .etape-row .etape-check:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Communauté : le titre « Le feu de camp. » en blanc (les lettres animées sont des <span>,
+   la règle lilas de communaute.css les colorait toutes). */
+:root body .yq-community .hero-title, :root body .yq-community .hero-title span { color: var(--text); }
+
+/* ---------- filtres (Communauté, Objectifs, Bibliothèque) : même bouton que les autres ----------
+   Contour lilas, losange ◈, mêmes effets au survol ; le filtre choisi reste rempli de lilas. */
+:root body :is(.yq-community .filter-chip, .tabs[role="tablist"] > button, .biblio-filtres a) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border: 1px solid var(--accent);
+  border-radius: var(--yq-radius);
+  background: color-mix(in srgb, var(--accent) 8%, var(--ground));
+  color: var(--accent);
+  font-family: var(--font);
+  font-size: .9rem;
+  font-weight: 600;
+  letter-spacing: .02em;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color .2s ease, color .2s ease, transform .2s ease, box-shadow .2s ease;
+}
+:root body :is(.yq-community .filter-chip, .tabs[role="tablist"] > button, .biblio-filtres a)::before {
+  content: "◈"; flex: none; font-size: 1rem; line-height: 1;
+}
+:root body :is(.yq-community .filter-chip, .tabs[role="tablist"] > button, .biblio-filtres a):is(:hover, :focus-visible, [aria-current], [aria-selected="true"]) {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--ground);
+  text-decoration: none;
+}
+:root body :is(.yq-community .filter-chip, .tabs[role="tablist"] > button, .biblio-filtres a):is(:hover, :focus-visible) {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+:root body :is(.yq-community .filter-chip, .tabs[role="tablist"] > button, .biblio-filtres a):active { transform: translateY(0); }
+:root body .tabs[role="tablist"] > button .n { color: inherit; opacity: .7; }
+@media (prefers-reduced-motion: reduce) {
+  :root body :is(.yq-community .filter-chip, .tabs[role="tablist"] > button, .biblio-filtres a) { transition: none; transform: none !important; }
+}
+
+/* Communauté : photo de profil de l'auteur (publications et commentaires). */
+:root body .yq-community .publication-avatar--photo {
+  display: block;
+  object-fit: cover;
+  background: var(--ground);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+}
+:root body .yq-community .community-comment header { align-items: center; }
+:root body .yq-community .comment-avatar {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+/* Guildes : photo de profil des membres (même taille et même rond que la pastille d'initiales). */
+:root body img.avatar.avatar-photo {
+  display: block;
+  object-fit: cover;
+  background: var(--ground);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+}
+:root body .me img.avatar.avatar-photo { border: 2px solid var(--accent); }

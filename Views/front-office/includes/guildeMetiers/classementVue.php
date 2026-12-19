@@ -17,7 +17,7 @@ if (!isset($page, $e, $nav)) { http_response_code(404); exit; }
           <h3 class="g-sous-titre">Membres</h3>
           <ul class="g-liste">
             <?php if (!$classement[$periode]['membres']): ?><li class="g-discret">Aucune action pour l’instant.</li><?php endif; ?>
-            <?php foreach ($classement[$periode]['membres'] as $m): ?><li class="g-ligne<?= (int) $m['id_utilisateur'] === $idUser ? ' me' : '' ?>"><span class="g-rang"><?= (int) $m['rang'] ?></span><span class="avatar sm" aria-hidden="true"><?= $e(GuildeC::initiales($m['nom_affiche'])) ?></span><span class="who"><strong><?= $e($m['nom_affiche']) ?></strong><span><?= (int) $m['activite'] ?> action<?= (int) $m['activite'] > 1 ? 's' : '' ?></span></span><b class="g-xp"><?= (int) $m['xp'] ?> XP</b></li><?php endforeach; ?>
+            <?php foreach ($classement[$periode]['membres'] as $m): ?><li class="g-ligne<?= (int) $m['id_utilisateur'] === $idUser ? ' me' : '' ?>"><span class="g-rang"><?= (int) $m['rang'] ?></span><?= GuildeC::avatar($m, 'avatar sm') ?><span class="who"><strong><?= $e($m['nom_affiche']) ?></strong><span><?= (int) $m['activite'] ?> action<?= (int) $m['activite'] > 1 ? 's' : '' ?></span></span><b class="g-xp"><?= (int) $m['xp'] ?> XP</b></li><?php endforeach; ?>
           </ul>
         </section>
         <?php endforeach; ?>

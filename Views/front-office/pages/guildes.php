@@ -282,7 +282,7 @@ $invalide = static fn (array $erreurs, string $champ): string =>
             <?php else: ?>
             <details class="voters">
               <summary>Proposée le <?= $e(GuildeC::dateFr($p['date_proposition'])) ?> · voir <?= count($votants) ?> vote<?= count($votants) > 1 ? 's' : '' ?></summary>
-              <ul><?php foreach ($votants as $v): $estMoi = (int) $v['id_utilisateur'] === $idUser; ?><li><span class="avatar sm" aria-hidden="true"><?= $e(GuildeC::initiales($v['nom_affiche'])) ?></span><span class="nm"><?= $estMoi ? 'toi' : $e($v['nom_affiche']) ?></span><span class="ans ans--<?= $e($v['reponse_vote']) ?>"><?= $e($v['reponse_vote']) ?></span><span class="g-discret"><?= $e(GuildeC::dateFr($v['date_vote'])) ?></span></li><?php endforeach; ?></ul>
+              <ul><?php foreach ($votants as $v): $estMoi = (int) $v['id_utilisateur'] === $idUser; ?><li><?= GuildeC::avatar($v, 'avatar sm') ?><span class="nm"><?= $estMoi ? 'toi' : $e($v['nom_affiche']) ?></span><span class="ans ans--<?= $e($v['reponse_vote']) ?>"><?= $e($v['reponse_vote']) ?></span><span class="g-discret"><?= $e(GuildeC::dateFr($v['date_vote'])) ?></span></li><?php endforeach; ?></ul>
             </details>
             <?php endif; ?>
             </div>
@@ -294,7 +294,7 @@ $invalide = static fn (array $erreurs, string $champ): string =>
             <div class="g-capacite"><span><b><?= $nbMembres ?> / <?= $capacites[$id] ?></b> membres · fondée le <?= $e(GuildeC::dateFr($g['date_creation'])) ?></span><span class="g-barre"><i data-w="<?= $wCap ?>" style="width:<?= $wCap ?>%"></i></span></div>
             <ul class="g-liste">
               <?php foreach ($membres as $m): $uid = (int) $m['id_utilisateur']; $estMoi = $uid === $idUser; $fondateur = $uid === (int) $g['id_utilisateur_createur']; $role = $estMienne ? ($rolesMaGuilde[$uid] ?? null) : null; ?>
-              <li class="g-ligne<?= $estMoi ? ' me' : '' ?>"><span class="avatar sm" aria-hidden="true"><?= $e(GuildeC::initiales($m['nom_affiche'])) ?></span>
+              <li class="g-ligne<?= $estMoi ? ' me' : '' ?>"><?= GuildeC::avatar($m, 'avatar sm') ?>
                 <span class="who"><strong><?= $e($m['nom_affiche']) ?><?= $estMoi ? ' (toi)' : '' ?></strong><span>depuis le <?= $e(GuildeC::dateFr($m['date_adhesion'])) ?></span></span>
                 <?php if ($fondateur): ?><span class="g-badge g-badge--or">Fondateur</span><?php elseif ($role === 'chef'): ?><span class="g-badge g-badge--or">Chef</span><?php elseif ($role === 'officier'): ?><span class="g-badge g-badge--lilas">Officier</span><?php endif; ?>
               </li>

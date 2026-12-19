@@ -11,25 +11,25 @@ $navbarDepot = 'https://github.com/toblerone-repo/Esprit-PI-2A6-2026-YallaQuest'
 // Ordre de la barre : les rubriques sont réparties à gauche et à droite du logo.
 // 'annonces' : clé du texte => lien ; 'sections' : préfixe du titre => [clé de la ligne => lien].
 $navbarRubriques = [
-    'quetes' => ['lien' => 'quetes-programmation.php', 'image' => 'chat.png',
+    'quetes' => ['lien' => 'quetes-programmation.php', 'image' => 'chat.jpg',
         'annonces' => ['quetes.annonce1' => 'quetes-programmation.php', 'quetes.annonce2' => 'quetes-programmation.php', 'quetes.annonce3' => 'journal.php#terminer'],
         'sections' => ['quetes' => ['quetes.jour' => 'quetes-programmation.php', 'quetes.etapes' => 'journal.php#terminer', 'quetes.equipe' => 'guildes.php#quetes']]],
-    'guildes' => ['lien' => 'guildes-decouvrir.php', 'image' => 'panda.png',
+    'guildes' => ['lien' => 'guildes-decouvrir.php', 'image' => 'ours.jpg',
         'annonces' => ['guildes.annonce1' => 'guildes.php#proposer', 'guildes.annonce2' => 'guildes.php'],
         'sections' => ['guildes' => ['guildes.toutes' => 'guildes.php#guildes', 'guildes.quetes' => 'guildes.php#quetes', 'guildes.creer' => 'guildes.php#creer-guilde']]],
-    'communaute' => ['lien' => 'communaute.php', 'image' => 'renard.png',
+    'communaute' => ['lien' => 'communaute.php', 'image' => 'renard.jpg',
         'annonces' => ['communaute.annonce1' => 'communaute.php#community-publier', 'communaute.annonce2' => 'communaute.php'],
         'sections' => [
             'communaute' => ['communaute.fil' => 'communaute.php', 'communaute.pourtoi' => 'communaute.php?fil=for-you', 'communaute.publier' => 'communaute.php#community-publier'],
             'projet' => ['projet.doc' => $navbarDepot . '#readme', 'projet.code' => $navbarDepot]]],
-    'journal' => ['lien' => 'journal.php', 'image' => 'grenouille.png',
+    'journal' => ['lien' => 'journal.php', 'image' => 'grenouille.jpg',
         'annonces' => ['journal.annonce1' => 'smart-journal.php', 'journal.annonce2' => 'smart-journal.php'],
         'sections' => ['journal' => ['journal.quetes' => 'journal.php', 'journal.smart' => 'smart-journal.php', 'journal.historique' => 'journal.php#historique']]],
-    'competences' => ['lien' => 'competences.php', 'image' => 'hibou.png',
+    'competences' => ['lien' => 'competences.php', 'image' => 'hibou.jpg',
         'annonces' => ['competences.annonce1' => 'bibliotheque-totems.php', 'competences.annonce2' => 'bibliotheque-totems.php'],
         'sections' => ['competences' => ['competences.xp' => 'competences.php', 'competences.totems' => 'bibliotheque-totems.php', 'competences.classement' => 'competences.php#classement']]],
     'objectifs' => ['lien' => 'front-objectifs.php'],
-    'profil' => ['lien' => 'page-profil.php', 'image' => 'lapin.png',
+    'profil' => ['lien' => 'page-profil.php', 'image' => 'lapin.jpg',
         'annonces' => ['profil.annonce1' => 'modifier-profil.php', 'profil.annonce2' => 'page-profil.php'],
         'sections' => ['profil' => ['profil.voir' => 'page-profil.php', 'profil.modifier' => 'modifier-profil.php']]],
 ];

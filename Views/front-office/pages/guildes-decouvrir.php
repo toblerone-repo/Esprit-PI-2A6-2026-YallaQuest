@@ -102,7 +102,7 @@ $ligneToutes = match (true) {
   <!-- ===== Héros : l'illustration à gauche, le titre à droite ===== -->
   <section class="yq-gd-heros" aria-labelledby="yq-gd-titre">
     <div class="yq-gd-heros-media">
-      <?= $image('guildes-heros', 2000, 1125, 'Trois chevaliers animaux côte à côte, épaule contre épaule : un chat au heaume gravé, un bélier aux cornes enroulées en armure, un renard en cape sur sa cotte de mailles.', ' data-yq-parallaxe="5"') ?>
+      <?= $image('guildes-heros', 1344, 756, 'Trois compagnons en armure côte à côte sous un ciel d’étoiles et d’orbites : un chevalier au heaume fermé, un chat en tenue de cuir, un chevalier au casque à cornes de bélier.', ' data-yq-parallaxe="5"') ?>
     </div>
     <div class="yq-gd-heros-texte">
       <h1 id="yq-gd-titre"><span data-yq-entree>Plus fort</span> <span data-yq-entree>en</span> <span data-yq-entree>guilde.</span></h1>

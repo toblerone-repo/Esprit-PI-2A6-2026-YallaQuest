@@ -216,7 +216,7 @@ class UtilisateurC
         }
         $db = config::getConnexion();
         $sql = 'UPDATE utilisateur SET nom = :nom, prenom = :prenom, mail = :mail,
-            mot_de_passe_hash = :mp, img_profil = :img_profil
+            mot_de_passe_hash = :mp, img_profil = COALESCE(:img_profil, img_profil)
             WHERE id_utilisateur = :id AND mot_de_passe_hash = :ancien_hash';
         $query = $db->prepare($sql);
         return $query->execute([
@@ -298,8 +298,10 @@ class UtilisateurC
     private function insertUser(Utilisateur $utilisateur): bool
     {
         $db = config::getConnexion();
-        $sql = "INSERT INTO utilisateur (nom, prenom, pseudo, mail, mot_de_passe_hash, role, statut)
-                VALUES (:nom, :prenom, :pseudo, :mail, :mp, 'user', 'actif')";
+        // Chaque nouveau compte reçoit une image de profil au hasard parmi celles de la table images.
+        $sql = "INSERT INTO utilisateur (nom, prenom, pseudo, mail, mot_de_passe_hash, role, statut, img_profil)
+                VALUES (:nom, :prenom, :pseudo, :mail, :mp, 'user', 'actif',
+                        (SELECT id_image FROM images ORDER BY RAND() LIMIT 1))";
 
         try {
             $query = $db->prepare($sql);
@@ -533,7 +535,8 @@ class UtilisateurC
         try {
             $stmt = $this->db->prepare(
                 'INSERT INTO utilisateur (nom, prenom, pseudo, mail, mot_de_passe_hash, role, statut, total_xp, niveau, img_profil)
-                 VALUES (:nom, :prenom, :pseudo, :mail, :mp, :role, :statut, :total_xp, :niveau, :img_profil)'
+                 VALUES (:nom, :prenom, :pseudo, :mail, :mp, :role, :statut, :total_xp, :niveau,
+                         COALESCE(:img_profil, (SELECT id_image FROM images ORDER BY RAND() LIMIT 1)))'
             );
             $pseudo = $utilisateur->getPseudo();
             $ok = $stmt->execute([

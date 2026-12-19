@@ -40,7 +40,7 @@ $anneau = 2 * M_PI * 52;   // périmètre du cercle de l'anneau (rayon 52)
             <?php if (!$messages): ?><div class="g-vide g-vide--petit"><p>Aucun message pour l’instant : écris le premier.</p></div><?php endif; ?>
             <ul class="g-liste">
             <?php foreach ($messages as $m): ?>
-              <li class="g-ligne<?= (int) $m['id_utilisateur'] === $idUser ? ' me' : '' ?>"><span class="avatar sm" aria-hidden="true"><?= $e(GuildeC::initiales($m['nom_affiche'])) ?></span>
+              <li class="g-ligne<?= (int) $m['id_utilisateur'] === $idUser ? ' me' : '' ?>"><?= GuildeC::avatar($m, 'avatar sm') ?>
                 <span class="who"><strong><?= nl2br($e($m['contenu'])) ?></strong><span><?= $e($m['nom_affiche']) ?> · <?= $e($dateHeureFr($m['date_message'])) ?></span></span></li>
             <?php endforeach; ?>
             </ul>
