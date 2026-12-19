@@ -63,6 +63,8 @@ $boSidebarCurrent = basename($_SERVER['SCRIPT_NAME'] ?? '');
 <link rel="stylesheet" href="../../css/bo-sidebar.css?v=<?= (int) @filemtime(__DIR__ . '/../../css/bo-sidebar.css') ?>">
 <link rel="stylesheet" href="../../css/yq-tokens.css?v=<?= (int) @filemtime(__DIR__ . '/../../css/yq-tokens.css') ?>">
 <link rel="stylesheet" href="../../css/yq-admin.css?v=<?= (int) @filemtime(__DIR__ . '/../../css/yq-admin.css') ?>">
+<!-- Aperçu d'une page au survol d'un lien de la barre (Views/js/bo-sidebar-preview.js). -->
+<script src="../../js/bo-sidebar-preview.js?v=<?= (int) @filemtime(__DIR__ . '/../../js/bo-sidebar-preview.js') ?>" defer></script>
 <script nonce="<?= htmlspecialchars($cspNonce ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
 /* Animations du back-office (le reste est en CSS, bloc « animations » de yq-admin.css) :
    - les grands chiffres comptent depuis 0 ;

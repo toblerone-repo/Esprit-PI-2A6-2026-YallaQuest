@@ -22,7 +22,7 @@
   flex-direction: column;
   gap: 24px;
   padding: 24px 14px;
-  overflow-y: auto;
+  overflow: hidden;               /* seule la liste des liens défile : logo et pied restent visibles */
   background: var(--bo-sidebar-bg);
   border-right: 1px solid var(--bo-sidebar-border);
   color: var(--bo-sidebar-text);
@@ -69,6 +69,18 @@ body:has(.bo-sidebar) {
   display: flex;
   flex-direction: column;
   gap: 18px;
+  /* La liste prend la hauteur libre et défile seule ; « Voir le site » et « Déconnexion » restent épinglés.
+     Fondu léger en haut et en bas pour signaler qu'il y a d'autres liens. */
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-block: -8px;
+  padding-block: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--bo-sidebar-border) transparent;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 14px, #000 calc(100% - 22px), transparent);
+          mask-image: linear-gradient(to bottom, transparent, #000 14px, #000 calc(100% - 22px), transparent);
 }
 
 /* Un groupe : petit titre puis ses liens */
@@ -256,8 +268,13 @@ body:has(.bo-sidebar) {
     width: 100%;
     gap: 2px;
     flex-direction: row;
+    margin-block: 0;
+    padding-block: 0;
     overflow-x: auto;
+    overflow-y: hidden;
     scrollbar-width: none;
+    -webkit-mask-image: none;
+            mask-image: none;
   }
 
   .bo-sidebar .bo-sidebar-link {
@@ -281,3 +298,163 @@ body:has(.bo-sidebar) {
 /* Intégration : la déconnexion est un bouton de formulaire (POST + jeton CSRF). */
 .bo-sidebar .bo-sidebar-logout-form { margin: 0; display: flex; flex-direction: column; }
 .bo-sidebar button.bo-sidebar-logout { width: 100%; font: inherit; font-size: 13px; cursor: pointer; }
+
+/* ===== Aperçu au survol d'un lien (Views/js/bo-sidebar-preview.js) =====
+   Carte posée à droite de la barre, pointant vers le lien survolé.
+   La page y est rendue à 1280 × 800 puis réduite à 360 × 225 (échelle 0,28125). */
+.bo-apercu {
+  --bo-apercu-l: 360px;
+  --bo-apercu-h: 225px;
+  --bo-apercu-bg: #15131f;        /* --night */
+  --bo-apercu-border: #3a2a3e;    /* --accent-track */
+  --bo-apercu-well: #0b0a10;
+  --bo-apercu-accent: #ebc1f2;    /* --accent */
+  --bo-apercu-muted: #a8a8a8;     /* --muted */
+
+  position: fixed;
+  z-index: 60;
+  box-sizing: border-box;
+  width: calc(var(--bo-apercu-l) + 20px);
+  padding: 12px 10px 10px;
+  border: 1px solid var(--bo-apercu-border);
+  border-radius: 8px;
+  background: var(--bo-apercu-bg);
+  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.7), 0 4px 12px -4px rgba(0, 0, 0, 0.5);
+  color: #ffffff;
+  font: 400 13px/1.35 "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(-6px);
+  transition: opacity 160ms cubic-bezier(.22, 1, .36, 1), transform 220ms cubic-bezier(.22, 1, .36, 1), visibility 0s linear 160ms;
+}
+
+.bo-apercu.est-ouverte {
+  pointer-events: auto;
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition-delay: 0s;
+}
+
+/* Petite pointe vers le lien survolé (sa hauteur est réglée en JS). */
+.bo-apercu-fleche {
+  position: absolute;
+  left: -6px;
+  width: 10px;
+  height: 10px;
+  margin-top: -5px;
+  border-left: 1px solid var(--bo-apercu-border);
+  border-bottom: 1px solid var(--bo-apercu-border);
+  background: var(--bo-apercu-bg);
+  transform: rotate(45deg);
+  transition: top 160ms cubic-bezier(.22, 1, .36, 1);
+}
+
+.bo-apercu-tete {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 2px 10px;
+  min-width: 0;
+}
+
+.bo-apercu-groupe {
+  flex: none;
+  color: var(--bo-apercu-accent);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.bo-apercu-titre {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* L'écran : fond sombre et reflet qui passe tant que la page n'est pas prête. */
+.bo-apercu-ecran {
+  position: relative;
+  width: var(--bo-apercu-l);
+  height: var(--bo-apercu-h);
+  overflow: hidden;
+  border: 1px solid var(--bo-apercu-border);
+  border-radius: 4px;
+  background:
+    linear-gradient(100deg, transparent 30%, rgba(235, 193, 242, 0.07) 50%, transparent 70%) 0 0 / 250% 100% no-repeat,
+    var(--bo-apercu-well);
+  animation: bo-apercu-reflet 1.3s linear infinite;
+}
+
+.bo-apercu.est-charge .bo-apercu-ecran,
+.bo-apercu.est-indisponible .bo-apercu-ecran {
+  animation: none;
+  background: var(--bo-apercu-well);
+}
+
+@keyframes bo-apercu-reflet {
+  from { background-position: 125% 0, 0 0; }
+  to   { background-position: -125% 0, 0 0; }
+}
+
+.bo-apercu-cadre {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1280px;
+  height: 800px;
+  border: 0;
+  background: #000000;
+  pointer-events: none;
+  transform: scale(0.28125);
+  transform-origin: 0 0;
+  opacity: 0;
+  transition: opacity 200ms ease-out;
+}
+
+.bo-apercu.est-charge .bo-apercu-cadre {
+  opacity: 1;
+}
+
+.bo-apercu-etat {
+  position: absolute;
+  inset: 0;
+  display: none;
+  place-items: center;
+  margin: 0;
+  padding: 24px;
+  color: var(--bo-apercu-muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.bo-apercu.est-indisponible .bo-apercu-etat {
+  display: grid;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bo-apercu,
+  .bo-apercu-fleche,
+  .bo-apercu-cadre {
+    transition: none;
+  }
+
+  .bo-apercu {
+    transform: none;
+  }
+
+  .bo-apercu-ecran {
+    animation: none;
+  }
+}
+
+/* Pas d'aperçu quand la barre passe en haut de la page. */
+@media (max-width: 860px) {
+  .bo-apercu {
+    display: none;
+  }
+}
