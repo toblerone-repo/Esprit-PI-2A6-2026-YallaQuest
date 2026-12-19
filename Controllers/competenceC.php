@@ -187,8 +187,8 @@ class CompetenceC {
         // Objectifs d'équilibre : ensemble, ils ne peuvent pas dépasser 100 % de l'XP.
         if ($pourcentage === '') {
             $errors['pourcentage'] = "L'objectif est obligatoire.";
-        } elseif (!preg_match('/^(?:100|[1-9]?\d)$/', $pourcentage)) {
-            $errors['pourcentage'] = "L'objectif doit être un nombre entier entre 0 et 100.";
+        } elseif (!preg_match('/^(?:100|[1-9]\d?)$/', $pourcentage)) {
+            $errors['pourcentage'] = "L'objectif doit être un nombre entier entre 1 et 100.";
         } else {
             $reste = 100 - $this->totalPourcentages($id);
             if ((int) $pourcentage > $reste) {
@@ -336,6 +336,94 @@ class CompetenceC {
     // Part réelle de l'XP du membre dans une compétence, en % (0 si aucune XP).
     public static function partReelle($xpCompetence, $totalXp) {
         return $totalXp > 0 ? round($xpCompetence * 100 / $totalXp, 1) : 0;
+    }
+
+    // [DARINE · ÉQUILIBRE] Une compétence est « à rattraper » ou « au-dessus » quand l'écart avec l'objectif
+    // atteint ECART_RELATIF de l'objectif (30 % : 4 % pour un objectif de 10 % est loin, 25 % pour 30 % ne l'est pas)
+    // et au moins ECART_MINIMUM points (pour ignorer les petits écarts sur les petits objectifs).
+    public const ECART_RELATIF = 0.3;
+    public const ECART_MINIMUM = 2;
+
+    // Position de la part réelle par rapport à l'objectif fixé par l'admin :
+    // ['etat' => 'retard' | 'avance' | 'ok', 'ecart' => points d'écart (positif)].
+    // Null tant que le membre n'a pas d'XP (tout serait en retard).
+    public static function etatObjectif($objectif, $part, $totalXp) {
+        if ($totalXp <= 0) {
+            return null;
+        }
+        $ecart = (float) $part - (float) $objectif;
+        $horsObjectif = abs($ecart) >= self::ECART_MINIMUM && abs($ecart) >= self::ECART_RELATIF * (float) $objectif;
+        $etat = !$horsObjectif ? 'ok' : ($ecart < 0 ? 'retard' : 'avance');
+        return ['etat' => $etat, 'ecart' => round(abs($ecart), 1)];
+    }
+
+    // [DARINE · ÉQUILIBRE] Score d'équilibre sur 100 : 100 = parts réelles identiques aux objectifs.
+    // On retire la moitié de la somme des écarts (un point pris à une compétence est un point donné à une autre).
+    // Null tant que le membre n'a pas d'XP.
+    public const SEUIL_EQUILIBRE = 90;   // à partir de ce score : « Aventurier équilibré »
+
+    public static function scoreEquilibre(array $progression, $totalXp) {
+        if ($totalXp <= 0 || empty($progression)) {
+            return null;
+        }
+        $ecarts = 0;
+        foreach ($progression as $competence) {
+            $ecarts += abs((float) ($competence['pourcentage'] ?? 0) - self::partReelle((int) $competence['xp_c'], $totalXp));
+        }
+        return max(0, min(100, (int) round(100 - $ecarts / 2)));
+    }
+
+    // Palier du score : titre affiché sous le chiffre.
+    public static function palierEquilibre($score) {
+        if ($score >= self::SEUIL_EQUILIBRE) {
+            return 'Aventurier équilibré';
+        }
+        if ($score >= 75) {
+            return 'Harmonieux';
+        }
+        return $score >= 50 ? 'En chemin' : 'Déséquilibré';
+    }
+
+    // Conseil : la compétence la plus en retard sur son objectif (null si aucune n'est à rattraper).
+    public static function competenceAConseiller(array $progression, $totalXp) {
+        $choix = null;
+        $plusGrandRetard = 0;
+        foreach ($progression as $competence) {
+            $etat = self::etatObjectif($competence['pourcentage'] ?? 0, self::partReelle((int) $competence['xp_c'], $totalXp), $totalXp);
+            if ($etat !== null && $etat['etat'] === 'retard' && $etat['ecart'] > $plusGrandRetard) {
+                $plusGrandRetard = $etat['ecart'];
+                $choix = $competence['nom'];
+            }
+        }
+        return $choix;
+    }
+
+    // ==============================================================
+    // [DARINE · ÉQUILIBRE] Back-office : compétences le plus souvent « à rattraper »
+    // ==============================================================
+
+    // Pour chaque compétence : nombre de membres (avec de l'XP) pour qui elle est « à rattraper »
+    // (même règle que etatObjectif() : retard d'au moins ECART_MINIMUM points et ECART_RELATIF de l'objectif). Trié du plus fréquent au moins fréquent.
+    public function competencesARattraper() {
+        $sql = "SELECT c.nom, c.pourcentage,
+                       SUM(c.pourcentage - COALESCE(e.xp_c, 0) * 100 / u.total_xp >= GREATEST(:minimum, :relatif * c.pourcentage)) AS membres,
+                       COUNT(u.id_utilisateur) AS total_membres
+                FROM competence c
+                CROSS JOIN utilisateur u
+                LEFT JOIN exp_competence e ON e.id_competence = c.id_competence AND e.id_utilisateur = u.id_utilisateur
+                WHERE u.role = 'user' AND u.total_xp > 0
+                GROUP BY c.id_competence, c.nom, c.pourcentage
+                ORDER BY membres DESC, c.nom ASC";
+        $db = config::getConnexion();
+        try {
+            $query = $db->prepare($sql);
+            $query->execute(['minimum' => self::ECART_MINIMUM, 'relatif' => self::ECART_RELATIF]);
+            return $query->fetchAll();
+        } catch (PDOException $e) {
+            error_log('SQL compétence : ' . $e->getMessage());
+            http_response_code(500);
+            die('Une erreur est survenue lors du traitement des données.');
+        }
     }
 
     // ==============================================================
