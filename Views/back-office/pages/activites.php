@@ -17,6 +17,7 @@ $csrfToken = AuthController::getCsrfToken();
 require_once __DIR__ . '/../../../Controllers/activiteQueteC.php';
 require_once __DIR__ . '/../../../Controllers/typeActC.php';
 require_once __DIR__ . '/../../../Controllers/realiserC.php';
+require_once __DIR__ . '/../../../Controllers/abandonC.php';
 
 $activiteC = new ActiviteQueteC();
 $typeActC = new TypeActC();
@@ -80,6 +81,12 @@ $pagesRealisations = max(1, (int) ceil($totalRealisations / $parPage));
 $pageRealisations = isset($_GET['page_r']) && is_string($_GET['page_r']) && ctype_digit($_GET['page_r']) ? min(max(1, (int) $_GET['page_r']), $pagesRealisations) : 1;
 $dernieres = $realiserC->dernieresRealisations($parPage, ($pageRealisations - 1) * $parPage);
 
+/* ---------- Détection des abandons (consultation) ---------- */
+// Filtre : durée d'inactivité (3, 7, 15 ou 30 jours), 7 par défaut.
+$joursAbandon = isset($_GET['jours']) && is_string($_GET['jours']) && ctype_digit($_GET['jours'])
+    && in_array((int) $_GET['jours'], AbandonC::DUREES, true) ? (int) $_GET['jours'] : 7;
+$abandons = (new AbandonC())->abandons($joursAbandon);
+
 function e($valeur): string {
     return htmlspecialchars((string) $valeur, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
@@ -131,7 +138,10 @@ require_once __DIR__ . '/../partials/head.php';
       <p class="journal-sous-titre">Journal d'activité</p>
       <h1>Activités</h1>
     </div>
-    <a class="journal-bouton journal-principal" href="#formulaire">+ Nouvelle activité</a>
+    <div class="journal-actions">
+      <a class="journal-bouton" href="#abandons">Détection des abandons</a>
+      <a class="journal-bouton journal-principal" href="#formulaire">+ Nouvelle activité</a>
+    </div>
   </div>
 
   <?php if ($message): ?>
@@ -298,6 +308,60 @@ require_once __DIR__ . '/../partials/head.php';
       </table>
     </div>
     <?= pagination('page_m', $pageAvancement, $pagesAvancement, '#avancement') ?>
+    <?php endif; ?>
+  </section>
+
+  <!-- Eya : détection des abandons (consultation seulement) -->
+  <section class="journal-panneau" id="abandons">
+    <div class="journal-entete-panneau">
+      <h2>Détection des abandons</h2>
+      <p class="journal-aide"><?= count($abandons) ?> quête(s) sans activité validée depuis au moins <?= $joursAbandon ?> jours</p>
+    </div>
+
+    <form class="journal-filtres" action="activites.php#abandons" method="get">
+      <?php foreach (['id_quete', 'q', 'membre', 'etat'] as $garde): ?>
+      <?php if (isset($_GET[$garde]) && is_string($_GET[$garde]) && $_GET[$garde] !== ''): ?><input type="hidden" name="<?= $garde ?>" value="<?= e($_GET[$garde]) ?>"><?php endif; ?>
+      <?php endforeach; ?>
+      <div class="journal-champ">
+        <label for="filtre-jours">Inactif depuis</label>
+        <select id="filtre-jours" name="jours">
+          <?php foreach (AbandonC::DUREES as $duree): ?>
+          <option value="<?= $duree ?>"<?= $duree === $joursAbandon ? ' selected' : '' ?>><?= $duree ?> jours ou plus</option>
+          <?php endforeach; ?>
+        </select>
+      </div>
+      <button type="submit" class="journal-bouton journal-principal">Filtrer</button>
+    </form>
+
+    <p class="journal-aide">Quête commencée et non validée, sans aucune activité validée depuis la durée choisie (ou depuis son début si aucune activité n'a été faite).</p>
+
+    <?php if (!$abandons): ?>
+    <p class="journal-vide">Aucun abandon détecté : tous les membres ont validé une activité au cours des <?= $joursAbandon ?> derniers jours.</p>
+    <?php else: ?>
+    <div class="journal-tableau">
+      <table>
+        <tr>
+          <th>Membre</th>
+          <th>Quête abandonnée</th>
+          <th>Début</th>
+          <th>Dernière activité</th>
+          <th>Inactif depuis</th>
+          <th>Progression</th>
+          <th>Statut</th>
+        </tr>
+        <?php foreach ($abandons as $ab): ?>
+        <tr>
+          <td><strong><?= e($ab['prenom'] . ' ' . $ab['nom']) ?></strong><?= ($ab['pseudo'] ?? '') !== '' ? ' <span class="journal-aide">(' . e($ab['pseudo']) . ')</span>' : '' ?></td>
+          <td><?= e($ab['titre']) ?></td>
+          <td><?= journalDate($ab['date_debut']) ?></td>
+          <td><?= $ab['derniere_activite'] ? journalDate($ab['derniere_activite']) : '<span class="journal-aide">Aucune</span>' ?></td>
+          <td><span class="journal-nombre"><?= $ab['jours_inactivite'] ?></span> jours</td>
+          <td><?= $ab['terminees'] ?>/<?= $ab['total'] ?> activités</td>
+          <td><span class="journal-statut <?= $ab['expiree'] ? 'journal-expiree' : 'journal-en-cours' ?>"><?= $ab['expiree'] ? 'Expirée le ' . journalDate($ab['date_fin']) : 'En cours' ?></span></td>
+        </tr>
+        <?php endforeach; ?>
+      </table>
+    </div>
     <?php endif; ?>
   </section>
 

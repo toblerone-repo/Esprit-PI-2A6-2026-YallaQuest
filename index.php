@@ -33,6 +33,13 @@ if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELE
 // Les vues appelées par ce routeur vérifient cette constante (accès direct interdit).
 define('YQ_ROUTEUR', true);
 
+// Intégration : CAPTCHA puzzle de la connexion et de l'inscription (n'a pas besoin de la base).
+// index.php?action=captcha&op=new|verify : réponses JSON, POST protégés par le contrôle CSRF ci-dessus.
+require_once __DIR__ . '/Controllers/CaptchaController.php';
+if (($_GET['action'] ?? null) === 'captcha') {
+    CaptchaController::handle(is_string($_GET['op'] ?? null) ? $_GET['op'] : '');
+}
+
 $authController = new AuthController();
 $action = is_string($_GET['action'] ?? null) ? $_GET['action'] : 'accueil';
 
@@ -55,7 +62,10 @@ switch ($action) {
         $sessionExpiree = isset($_GET['expire']);
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $email = is_string($_POST['email'] ?? null) ? trim($_POST['email']) : '';
-            $errors = $authController->login($_POST);
+            // Intégration : le jeton du CAPTCHA (usage unique) est vérifié avant l'e-mail et le mot de passe.
+            $errors = CaptchaController::consumeToken($_POST['captcha_token'] ?? null)
+                ? $authController->login($_POST)
+                : [CaptchaController::MESSAGE_FORMULAIRE];
             if (empty($errors)) {
                 // Admin : directement au back-office (liste des aventuriers) ; utilisateur : son espace.
                 if (($_SESSION['role'] ?? '') === 'admin') {

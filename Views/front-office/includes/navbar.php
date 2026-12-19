@@ -17,6 +17,7 @@ $navbarPages = [
 ];
 $navbarAlias = [
     'modifier-profil.php' => 'page-profil.php',
+    'smart-journal.php'   => 'journal.php',   // Eya : le Smart Journal fait partie du journal
 ];
 $navbarCurrent = basename($_SERVER['SCRIPT_NAME'] ?? '');
 $navbarCurrent = $navbarAlias[$navbarCurrent] ?? $navbarCurrent;

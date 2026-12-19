@@ -8,6 +8,7 @@ $cspNonce = bin2hex(random_bytes(16));
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET' && !AuthController::verifyCsrfToken($_POST['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null)) { http_response_code(403); exit('Jeton de sécurité invalide.'); }
 
 include_once __DIR__ . '/../../../Controllers/utilisateurC.php';
+require_once __DIR__ . '/../../../Controllers/CaptchaController.php';
 
 // Déjà connecté : pas besoin de créer un compte.
 if (UtilisateurC::isAuthenticated()) {
@@ -21,8 +22,13 @@ $errors = [];
 $old = [];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $utilisateurC = new UtilisateurC();
-    $errors = $utilisateurC->register($_POST);
+    // CAPTCHA puzzle : jeton à usage unique vérifié avant toute validation ou écriture en base.
+    if (!CaptchaController::consumeToken($_POST['captcha_token'] ?? null)) {
+        $errors = [CaptchaController::MESSAGE_FORMULAIRE];
+    } else {
+        $utilisateurC = new UtilisateurC();
+        $errors = $utilisateurC->register($_POST);
+    }
 
     // Valeurs réaffichées en cas d'erreur (jamais les mots de passe)
     $old = [
@@ -46,6 +52,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= htmlspecialchars($pageTitle, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></title>
     <link rel="stylesheet" href="../../css/front-objectifs-styles.css">
+    <link rel="stylesheet" href="../../css/yq-captcha.css">
 </head>
 <body>
     <main class="auth">
@@ -97,6 +104,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             <label for="confirmer_mot_de_passe">Confirmer le mot de passe</label>
                             <input class="input" type="password" id="confirmer_mot_de_passe" name="confirmer_mot_de_passe" autocomplete="new-password" required>
                         </div>
+                        <div class="full"><?php include __DIR__ . '/../includes/captcha.php'; // CAPTCHA puzzle ?></div>
                         <div class="full"><button type="submit" class="btn primary block">Créer mon compte</button></div>
                     </div>
                 </form>
@@ -109,5 +117,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <script nonce="<?= htmlspecialchars($cspNonce, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="../../js/ui.js"></script>
 <script nonce="<?= htmlspecialchars($cspNonce, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="../../js/regex.js"></script>
 <script nonce="<?= htmlspecialchars($cspNonce, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="../../js/validation.js"></script>
+<script nonce="<?= htmlspecialchars($cspNonce, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="../../js/yq-captcha.js"></script>
 </body>
 </html>

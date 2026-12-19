@@ -168,6 +168,8 @@ function journalObjectif(array $activite): string {
     <p class="journal-sous-titre">Journal d'activité</p>
     <h1>Mon journal</h1>
     <p>Termine tes quêtes étape par étape : chaque activité réalisée fait avancer ta progression.</p>
+    <!-- Eya : accès au Smart Journal (calendrier heatmap et bilan hebdomadaire) -->
+    <p class="journal-acces-smart"><a class="journal-bouton journal-principal" href="smart-journal.php">Ouvrir le Smart Journal</a></p>
   </section>
 
   <?php if ($message): ?>

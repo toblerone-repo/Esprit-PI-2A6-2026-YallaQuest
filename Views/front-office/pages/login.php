@@ -35,6 +35,7 @@ $email = $email ?? '';
     <title><?= htmlspecialchars($pageTitle, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></title>
     <link rel="stylesheet" href="../../css/front-objectifs-styles.css">
     <link rel="stylesheet" href="../../css/session-timeout.css">
+    <link rel="stylesheet" href="../../css/yq-captcha.css">
 </head>
 <body>
     <main class="auth">
@@ -68,6 +69,7 @@ $email = $email ?? '';
                         <label for="mot_de_passe">Mot de passe</label>
                         <input class="input" type="password" id="mot_de_passe" name="mot_de_passe" autocomplete="current-password">
                     </div>
+                    <?php include __DIR__ . '/../includes/captcha.php'; // CAPTCHA puzzle (jeton vérifié par index.php) ?>
                     <button type="submit" class="btn primary block">Se connecter</button>
                 </form>
 
@@ -79,5 +81,6 @@ $email = $email ?? '';
 <script nonce="<?= htmlspecialchars($cspNonce ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="../../js/regex.js"></script>
 <script nonce="<?= htmlspecialchars($cspNonce ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="../../js/ui.js"></script>
 <script nonce="<?= htmlspecialchars($cspNonce ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="../../js/validation.js"></script>
+<script nonce="<?= htmlspecialchars($cspNonce ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="../../js/yq-captcha.js"></script>
 </body>
 </html>
