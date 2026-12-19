@@ -16,12 +16,13 @@
   flex-direction: column;
   min-height: 100svh;
   margin: 0;
-  /* Fond fixe : rose des vents en haut à droite, carte du ciel en bas à gauche (juste après la barre
-     latérale, qui est fixe et large de 232 px), sur le noir pur des deux images. */
+  /* Fond fixe, sur le noir pur des images : orbites et rose des vents en haut (bande à droite de la
+     barre latérale, fixe et large de 232 px), carte du ciel en bas à gauche, heaume de chat en bas à droite. */
   --bo-fond-gauche: 232px;
   background:
-    url(../img/back-office/fond-boussole.webp) right top / min(1074px, 100%) auto no-repeat fixed,
-    url(../img/back-office/fond-carte-celeste.webp) left var(--bo-fond-gauche) bottom 0 / 344px auto no-repeat fixed,
+    url(../img/back-office/fond-heaume-chat.webp) right bottom / clamp(280px, 34vw, 560px) auto no-repeat fixed,
+    url(../img/back-office/fond-boussole.webp) right top / min(1344px, calc(100% - var(--bo-fond-gauche))) auto no-repeat fixed,
+    url(../img/back-office/fond-carte-celeste.webp) left var(--bo-fond-gauche) bottom 0 / 382px auto no-repeat fixed,
     var(--ground);
   color: var(--text);
   font-family: var(--font);
