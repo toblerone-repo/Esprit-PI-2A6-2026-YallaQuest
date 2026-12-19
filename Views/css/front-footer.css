@@ -43,12 +43,12 @@
 }
 
 .yq-front-footer .yq-front-footer-logo {
+  /* Écusson YallaQuest (autocollant détouré, fond transparent). */
   display: block;
-  width: 64px;
-  height: 64px;
-  border: 1px solid var(--ground);
-  border-radius: 14px;
-  object-fit: cover;
+  width: 132px;
+  height: auto;
+  transform: rotate(-4deg);
+  filter: drop-shadow(0 6px 10px color-mix(in srgb, var(--ground) 22%, transparent));
 }
 .yq-front-footer .yq-front-footer-motto { max-width: 22ch; margin: 18px 0 0; color: inherit; font: 600 18px/1.25 var(--cond); letter-spacing: .02em; text-wrap: balance; }
 

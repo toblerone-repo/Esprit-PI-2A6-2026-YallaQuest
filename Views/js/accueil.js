@@ -95,9 +95,6 @@
                 scrollTrigger: { trigger: image.parentElement, start: function () { return image.parentElement.offsetTop > innerHeight ? 'top bottom' : 'top top'; }, end: 'bottom top', scrub: true }
             });
         });
-        gsap.fromTo('[data-yq-glisse]', { yPercent: 0 }, {
-            yPercent: -15, ease: 'none', scrollTrigger: { trigger: '.yq-ac-bandeau', start: 'top bottom', end: 'bottom top', scrub: true }
-        });
         gsap.fromTo('[data-yq-derive]', { xPercent: 4 }, {
             xPercent: -4, ease: 'none', scrollTrigger: { trigger: '.yq-ac-faq', start: 'top bottom', end: 'bottom top', scrub: true }
         });

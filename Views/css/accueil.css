@@ -59,20 +59,20 @@
   top: 0;
   left: 50%;
   z-index: -2;
-  width: max(1760px, 122%);
+  /* Illustration déjà sombre : pleine opacité, pleine largeur pour garder les deux mains dans le cadre. */
+  width: max(1100px, 100%);
   max-width: none;
-  opacity: .42;
   translate: -50% 0;
-  -webkit-mask-image: linear-gradient(to bottom, var(--ground) 55%, transparent 96%);
-  mask-image: linear-gradient(to bottom, var(--ground) 55%, transparent 96%);
+  -webkit-mask-image: linear-gradient(to bottom, var(--ground) 72%, transparent 99%);
+  mask-image: linear-gradient(to bottom, var(--ground) 72%, transparent 99%);
 }
 .yq-ac-heros::before {
   position: absolute;
   inset: 0;
   z-index: -1;
   background:
-    radial-gradient(52% 340px at 50% 330px, color-mix(in srgb, var(--ground) 72%, transparent), transparent),
-    linear-gradient(to bottom, var(--ground) 40px, transparent 220px, transparent 60%, var(--ground));
+    radial-gradient(40% 260px at 50% 330px, color-mix(in srgb, var(--ground) 55%, transparent), transparent),
+    linear-gradient(to bottom, color-mix(in srgb, var(--ground) 70%, transparent), transparent 160px, transparent 60%, var(--ground));
   content: "";
 }
 .yq-ac-heros-texte { padding-top: calc(var(--yq-nav-h) + clamp(56px, 9vw, 112px)); text-align: center; }
@@ -116,8 +116,9 @@
 .yq-ac-niveaux { background: var(--night); padding-top: 0; }
 .yq-ac-puces { display: flex; gap: 10px; margin-bottom: 28px; padding: 0; list-style: none; }
 .yq-ac-puces li { padding: 3px 6px; border: 1px solid var(--accent); border-radius: 1px; color: var(--accent); font: 600 15px/1 var(--cond); letter-spacing: .02em; text-transform: uppercase; }
-.yq-ac-bandeau { height: clamp(300px, 33vw, 380px); margin: 24px 0 24px; overflow: hidden; border-radius: 3px; background: var(--accent); }
-.yq-ac-bandeau img { width: 100%; height: 118%; object-fit: cover; object-position: 50% 0; }
+/* Les trois arches : l'image entière, sans recadrage (ses bords sombres se fondent dans la section). */
+.yq-ac-bandeau { margin: 24px 0; overflow: hidden; border-radius: 3px; background: var(--night); }
+.yq-ac-bandeau img { width: 100%; height: auto; }
 .yq-ac-choix { display: none; }
 .yq-ac-tableau { overflow-x: auto; }
 .yq-ac-tableau table { width: 100%; min-width: 640px; border-collapse: collapse; table-layout: fixed; font-size: 15px; line-height: 1.4; text-align: left; }
@@ -175,9 +176,22 @@
 .yq-ac-faq details p { padding: 0 48px 32px 0; color: var(--text-soft); font-size: 17px; line-height: 1.55; }
 
 /* ---------- image finale, fondue dans le pied de page ---------- */
-.yq-ac-final { height: clamp(320px, 50vw, 720px); overflow: hidden; background: var(--accent); }
-.yq-ac-final img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 10%; }
+/* L'image sort du fond des questions (haut) et se dissout dans l'aplat lilas du pied de page (bas) :
+   le cadre reprend ces deux couleurs, la parallaxe ne découvre donc jamais de bord. */
+.yq-ac-final { height: clamp(320px, 50vw, 720px); overflow: hidden; background: linear-gradient(var(--night) 50%, var(--accent) 50%); }
+.yq-ac-final img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 10%;
+  /* Haut : l'image sort du fond sombre des questions. Bas : elle finit déjà sur le lilas du pied de page. */
+  -webkit-mask-image: linear-gradient(transparent, var(--ground) 22%);
+  mask-image: linear-gradient(transparent, var(--ground) 22%);
+}
 .yq-ac .yq-front-footer-inner { padding-top: 0; }
+/* Accueil : pas de filigrane gris, le mot YallaQuest de l'image suffit. */
+.yq-ac .yq-front-footer-filigrane { display: none; }
+
 
 /* ---------- largeurs ---------- */
 @media (max-width: 1024px) {
@@ -205,10 +219,11 @@
   .yq-js table[data-niveau="2"] [data-col]:not([data-col="2"]) { display: none; }
 }
 @media (max-width: 600px) {
-  .yq-ac-heros-fond { width: 1060px; }
-  /* Tiers exact de l'image : la trame de points reste nette. */
+  .yq-ac-heros-fond { width: 900px; }
+  /* Mobile : bandeau de hauteur fixe, l'image recadrée autour du chat. */
   .yq-ac-final { height: 400px; }
-  .yq-ac-final img { width: 800px; max-width: none; height: auto; margin-left: calc(50% - 400px); }
+  /* Mobile : le chat est à droite de l'image, on recadre autour de lui. */
+  .yq-ac-final img { width: 760px; max-width: none; height: auto; margin-left: calc(50% - 500px); }
   .yq-ac-modules-grille { grid-template-columns: minmax(0, 1fr); }
   .yq-ac-module:not(:last-child) { margin-bottom: 72px; }
   .yq-ac-fenetre { border-width: 2px; border-radius: 10px; }

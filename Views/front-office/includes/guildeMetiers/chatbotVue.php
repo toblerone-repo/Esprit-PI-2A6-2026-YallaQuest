@@ -14,7 +14,7 @@ $t = $totems[$totemMembre];
 ?>
 <button type="button" class="gchat-bouton" id="gchat-bouton" aria-expanded="false" aria-controls="gchat">
   <span class="gchat-bouton-socle" aria-hidden="true"><img id="gchat-bouton-img" src="<?= $e($t['image']) ?>" alt="" width="128" height="128"></span>
-  <span class="gchat-bouton-texte"><span class="gchat-bouton-petit">Assistant</span> <span id="gchat-bouton-nom"><?= $e($t['nom']) ?></span></span>
+  <span class="gchat-bouton-texte"><span class="gchat-bouton-petit">Assistant · Guildes</span> <span id="gchat-bouton-nom"><?= $e($t['nom']) ?></span></span>
 </button>
 <section class="panel gchat" id="gchat" role="dialog" aria-labelledby="gchat-titre" data-etat="ecoute" data-csrf="<?= $e($csrfToken) ?>"
          data-totem="<?= $e($totemMembre) ?>" data-totem-membre="<?= $e($totemMembre) ?>" data-module="../../lib/model-viewer/model-viewer.min.js" data-lenis-prevent hidden>

@@ -1,0 +1,157 @@
+/* Guildes · page d'introduction (Views/front-office/pages/guildes-decouvrir.php).
+   Même rythme que l'accueil (accueil.css) : titres Playfair, étiquettes « #n · », boutons à angle léger.
+   Couleurs, polices et mesures : yq-tokens.css. Nuances par color-mix() uniquement. */
+
+.yq-gd { margin: 0; background: var(--ground); color: var(--text); font: 400 16px/1.5 var(--font); -webkit-font-smoothing: antialiased; }
+.yq-gd *, .yq-gd *::before, .yq-gd *::after { box-sizing: border-box; }
+.yq-gd main { overflow-x: clip; outline: 0; }
+:where(.yq-gd main) :where(h1, h2, h3, p) { margin: 0; }
+:where(.yq-gd main) img { display: block; max-width: 100%; height: auto; }
+.yq-gd ::selection { background: var(--accent); color: var(--ground); }
+.yq-gd main :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 2px; }
+
+.yq-gd-cadre { width: min(var(--yq-shell), 100% - 2 * var(--yq-gutter)); margin-inline: auto; }
+.yq-gd-evitement { position: fixed; top: -80px; left: 16px; z-index: 950; padding: 12px 16px; border-radius: var(--yq-radius); background: var(--accent); color: var(--ground); font-weight: 600; }
+.yq-gd-evitement:focus { top: 14px; outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* Barre : posée sur le héros (transparente tant qu'on n'a pas défilé, règle de yq-pages.css). */
+.yq-gd .yq-community-navbar { margin-bottom: calc(-1 * var(--yq-nav-h)); }
+
+/* ---------- typographie ---------- */
+.yq-gd h1, .yq-gd main h2, .yq-gd main h3 { font-family: var(--display); font-weight: 400; text-wrap: balance; }
+.yq-gd h1 { font-size: clamp(2.9rem, 8.4vw, 7.25rem); line-height: 1.02; letter-spacing: -.035em; }
+.yq-gd h1 span { display: block; }
+.yq-gd main h2 { font-size: clamp(2.6rem, 5.6vw, 4.75rem); line-height: 1.06; letter-spacing: -.035em; }
+.yq-gd main h3 { font-size: clamp(1.7rem, 2.6vw, 2.2rem); line-height: 1.12; letter-spacing: -.025em; }
+.yq-gd-etiquette { color: var(--text-soft); font: 600 15px/1.3 var(--cond); letter-spacing: .07em; text-transform: uppercase; }
+.yq-gd-texte { color: var(--text-soft); }
+.yq-gd-intro { max-width: 46em; margin-top: 16px; color: var(--text-soft); font-size: 17px; }
+.yq-gd-intro strong { color: var(--text); font-weight: 600; }
+
+/* Titre suivi d'une petite icône en pixels, comme un exposant. */
+.yq-gd-titre-icone { display: inline-flex; align-items: flex-start; gap: .18em; }
+.yq-gd-icone { flex: none; width: 28px; height: 28px; margin-top: .2em; fill: var(--accent); }
+
+/* ---------- boutons, liens, badges ---------- */
+.yq-gd-bouton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--accent);
+  border-radius: var(--yq-radius);
+  background: var(--accent);
+  color: var(--ground);
+  font: 600 15px/1.2 var(--font);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+.yq-gd-bouton:hover { border-color: var(--pink); background: var(--pink); color: var(--ground); }
+.yq-gd-bouton:active { transform: translateY(1px); }
+.yq-gd-bouton-contour { border-color: var(--muted); background: transparent; color: var(--text); }
+.yq-gd-bouton-contour:hover { border-color: var(--accent); background: transparent; color: var(--accent); }
+.yq-gd-lien { color: var(--text); font-weight: 500; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent) 60%, transparent); text-decoration-thickness: 1px; text-underline-offset: 5px; transition: color .15s ease; }
+.yq-gd-lien:hover { color: var(--accent); }
+.yq-gd-badge { display: inline-block; padding: 4px 7px; border-radius: 2px; background: var(--gold); color: var(--ground); font: 600 14px/1 var(--cond); letter-spacing: .04em; text-transform: uppercase; }
+
+/* Emplacement d'image en attente du fichier : même format, aplat lilas sombre, nom de l'emplacement au centre. */
+.yq-gd-vide { display: grid; place-items: center; width: 100%; height: 100%; background: var(--accent-soft); }
+.yq-gd-vide span { padding: 6px 10px; border: 1px dashed color-mix(in srgb, var(--accent) 45%, transparent); color: var(--accent); font: 600 14px/1 var(--cond); letter-spacing: .08em; text-transform: uppercase; }
+
+/* ---------- héros : l'illustration couvre la bande et part du bord gauche, le titre aligné à droite par-dessus ---------- */
+/* Fond du héros : la teinte du fond de l'illustration (la nuit, à peine éclaircie), pour qu'aucune couture ne se voie. */
+.yq-gd-heros { --yq-gd-fond: color-mix(in srgb, var(--night) 97%, var(--text)); position: relative; display: grid; grid-template-columns: minmax(0, 60fr) minmax(0, 40fr); min-height: clamp(640px, 100svh, 980px); isolation: isolate; overflow: hidden; background: var(--yq-gd-fond); }
+.yq-gd-heros-media { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
+.yq-gd-heros-media > :is(img, .yq-gd-vide) { position: absolute; top: -5%; left: 0; width: 100%; height: 110%; max-width: none; object-fit: cover; object-position: left top; }
+.yq-gd-heros-media > .yq-gd-vide { width: 60%; }
+/* Lisibilité du titre et raccord avec la page : voile à droite, sous la barre en haut, vers la nuit en bas. */
+.yq-gd-heros-media::after {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to right, transparent 48%, color-mix(in srgb, var(--yq-gd-fond) 80%, transparent) 66%, var(--yq-gd-fond) 82%),
+    linear-gradient(to bottom, color-mix(in srgb, var(--night) 70%, transparent), transparent 180px, transparent 58%, color-mix(in srgb, var(--ground) 55%, transparent) 82%, var(--ground));
+  content: "";
+  pointer-events: none;
+}
+.yq-gd-heros-texte { grid-column: 2; }
+.yq-gd-heros-texte { display: flex; flex-direction: column; align-items: flex-end; justify-content: flex-end; padding: calc(var(--yq-nav-h) + 48px) var(--yq-gutter) clamp(56px, 9vh, 104px) 0; text-align: right; }
+.yq-gd-chapo { max-width: 24em; margin-top: 28px; color: var(--text-soft); font-size: clamp(17px, 1.3vw, 19px); font-weight: 500; text-wrap: balance; }
+.yq-gd-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 28px; }
+
+/* ---------- sections ---------- */
+.yq-gd-section { padding-block: clamp(80px, 10vw, 140px); }
+.yq-gd-section + .yq-gd-section { padding-top: 0; }
+.yq-gd main [id] { scroll-margin-top: calc(var(--yq-nav-h) + 24px); }
+
+/* Le concept : trois colonnes, chacune avec son image carrée. */
+.yq-gd-colonnes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 40px; margin-top: 48px; }
+.yq-gd-colonne { display: grid; grid-row: span 4; grid-template-rows: subgrid; align-content: start; }
+.yq-gd-colonne h3 { margin-top: 10px; }
+.yq-gd-colonne .yq-gd-texte { margin-top: 14px; }
+.yq-gd-carre { align-self: start; margin-top: 28px; aspect-ratio: 1; overflow: hidden; border-radius: 3px; }
+.yq-gd-carre img { width: 100%; height: 100%; object-fit: cover; }
+
+/* Fonder ta guilde : titre et bouton sur la même ligne, puis l'image panoramique. */
+.yq-gd-entete { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px 24px; }
+.yq-gd-entete .yq-gd-bouton { margin-top: .6em; }
+.yq-gd-large { margin-top: 40px; aspect-ratio: 7 / 3; overflow: hidden; border-radius: 3px; }
+.yq-gd-large > :is(img, .yq-gd-vide) { width: 100%; height: 100%; object-fit: cover; scale: 1.14; }
+
+/* Les deux choix : cartes entièrement cliquables. Sous le héros, la page est noire (--ground). */
+.yq-gd-cartes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; margin-top: 48px; }
+.yq-gd-carte { position: relative; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--border); border-radius: var(--yq-radius-card); background: var(--surface); transition: border-color .2s ease; }
+.yq-gd-carte-mise { border-color: color-mix(in srgb, var(--gold) 55%, var(--border)); }
+.yq-gd-carte-image { position: relative; aspect-ratio: 4 / 3; overflow: hidden; }
+.yq-gd-carte-image > :is(img, .yq-gd-vide) { width: 100%; height: 100%; object-fit: cover; transition: transform .7s var(--yq-ease); }
+.yq-gd-carte-image .yq-gd-badge { position: absolute; top: 16px; left: 16px; z-index: 1; }
+.yq-gd-carte-corps { position: relative; display: flex; flex: 1; flex-direction: column; gap: 10px; padding: 24px 72px 28px 28px; }
+.yq-gd-carte-corps > p:not(.yq-gd-etiquette):not(.yq-gd-texte) { margin-top: 4px; }
+.yq-gd-carte h3 a { color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+.yq-gd-etendu::after { position: absolute; inset: 0; z-index: 1; content: ""; }
+.yq-gd-etendu:focus-visible { outline: 0; }
+.yq-gd-carte:has(.yq-gd-etendu:focus-visible) { outline: 2px solid var(--accent); outline-offset: 4px; }
+.yq-gd-dessus { position: relative; z-index: 2; }
+.yq-gd-fleche { position: absolute; right: 28px; bottom: 26px; color: var(--accent); font: 400 28px/1 var(--font); transition: translate .25s var(--yq-ease); }
+.yq-gd-carte:hover { border-color: var(--accent); }
+.yq-gd-carte:hover h3 { color: var(--accent); }
+.yq-gd-carte:hover .yq-gd-carte-image > :is(img, .yq-gd-vide) { transform: scale(1.04); }
+.yq-gd-carte:hover .yq-gd-fleche { translate: 6px 0; }
+
+/* ---------- tablette ---------- */
+@media (max-width: 1024px) {
+  .yq-gd-heros { grid-template-columns: minmax(0, 52fr) minmax(0, 48fr); }
+  .yq-gd-colonnes { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; }
+  .yq-gd-colonne:not(:nth-last-child(-n + 1)) { margin-bottom: 72px; }
+  .yq-gd-cartes { gap: 24px; }
+}
+
+/* ---------- téléphone : l'image au-dessus (recadrée sur les personnages), le texte dessous, aligné à gauche ---------- */
+@media (max-width: 900px) {
+  .yq-gd-heros { grid-template-columns: minmax(0, 1fr); min-height: 0; background: var(--ground); }
+  .yq-gd-heros-media { position: relative; inset: auto; z-index: 0; aspect-ratio: 16 / 10; }
+  .yq-gd-heros-media > :is(img, .yq-gd-vide) { width: 100%; object-position: 30% top; }
+  .yq-gd-heros-texte { grid-column: 1; }
+  .yq-gd-heros-media::after { background: linear-gradient(to right, transparent 55%, var(--ground)), linear-gradient(to bottom, color-mix(in srgb, var(--night) 75%, transparent), transparent 120px, transparent 70%, var(--ground)); }
+  .yq-gd-heros-texte { align-items: flex-start; padding: 8px var(--yq-gutter) 64px; text-align: left; }
+  .yq-gd-actions { justify-content: flex-start; }
+}
+@media (max-width: 760px) {
+  .yq-gd-cartes { grid-template-columns: minmax(0, 1fr); }
+  .yq-gd-large { aspect-ratio: 3 / 2; }
+  .yq-gd-large > :is(img, .yq-gd-vide) { object-position: 68% center; }   /* téléphone : recadré sur la main et le sceau */
+}
+@media (max-width: 600px) {
+  .yq-gd-heros-media { aspect-ratio: 4 / 3.4; }
+  .yq-gd-colonnes { grid-template-columns: minmax(0, 1fr); }
+  .yq-gd-colonne:not(:last-child) { margin-bottom: 64px; }
+  .yq-gd-carte-corps { padding: 20px 60px 24px 20px; }
+  .yq-gd-fleche { right: 20px; bottom: 22px; }
+  .yq-gd-icone { width: 22px; height: 22px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yq-gd main *, .yq-gd main *::before, .yq-gd main *::after { transition: none !important; animation: none !important; }
+}

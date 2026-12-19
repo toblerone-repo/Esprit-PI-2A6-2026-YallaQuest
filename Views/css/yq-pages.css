@@ -39,11 +39,11 @@
     pointer-events: none;
   }
 }
-:root:not([data-yq-page="guildes"]) body:not(.yq-ac) .yq-community-navbar:not([data-scrolled], [data-panneau], :has([open])) { background: transparent; }
+:root body:not(.yq-ac) .yq-community-navbar:not([data-scrolled], [data-panneau], :has([open])) { background: transparent; }
 
 /* ---------- héros : une illustration par rubrique, tramée en lilas sur le noir ---------- */
 :root body:is(.page-quetes-programmation, .page-profil, .page-modifier-profil, :has(> :is(.journal-page, .competences-page, .auth)), :has(.objectif-assistant-launch), :has(> .yq-community-front)) {
-  --yq-fond: url(../img/landing/fond-profil.webp);
+  --yq-fond: url(../img/landing/fond-profil.webp?v=2);
   background:
     linear-gradient(to bottom, color-mix(in srgb, var(--ground) 60%, transparent), color-mix(in srgb, var(--ground) 66%, transparent) 320px, var(--ground) 660px) no-repeat,
     var(--yq-fond) 50% -60px / 1760px auto no-repeat,
@@ -52,20 +52,29 @@
 }
 :root body.page-quetes-programmation { --yq-fond: url(../img/landing/heros.webp); }
 :root body:has(> .auth):not(.page-modifier-profil) { --yq-fond: url(../img/landing/heros.webp); }
-:root body:has(> .journal-page) { --yq-fond: url(../img/landing/fond-journal.webp); }
-:root body:has(> .competences-page) { --yq-fond: url(../img/landing/fond-competences.webp); }
-:root body:has(.objectif-assistant-launch) { --yq-fond: url(../img/landing/fond-objectifs.webp); }
-:root body:has(> .yq-community-front) { --yq-fond: url(../img/landing/fond-communaute.webp); }
+:root body:has(> .journal-page) { --yq-fond: url(../img/landing/fond-journal.webp?v=2); }
+:root body:has(> .competences-page) { --yq-fond: url(../img/landing/fond-competences.webp?v=2); }
+:root body:has(.objectif-assistant-launch) { --yq-fond: url(../img/landing/fond-objectifs.webp?v=2); }
+:root body:has(> .yq-community-front) { --yq-fond: url(../img/landing/fond-communaute.webp?v=2); }
+/* Journal, objectifs, compétences, communauté et profil : illustrations déjà sombres (16:9, décor sur les bords).
+   L'image entière occupe le haut de la page sur toute la largeur, puis se fond dans le noir. */
+:root body:is(.page-profil, .page-modifier-profil, :has(> :is(.journal-page, .competences-page)), :has(.objectif-assistant-launch), :has(> .yq-community-front)) {
+  --yq-fond-h: calc(max(100vw, 1600px) * .5625);
+  background:
+    linear-gradient(to bottom, color-mix(in srgb, var(--ground) 35%, transparent), transparent 220px, transparent calc(var(--yq-fond-h) * .62), var(--ground) var(--yq-fond-h)) no-repeat,
+    var(--yq-fond) 50% 0 / max(100%, 1600px) auto no-repeat,
+    var(--ground);
+}
 :root body :is(.journal-page, .competences-page, .auth, .yq-community-front) { background: transparent; }
-:root:not([data-yq-page="guildes"]) body:has(.objectif-assistant-launch) :is(.app, .canvas) { background: transparent; }
+:root body:has(.objectif-assistant-launch) :is(.app, .canvas) { background: transparent; }
 
 :root body :is(.journal-intro, .competences-hero, .entete-profil) { padding-block: clamp(48px, 7vw, 104px) clamp(32px, 4vw, 56px); text-align: center; }
 :root body .community-intro { padding-top: clamp(48px, 7vw, 104px); margin-top: 0; }
 :root body .conteneur-profil { padding-top: 0 !important; padding-bottom: clamp(64px, 8vw, 120px) !important; }
 :root body.page-quetes-programmation #liste-quetes-cartes { padding-block: clamp(48px, 6vw, 88px) clamp(72px, 9vw, 130px); }
 
-/* Titre : même échelle que l'accueil, en bas de casse (la page Guildes garde son titre animé). */
-:root:not([data-yq-page="guildes"]) body :is(#titre-acceuil, .titre-profil, .hero-title, .competences-hero h1, .journal-intro h1, .title-row h1, .biblio-retour ~ h1) {
+/* Titre : même échelle que l'accueil, en bas de casse. */
+:root body :is(#titre-acceuil, .titre-profil, .hero-title, .competences-hero h1, .journal-intro h1, .title-row h1, .biblio-retour ~ h1) {
   font-family: var(--display);
   font-size: clamp(2.9rem, 7.6vw, 6.5rem);
   font-weight: 400;
@@ -75,8 +84,8 @@
   text-wrap: balance;
 }
 /* Ces deux titres sont écrits en capitales dans leur page. */
-:root:not([data-yq-page="guildes"]) body :is(#titre-acceuil, .page-profil .titre-profil:not(:has(+ .user-space-badge))) { display: block; text-transform: lowercase; }
-:root:not([data-yq-page="guildes"]) body :is(#titre-acceuil, .page-profil .titre-profil:not(:has(+ .user-space-badge)))::first-letter { text-transform: uppercase; }
+:root body :is(#titre-acceuil, .page-profil .titre-profil:not(:has(+ .user-space-badge))) { display: block; text-transform: lowercase; }
+:root body :is(#titre-acceuil, .page-profil .titre-profil:not(:has(+ .user-space-badge)))::first-letter { text-transform: uppercase; }
 :root body.page-quetes-programmation #titre-acceuil { width: 100%; margin-inline: auto; padding-inline: 0; text-align: center; }
 :root body :is(.journal-intro > p:not(.journal-sous-titre), .competences-intro, .sous-titre-profil, .hero-caption, #message-acceuil) { color: var(--text-soft); font-size: clamp(16px, 1.3vw, 18px); text-wrap: balance; }
 :root body :is(.journal-intro, .competences-hero) > p { max-width: 36em; margin-inline: auto; }
@@ -92,16 +101,13 @@
 
 /* Sur l'illustration, les petits textes passent au gris clair pour rester lisibles. */
 :root body :is(.journal-intro .journal-sous-titre, .competences-hero .competences-sur-titre, .entete-profil .surtitre-profil),
-:root:not([data-yq-page="guildes"]) body .title-row :is(.kicker, .about) { color: var(--text-soft); }
+:root body .title-row :is(.kicker, .about) { color: var(--text-soft); }
 
 /* ---------- sections numérotées, bandes pleine largeur ---------- */
 :root body main:is(.journal-page, .competences-page) { padding-bottom: 0; counter-reset: yq-section; }
 :root body :is(.journal-bloc, .competences-bloc):not(:has(> .biblio-retour)) { margin-block: 0; padding-block: clamp(56px, 7vw, 104px); }
 :root body :is(.journal-resume) { padding-bottom: clamp(56px, 7vw, 96px); margin-bottom: 0; }
-:root body :is(.journal-page > .journal-bloc:nth-of-type(odd), .competences-page > .competences-bloc:nth-of-type(even):not(:has(> .biblio-retour))) {
-  background: var(--night);
-  border-image: conic-gradient(var(--night) 0 0) fill 0 / 0 / 0 100vw;
-}
+/* Journal et compétences : pas de bande de couleur, l'illustration du haut se fond dans le fond noir comme sur la Communauté. */
 :root body :is(.journal-bloc, .competences-bloc) > h2,
 :root body .smart-entete-bilan h2 {
   margin: 0 0 clamp(24px, 3vw, 40px);
@@ -136,12 +142,12 @@
 
 /* ---------- filtres : segments à angle léger ---------- */
 :root body :is(.biblio-filtres a, .filter-chip, .statut-totem, .user-space-badge) { border-radius: var(--yq-radius); }
-:root:not([data-yq-page="guildes"]) body .tabs button { border-radius: var(--yq-radius); }
-:root:not([data-yq-page="guildes"]) body .tabs button:is(.active, .on, [aria-selected="true"], [aria-pressed="true"]) { border-color: var(--accent); background: var(--accent); color: var(--ground); }
+:root body .tabs :is(button, a) { border-radius: var(--yq-radius); }
+:root body .tabs :is(button, a):is(.active, .on, [aria-selected="true"], [aria-pressed="true"]) { border-color: var(--accent); background: var(--accent); color: var(--ground); }
 :root body .user-space-badge { border: 1px solid var(--gold); background: var(--ground); color: var(--gold); font: 600 15px/1 var(--cond); letter-spacing: .05em; text-transform: uppercase; }
 
 /* ---------- petites étiquettes ---------- */
-:root:not([data-yq-page="guildes"]) body :is(.competences-sur-titre, .journal-sous-titre, .surtitre-profil, .kicker, .eyebrow, .etiquette-carte, .journal-libelle) {
+:root body :is(.competences-sur-titre, .journal-sous-titre, .surtitre-profil, .kicker, .eyebrow, .etiquette-carte, .journal-libelle) {
   font-family: var(--cond);
   font-size: .95rem;
   font-weight: 600;
@@ -152,7 +158,7 @@
 /* ---------- cartes ---------- */
 :root body :is(.competences-carte, .competences-mon-totem, .journal-case, .journal-carte-quete, .journal-formulaire, .smart-carte, .carte-profil, .publication-card, .publish-panel, .charter-card, .welcome-card, .form-container) { border-radius: var(--yq-radius-card); }
 :root body :is(.competences-carte, .competences-mon-totem, .journal-case, .journal-formulaire, .smart-carte, .carte-profil, .publication-card, .charter-card) { background-color: var(--surface); border-color: var(--border); }
-:root:not([data-yq-page="guildes"]) body :is(.panel, .kpis, .sheet) { border-radius: var(--yq-radius-card); }
+:root body :is(.panel, .kpis, .sheet) { border-radius: var(--yq-radius-card); }
 
 /* ---------- boutons : rectangles à angle léger, texte noir sur lilas et sur or ---------- */
 :root body :is(.btn, .submit-btn, .journal-bouton, .competences-bouton-3d, .competences-bouton-rituel, .bouton-modifier-profil, .primary-button, .dark-button) { border-radius: var(--yq-radius); }
@@ -179,15 +185,74 @@
 
 /* ---------- focus ---------- */
 :root body main :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-:root body main :is(.welcome-card, .form-container, .quete-carte, .ivory) :focus-visible { outline-color: var(--night); }
+:root body main .welcome-card :focus-visible { outline-color: var(--night); }
 :root body.page-quetes-programmation #liste-quetes-cartes :is(.submit-btn, .quete-carte-statut, .btn):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-:root body.page-quetes-programmation :is(.form-container, .quete-carte) :is(.submit-btn, .quete-carte-statut, .btn):focus-visible { outline-color: var(--night); }
-:root body.page-quetes-programmation :is(.competence-radio, .difficulte-radio):focus-visible + label { outline: 2px solid var(--night); outline-offset: 3px; }
+:root body.page-quetes-programmation :is(.competence-radio, .difficulte-radio, .categorie-radio):focus-visible + label { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 /* ---------- objectifs : fenêtre de saisie et étapes sur carte ivoire ---------- */
-:root:not([data-yq-page="guildes"]) body dialog h2 { letter-spacing: -.02em; text-transform: none; }
-:root:not([data-yq-page="guildes"]) body .input { border-radius: var(--yq-radius); }
-:root:not([data-yq-page="guildes"]) body dialog .field-grid > * { min-width: 0; }
-:root:not([data-yq-page="guildes"]) body dialog .field-grid > .field { grid-template-columns: minmax(0, 1fr); }
-:root:not([data-yq-page="guildes"]) body dialog .field-grid .input { min-width: 0; padding-inline: 10px; font-size: 14px; }
-:root body .etapes-header, :root body .etapes-header .etapes-label, :root body .etape-row.validee .etape-title { color: var(--control); }
+:root body dialog h2 { letter-spacing: -.02em; text-transform: none; }
+:root body .input { border-radius: var(--yq-radius); }
+:root body dialog .field-grid > * { min-width: 0; }
+:root body dialog .field-grid > .field { grid-template-columns: minmax(0, 1fr); }
+:root body dialog .field-grid .input { min-width: 0; padding-inline: 10px; font-size: 14px; }
+
+/* ==========================================================================
+   Cartes sombres : plus de bloc ivoire sur le fond noir (écart de contraste trop brutal).
+   Les cartes des quêtes et des objectifs prennent la surface des autres modules ;
+   le lilas reste la couleur des actions et de ce qui est choisi.
+   ========================================================================== */
+/* ---------- Quêtes : cartes et formulaires ---------- */
+:root body.page-quetes-programmation :is(.quete-carte, .form-container) { border: 1px solid var(--border); background-color: var(--surface); color: var(--text); box-shadow: none; }
+:root body.page-quetes-programmation .quete-carte:hover { border-color: var(--control); }
+:root body.page-quetes-programmation .quete-carte .btn { color: var(--text-soft); }
+:root body.page-quetes-programmation .quete-carte .btn:hover { color: var(--accent); }
+:root body.page-quetes-programmation :is(.quete-carte-categorie, .quete-carte-competence, .quete-carte-difficulte) { color: var(--muted); }
+:root body.page-quetes-programmation :is(.quete-carte-xp, #quetes-grid .quete-carte-statut) { color: var(--sage); }
+:root body.page-quetes-programmation .quete-carte-echeance { color: var(--rose); }
+:root body.page-quetes-programmation :is(.form-title, .quete-numero, #modifier-queteprog-form .extension-msg, #modifier-queteprog-form .extension-warning) { color: var(--text); }
+:root body.page-quetes-programmation :is(.quest-form-label, .quest-radio-label) { color: var(--text-soft); }
+:root body.page-quetes-programmation #modifier-queteprog-form .extension-warning { background-color: color-mix(in srgb, var(--gold) 14%, var(--surface)); }
+:root body.page-quetes-programmation .form-group :is(input:not([type="radio"]), textarea, select) { border: 1px solid var(--control); background-color: var(--ground); color: var(--text); }
+:root body.page-quetes-programmation .form-group :is(input, textarea)::placeholder { color: var(--muted); }
+:root body.page-quetes-programmation .form-group :is(input:not([type="radio"]), textarea, select):focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-track); }
+:root body.page-quetes-programmation :is(.categorie-pill, .competence-pill, .difficulte-pill) { border: 1px solid var(--control); border-radius: var(--yq-radius); background-color: transparent; color: var(--text-soft); }
+:root body.page-quetes-programmation :is(.categorie-radio:not(:checked) + .categorie-pill, .competence-radio:not(:checked) + .competence-pill, .difficulte-radio:not(:checked) + .difficulte-pill):hover { border-color: var(--text); background-color: var(--raised); color: var(--text); }
+:root body.page-quetes-programmation :is(.categorie-radio:checked + .categorie-pill, .competence-radio:checked + .competence-pill, .difficulte-radio:checked + .difficulte-pill) { border-color: var(--accent); background-color: var(--accent); color: var(--ground); }
+:root body.page-quetes-programmation #modifier-queteprog-form .annuler-extension { border-color: var(--control); background: transparent; color: var(--text); }
+
+/* ---------- Objectifs : carte d'objectif et ses étapes ---------- */
+:root body .obj-card.ivory { border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+:root body .obj-card :is(.qline, .times, .note-label) { color: var(--muted); }
+:root body .obj-card :is(.qline strong, .qline .pilier, .times strong) { color: var(--text); }
+:root body .obj-card h3.done { color: var(--muted); }
+:root body .obj-card .note { background: var(--raised); }
+:root body .obj-card .note p { color: var(--text-soft); }
+:root body .obj-card .pfoot { border-top-color: var(--border); }
+:root body .on-ivory .btn { border-color: var(--control); color: var(--text); }
+:root body .on-ivory .btn:hover { border-color: var(--text); background: var(--raised); }
+:root body .on-ivory .btn.primary { border-color: var(--accent); background: var(--accent); color: var(--ground); }
+:root body .on-ivory .btn.primary:hover { background: var(--pink); }
+:root body .on-ivory .btn.danger { border-color: color-mix(in srgb, var(--rose) 45%, var(--surface)); color: var(--rose); }
+:root body .on-ivory .btn.danger:hover { border-color: var(--rose); background: color-mix(in srgb, var(--rose) 12%, var(--surface)); }
+:root body .etapes-box { border: 1px solid var(--border); background: var(--raised); }
+:root body :is(.etapes-header, .etapes-header .etapes-label, .etape-date) { color: var(--muted); }
+:root body .etapes-header .etapes-ratio { color: var(--text); }
+:root body .etapes-progress-bar { background: var(--active); }
+:root body .etapes-progress-fill { background: var(--accent); }
+:root body .etape-row:hover { background: var(--active); }
+:root body .etape-check { accent-color: var(--accent); }
+:root body .etape-title { color: var(--text); }
+:root body .etape-row.validee .etape-title { color: var(--muted); }
+
+/* ---------- titres des modules : les lettres montent une par une (js/yq-titres.js) ---------- */
+/* Les mots restent entiers au retour à la ligne ; chaque lettre part d'un cran plus bas, transparente. */
+:root body .yq-titre-anime .yq-mot { display: inline-block; white-space: nowrap; }
+:root body .yq-titre-anime .yq-lettre { display: inline-block; opacity: 0; transform: translateY(100%); }
+:root body .yq-titre-anime.yq-titre-vu .yq-lettre { animation: yq-lettre-monte .6s cubic-bezier(.215, .61, .355, 1) both; }
+@keyframes yq-lettre-monte {
+  from { opacity: 0; transform: translateY(100%); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root body .yq-titre-anime .yq-lettre { opacity: 1; transform: none; animation: none; }
+}

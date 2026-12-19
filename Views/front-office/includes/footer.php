@@ -13,7 +13,7 @@ $footerColonnes = [
         'quetes-programmation.php' => 'Quêtes',
         'journal.php'              => 'Journal',
         'competences.php'          => 'Compétences et totems',
-        'guildes.php'              => 'Guildes',
+        'guildes-decouvrir.php'    => 'Guildes',
         'front-objectifs.php'      => 'Objectifs',
         'communaute.php'           => 'Communauté',
     ]],
@@ -34,7 +34,7 @@ $footerEchappe = static fn ($texte): string => htmlspecialchars((string) $texte,
     <p class="yq-front-footer-filigrane" aria-hidden="true">YallaQuest</p>
     <div class="yq-front-footer-grille">
       <div class="yq-front-footer-marque">
-        <img class="yq-front-footer-logo" src="../../img/logo.jpeg" width="64" height="64" alt="YallaQuest">
+        <img class="yq-front-footer-logo" src="../../img/logo-sticker.webp?v=<?= (int) @filemtime(__DIR__ . '/../../img/logo-sticker.webp') ?>" width="480" height="670" alt="YallaQuest">
         <p class="yq-front-footer-motto">Chaque habitude est une quête.</p>
       </div>
       <?php foreach ($footerColonnes as [$footerEtiquette, $footerTitre, $footerLiens]): ?>
@@ -70,3 +70,4 @@ $footerEchappe = static fn ($texte): string => htmlspecialchars((string) $texte,
   </div>
 </footer>
 <?php include_once __DIR__ . '/session-timeout.php'; // Amine : compteur d'inactivité (utilisateur connecté) ?>
+<?php include_once __DIR__ . '/assistant-site.php'; // assistant du site : le totem-guide de chaque section (membre connecté) ?>

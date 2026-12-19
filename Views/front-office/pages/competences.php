@@ -133,7 +133,7 @@ $cheminModele = fn($fichier) => '../../models/totems/' . rawurlencode((string) $
       ?>
       <article class="competences-carte">
         <?php if (!empty($competence['visuel'])): ?>
-          <img src="../../img/competences/<?= $e(rawurlencode($competence['visuel'])) ?>" alt="<?= $e($competence['nom']) ?>">
+          <img src="../../img/competences/<?= $e(rawurlencode($competence['visuel'])) ?>?v=<?= (int) @filemtime(__DIR__ . '/../../img/competences/' . basename((string) $competence['visuel'])) ?>" alt="<?= $e($competence['nom']) ?>">
         <?php endif; ?>
         <div class="competences-carte-contenu">
           <h3><?= $e($competence['nom']) ?></h3>

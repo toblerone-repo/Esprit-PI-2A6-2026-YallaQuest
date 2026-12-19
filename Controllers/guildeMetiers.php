@@ -1459,16 +1459,17 @@ class GuildeEvenementC extends GuildeMetierC
 // ======================================================================
 // GuildeChatbotC  (ancien fichier Controllers/guildeMetiers/guildeChatbotC.php)
 // ======================================================================
-// Guildes · CHATBOT : assistant de la page Guildes, exécuté par n8n (workflow « Yalla Quest - Chatbot guildes », Ollama local).
-// PHP rassemble les données que CE membre a le droit de voir et les envoie avec la question ; le modèle n'a aucun
-// accès à la base ni aucun outil : il ne peut que répondre. Adresse du webhook : variable YQ_CHATBOT_URL.
+// Guildes · CHATBOT : assistant de la page Guildes, exécuté par n8n (workflow « YallaQuest – Assistant (données de la base) »,
+// Ollama local), le même que l'assistant du site. Ici PHP envoie aussi ses données calculées (niveau, recommandations,
+// dons…) dans <donnees> : n8n les garde telles quelles. Le modèle n'a aucun outil : il ne peut que répondre.
+// Adresse du webhook : variable YQ_CHATBOT_URL.
 
 class GuildeChatbotC extends GuildeMetierC
 {
     public const QUESTION_MAX = 500;
     public const PAR_MINUTE = 8;
     private const CONTEXTE_MAX = 11000;   // caractères : le modèle lit 8192 jetons au plus
-    private const URL = 'http://127.0.0.1:5678/webhook/yallaquest-guilde-chatbot';
+    private const URL = 'http://127.0.0.1:5678/webhook/yallaquest-assistant';
 
     // L'assistant prend l'apparence et le caractère d'un des six totems 3D (Views/models/totems/<clé>.glb).
     // nom, rôle (affiché), caractère (consigne du modèle), salut, texte d'attente, couleur de lueur, interjection.
@@ -1697,12 +1698,12 @@ class GuildeChatbotC extends GuildeMetierC
         $totem = self::totemValide($totem);
         // Format attendu par n8n : <jeton>-<nombre>. Nombre = guilde × 10 + rang du totem (six totems, donc pas de collision).
         $numero = ((new GuildeC())->getIdGuildeDuMembre($idU) ?? 0) * 10 + array_search($totem, array_keys(self::TOTEMS), true);
-        return ['question' => $question, 'session' => $jeton . '-' . $numero, 'systeme' => $this->consigne($idU, $totem)];
+        return ['question' => $question, 'section' => 'guildes', 'id_utilisateur' => $idU, 'session' => $jeton . '-' . $numero, 'systeme' => $this->consigne($idU, $totem)];
     }
 
     // Filet de sécurité : le modèle ne peut rien modifier. S'il prétend avoir agi (ou va le faire), sa réponse est remplacée.
-    // Les images et liens Markdown, qu'il invente parfois, sont retirés.
-    public static function nettoyer(string $r): string
+    // Les images et liens Markdown, qu'il invente parfois, sont retirés. $refus : texte de remplacement (assistant du site).
+    public static function nettoyer(string $r, ?string $refus = null): string
     {
         $r = preg_replace(['/!\[[^\]]*\]\([^)]*\)/u', '/\[([^\]]+)\]\([^)]*\)/u', '/\*\*(.+?)\*\*/us', '/^#+ +/mu', '/\n{3,}/u'], ['', '$1', '$1', '', "\n\n"], $r) ?? '';
         $v = 'vot|rejoin|rejoi|propos|donn|cré|publi|envoy|annul|accept|refus|modifi|inscri|nomm|supprim|ajout|enregistr|valid|postul|retir|effectu';
@@ -1715,13 +1716,13 @@ class GuildeChatbotC extends GuildeMetierC
             . "|your (?:vote|donation|message|application) has been"
             . ')/iu';
         if (preg_match($agir, $r) || preg_match('/(?:لقد|سوف|قمت|سأ) ?(?:صوت|بالتصويت|أصوت|صوّت|انضم|أرسل|أنش)/u', $r)) {
-            return 'Je ne peux rien faire à votre place : je réponds seulement aux questions. Pour voter, rejoindre, proposer ou donner, utilisez les boutons de la page Guildes.';
+            return $refus ?? 'Je ne peux rien faire à votre place : je réponds seulement aux questions. Pour voter, rejoindre, proposer ou donner, utilisez les boutons de la page Guildes.';
         }
         return trim($r);
     }
 
     // Réponse du modèle, ou null si n8n ou Ollama ne répond pas.
-    public static function appeler(array $corps): ?string
+    public static function appeler(array $corps, ?string $refus = null): ?string
     {
         $c = curl_init(getenv('YQ_CHATBOT_URL') ?: self::URL);
         curl_setopt_array($c, [CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_CONNECTTIMEOUT => 3, CURLOPT_TIMEOUT => 100,
@@ -1736,7 +1737,7 @@ class GuildeChatbotC extends GuildeMetierC
             error_log("Chatbot guilde : HTTP $code $erreur");
             return null;
         }
-        $texte = self::nettoyer($rep['reponse']);
+        $texte = self::nettoyer($rep['reponse'], $refus);
         return $texte === '' ? null : mb_substr($texte, 0, 3000);
     }
 }

@@ -197,9 +197,10 @@ if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELE
       </div>
       <div class="welcome-grid">
         <div class="quest-art">
-          <img src="../../img/competences/force.jpg" alt="" class="art-card art-left">
-          <img src="../../img/totems/graine.jpg" alt="" class="art-card art-center">
-          <img src="../../img/totems/plume.jpg" alt="" class="art-card art-right">
+          <?php $artCompetence = static fn (string $f): string => '../../img/competences/' . $f . '?v=' . (int) @filemtime(__DIR__ . '/../../img/competences/' . $f); ?>
+          <img src="<?= htmlspecialchars($artCompetence('force.jpg'), ENT_QUOTES) ?>" alt="" class="art-card art-left">
+          <img src="<?= htmlspecialchars($artCompetence('nutrition.jpg'), ENT_QUOTES) ?>" alt="" class="art-card art-center">
+          <img src="<?= htmlspecialchars($artCompetence('focus.jpg'), ENT_QUOTES) ?>" alt="" class="art-card art-right">
           <span class="art-caption">Chacun son chemin. Ensemble, l’aventure.</span>
         </div>
         <article class="welcome-card">

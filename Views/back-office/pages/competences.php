@@ -89,7 +89,7 @@ require_once __DIR__ . '/../partials/head.php';
             <td><?= htmlspecialchars((string) $competence['id_competence'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
             <td>
               <?php if (!empty($competence['visuel'])): ?>
-                <img class="competences-admin-visuel" src="../../img/competences/<?= htmlspecialchars(rawurlencode($competence['visuel']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" alt="<?= htmlspecialchars($competence['nom'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+                <img class="competences-admin-visuel" src="../../img/competences/<?= htmlspecialchars(rawurlencode($competence['visuel']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>?v=<?= (int) @filemtime(__DIR__ . '/../../img/competences/' . basename((string) $competence['visuel'])) ?>" alt="<?= htmlspecialchars($competence['nom'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
               <?php else: ?>
                 <span class="competences-admin-info">Aucun</span>
               <?php endif; ?>

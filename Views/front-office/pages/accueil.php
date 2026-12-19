@@ -24,6 +24,8 @@ $niveaux = $accueilC->niveaux($totem);
 $duree = $accueilC->dureeQuete();
 
 $e = static fn ($texte): string => htmlspecialchars((string) $texte, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+// Images de l'accueil : ?v= change quand le fichier change, le navigateur ne garde pas l'ancienne version.
+$img = static fn (string $fichier): string => '../../img/landing/' . $fichier . '?v=' . (int) @filemtime(__DIR__ . '/../../img/landing/' . $fichier);
 
 $modules = [
     ['Quêtes', 'Choisis ton défi', 'quetes-programmation.php', 'module-quetes.webp',
@@ -32,7 +34,7 @@ $modules = [
         'Termine tes activités une par une, note ton ressenti et lis ton bilan de la semaine dans le Smart Journal IA.'],
     ['Compétences & totems', 'Éveille ton totem', 'competences.php', 'module-competences.webp',
         'Fais grandir force, endurance, mobilité, focus et nutrition. Le Bélier, totem de force, t’attend à 300 XP.'],
-    ['Guildes', 'Avance en équipe', 'guildes.php', 'module-guildes.webp',
+    ['Guildes', 'Avance en équipe', 'guildes-decouvrir.php', 'module-guildes.webp',
         'Propose des quêtes à ta guilde, vote pour les prochaines et pose tes questions à son chatbot.'],
     ['Objectifs', 'Vise plus loin', 'front-objectifs.php', 'module-objectifs.webp',
         'Découpe un grand but en étapes et laisse l’assistant te proposer un plan de départ.'],
@@ -89,7 +91,7 @@ $ancre = '/' . ltrim(strtok((string) ($_SERVER['REQUEST_URI'] ?? '/'), '#'), '/'
 
   <!-- ===== Héros ===== -->
   <section class="yq-ac-heros" aria-labelledby="yq-ac-titre">
-    <img class="yq-ac-heros-fond" src="../../img/landing/heros.webp" width="2400" height="1800" alt="" fetchpriority="high" data-yq-parallaxe="14">
+    <img class="yq-ac-heros-fond" src="<?= $e($img('heros.webp')) ?>" width="2200" height="1238" alt="" fetchpriority="high" data-yq-parallaxe="14">
     <div class="yq-ac-cadre yq-ac-heros-texte">
       <h1 id="yq-ac-titre"><span data-yq-entree>Chaque habitude</span> <span data-yq-entree>est une quête.</span></h1>
       <p class="yq-ac-chapo" data-yq-entree>Transforme une habitude en quête, découpe-la en activités et suis ta progression grâce à l’XP, aux niveaux et aux totems.</p>
@@ -112,8 +114,8 @@ $ancre = '/' . ltrim(strtok((string) ($_SERVER['REQUEST_URI'] ?? '/'), '#'), '/'
           <button type="button" role="tab" id="yq-ac-onglet-1" aria-controls="yq-ac-vue-1" aria-selected="false" tabindex="-1">Mes compétences</button>
         </div>
         <div class="yq-ac-fenetre-vues">
-          <div id="yq-ac-vue-0" role="tabpanel" aria-labelledby="yq-ac-onglet-0"><img src="../../img/landing/app-quetes.webp" width="1920" height="1074" alt="La page Mes quêtes : cinq cartes de quêtes du jour avec leur compétence, leur difficulté et leur XP."></div>
-          <div id="yq-ac-vue-1" role="tabpanel" aria-labelledby="yq-ac-onglet-1" hidden><img src="../../img/landing/app-competences.webp" width="1920" height="1074" loading="lazy" alt="La page Mes compétences : le totem porté et les barres d’XP par compétence."></div>
+          <div id="yq-ac-vue-0" role="tabpanel" aria-labelledby="yq-ac-onglet-0"><img src="<?= $e($img('app-quetes.webp')) ?>" width="1920" height="1074" alt="La page Mes quêtes : cinq cartes de quêtes du jour avec leur compétence, leur difficulté et leur XP."></div>
+          <div id="yq-ac-vue-1" role="tabpanel" aria-labelledby="yq-ac-onglet-1" hidden><img src="<?= $e($img('app-competences.webp')) ?>" width="1920" height="1074" loading="lazy" alt="La page Mes compétences : le totem porté et les barres d’XP par compétence."></div>
         </div>
       </div>
     </div>
@@ -129,7 +131,7 @@ $ancre = '/' . ltrim(strtok((string) ($_SERVER['REQUEST_URI'] ?? '/'), '#'), '/'
           <p class="yq-ac-etiquette">#<?= $i + 1 ?> · <?= $e($etiquette) ?></p>
           <h3><a href="<?= $e($lien) ?>"><?= $e($titre) ?></a></h3>
           <p class="yq-ac-module-texte"><?= $e($texte) ?></p>
-          <div class="yq-ac-module-image"><img src="../../img/landing/<?= $e($image) ?>" width="1000" height="960" loading="lazy" alt=""></div>
+          <div class="yq-ac-module-image"><img src="<?= $e($img($image)) ?>" width="1000" height="960" loading="lazy" alt=""></div>
         </article>
         <?php endforeach; ?>
       </div>
@@ -146,7 +148,7 @@ $ancre = '/' . ltrim(strtok((string) ($_SERVER['REQUEST_URI'] ?? '/'), '#'), '/'
       <?php endif; ?>
       <h2 id="yq-ac-niveaux" data-yq-revele>Une progression pour chaque rythme</h2>
       <p class="yq-ac-intro">Trois difficultés, une même règle : chaque quête validée rapporte son XP à une compétence. Et tout est gratuit.</p>
-      <div class="yq-ac-bandeau"><img src="../../img/landing/totems.webp" width="2160" height="1000" loading="lazy" alt="Les totems de YallaQuest : l’ours barde, le chat chasseur, la grenouille sage, le manchot nomade et le rat rusé." data-yq-glisse></div>
+      <div class="yq-ac-bandeau"><img src="<?= $e($img('totems.webp')) ?>" width="2000" height="857" loading="lazy" alt="Trois arches : un rat sème une graine sous le soleil (facile), un chat en armure suit un long chemin (moyenne), un bélier escalade une falaise sous l’orage (difficile)."></div>
 
       <?php if ($niveaux): ?>
       <div class="yq-ac-choix" role="group" aria-label="Difficulté affichée">
@@ -234,9 +236,9 @@ $ancre = '/' . ltrim(strtok((string) ($_SERVER['REQUEST_URI'] ?? '/'), '#'), '/'
         <div class="yq-ac-fenetre">
           <div class="yq-ac-fenetre-onglets" aria-hidden="true"><i></i><i></i><i></i><span data-yq-espace-titre>Espace membre</span></div>
           <div class="yq-ac-fenetre-vues yq-ac-fondu">
-            <img class="est-actif" src="../../img/landing/app-espace.webp" width="1920" height="1290" loading="lazy" alt="Le journal d’un membre avec ses quêtes en cours.">
-            <img src="../../img/landing/app-admin.webp" width="1920" height="1290" loading="lazy" alt="La gestion des totems dans le back-office.">
-            <img src="../../img/landing/app-assistant.webp" width="1920" height="1290" loading="lazy" alt="L’assistant d’objectifs et ses suggestions.">
+            <img class="est-actif" src="<?= $e($img('app-espace.webp')) ?>" width="1920" height="1290" loading="lazy" alt="Le journal d’un membre avec ses quêtes en cours.">
+            <img src="<?= $e($img('app-admin.webp')) ?>" width="1920" height="1290" loading="lazy" alt="La gestion des totems dans le back-office.">
+            <img src="<?= $e($img('app-assistant.webp')) ?>" width="1920" height="1290" loading="lazy" alt="L’assistant d’objectifs et ses suggestions.">
           </div>
         </div>
       </div>
@@ -260,7 +262,7 @@ $ancre = '/' . ltrim(strtok((string) ($_SERVER['REQUEST_URI'] ?? '/'), '#'), '/'
     </div>
   </section>
 
-  <div class="yq-ac-final" aria-hidden="true"><img src="../../img/landing/pied.webp" width="2400" height="1300" loading="lazy" alt="" data-yq-parallaxe="8"></div>
+  <div class="yq-ac-final" aria-hidden="true"><img src="<?= $e($img('pied.webp')) ?>" width="1800" height="1013" loading="lazy" alt="" data-yq-parallaxe="8"></div>
 </main>
 
 <?php include_once __DIR__ . '/../includes/footer.php'; ?>

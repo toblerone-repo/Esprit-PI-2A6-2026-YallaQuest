@@ -1,4 +1,4 @@
-/* Barre de navigation : grands panneaux (survol, clavier, écran tactile), annonces et menu mobile.
+/* Barre de navigation : grands panneaux (clavier seulement), annonces et menu mobile.
    Sans ce script, chaque rubrique reste un lien vers sa page et le menu mobile (<details>) s'ouvre. */
 (function () {
     'use strict';
@@ -62,31 +62,13 @@
     }
 
     rubriques.forEach(function (rubrique) {
-        var lien = lienDe(rubrique);
-        var tactile = false;
-        rubrique.addEventListener('pointerenter', function (evenement) {
-            if (evenement.pointerType === 'mouse') { ouvrir(rubrique); }
-        });
-        rubrique.addEventListener('pointerleave', function (evenement) {
-            // Le panneau reste ouvert tant que le focus clavier est dedans.
-            if (evenement.pointerType === 'mouse' && !rubrique.querySelector(':focus-visible')) { fermerBientot(); }
-        });
+        // Plus d'ouverture au survol ni au premier appui tactile : un clic ou un appui suit directement le lien.
+        // Le panneau ne s'ouvre qu'au clavier (Tab), pour garder ses sous-liens accessibles.
         rubrique.addEventListener('focusin', function (evenement) {
             if (!ignorerFocus && evenement.target.matches(':focus-visible')) { ouvrir(rubrique); }
         });
         rubrique.addEventListener('focusout', function (evenement) {
             if (evenement.relatedTarget && !rubrique.contains(evenement.relatedTarget) && ouverte === rubrique) { fermerBientot(); }
-        });
-        // Écran tactile : le premier appui ouvre le panneau, le second suit le lien.
-        lien.addEventListener('pointerdown', function (evenement) {
-            tactile = evenement.pointerType !== 'mouse' && ouverte !== rubrique;
-        });
-        lien.addEventListener('click', function (evenement) {
-            if (tactile && grandEcran.matches) {
-                evenement.preventDefault();
-                ouvrir(rubrique);
-            }
-            tactile = false;
         });
     });
 

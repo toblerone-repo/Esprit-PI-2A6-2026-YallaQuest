@@ -197,7 +197,7 @@ $xpDansNiveau = 0;
                 $dateFinStr = !empty($obj['date_fin']) ? date('d M', strtotime($obj['date_fin'])) : '';
             ?>
             <article class="obj-card ivory on-ivory" data-statut="<?= htmlspecialchars($obj['statut'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
-                <img class="art" src="../../img/piliers/<?= htmlspecialchars((string) ($img), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>.jpg" alt="" loading="lazy">
+                <img class="art" src="../../img/piliers/<?= htmlspecialchars((string) ($img), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>.jpg?v=<?= (int) @filemtime(__DIR__ . '/../../img/piliers/' . basename((string) $img) . '.jpg') ?>" alt="" loading="lazy">
                 <div class="body">
                     <!-- En-tête de la carte -->
                     <p class="meta">

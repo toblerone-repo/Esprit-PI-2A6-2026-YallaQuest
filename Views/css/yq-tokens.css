@@ -19,6 +19,9 @@
   --gold: #D7A64B; --sage: #7bae8c;
   --ivory: #F6F4F8; --ivory-well: #ebe8ee; --ivory-rule: #dcd8df;
   --yq-panel: var(--accent); --yq-panel-text: var(--ground); /* grands panneaux de la navigation */
+  /* Portail (connexion, inscription) : encre, lilas doux, texte atténué, filets, erreur douce. */
+  --ink: #0D0C11; --ink-2: #1B1A24; --lilac: #DCC0F2; --lilac-muted: #7E6A92;
+  --text-portail: #F4F0F8; --text-dim: rgba(244, 240, 248, .55); --line: rgba(220, 192, 242, .12); --erreur-douce: #E58A8A;
   --display: "Playfair Display", Georgia, serif;
   --font: "Inter", system-ui, sans-serif;
   --cond: "Barlow Condensed", "Arial Narrow", sans-serif;

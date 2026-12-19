@@ -14,7 +14,7 @@ $navbarRubriques = [
     'quetes' => ['lien' => 'quetes-programmation.php', 'image' => 'chat.png',
         'annonces' => ['quetes.annonce1' => 'quetes-programmation.php', 'quetes.annonce2' => 'quetes-programmation.php', 'quetes.annonce3' => 'journal.php#terminer'],
         'sections' => ['quetes' => ['quetes.jour' => 'quetes-programmation.php', 'quetes.etapes' => 'journal.php#terminer', 'quetes.equipe' => 'guildes.php#quetes']]],
-    'guildes' => ['lien' => 'guildes.php', 'image' => 'panda.png',
+    'guildes' => ['lien' => 'guildes-decouvrir.php', 'image' => 'panda.png',
         'annonces' => ['guildes.annonce1' => 'guildes.php#proposer', 'guildes.annonce2' => 'guildes.php'],
         'sections' => ['guildes' => ['guildes.toutes' => 'guildes.php#guildes', 'guildes.quetes' => 'guildes.php#quetes', 'guildes.creer' => 'guildes.php#creer-guilde']]],
     'communaute' => ['lien' => 'communaute.php', 'image' => 'renard.png',
@@ -37,6 +37,7 @@ $navbarAlias = [
     'modifier-profil.php' => 'page-profil.php',
     'smart-journal.php'   => 'journal.php',   // Eya : le Smart Journal fait partie du journal
     'bibliotheque-totems.php' => 'competences.php', // [DARINE · BIBLIOTHÈQUE]
+    'guildes.php' => 'guildes-decouvrir.php',        // l'application des guildes reste sous la rubrique Guildes
 ];
 $navbarCurrent = basename($_SERVER['SCRIPT_NAME'] ?? '');
 $navbarCurrent = $navbarAlias[$navbarCurrent] ?? $navbarCurrent;
@@ -163,3 +164,4 @@ $navbarCta = $isUserConnected
   </nav>
 </header>
 <script nonce="<?= $navbarEchappe($cspNonce ?? ($GLOBALS['cspNonce'] ?? '')) ?>" src="../../js/yq-nav.js?v=<?= (int) @filemtime(__DIR__ . '/../../js/yq-nav.js') ?>" defer></script>
+<script nonce="<?= $navbarEchappe($cspNonce ?? ($GLOBALS['cspNonce'] ?? '')) ?>" src="../../js/yq-titres.js?v=<?= (int) @filemtime(__DIR__ . '/../../js/yq-titres.js') ?>" defer></script>

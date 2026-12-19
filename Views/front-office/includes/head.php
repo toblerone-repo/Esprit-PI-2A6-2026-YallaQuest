@@ -54,9 +54,16 @@ $currentPage = $currentPage ?? '';
 <link rel="stylesheet" href="../../css/profilUtilisateur.css">
 <?php endif; ?>
 
+<?php if ($currentPage === 'guildes-decouvrir'): ?>
+<meta name="description" content="Les guildes YallaQuest : une petite équipe qui choisit ses quêtes ensemble, vote et grandit à chaque effort.">
+<link rel="stylesheet" href="../../css/yq-tokens.css?v=<?= (int) @filemtime(__DIR__ . '/../../css/yq-tokens.css') ?>">
+<link rel="stylesheet" href="../../css/guildes-decouvrir.css?v=<?= (int) @filemtime(__DIR__ . '/../../css/guildes-decouvrir.css') ?>">
+<?php endif; ?>
+
 <?php if ($currentPage === 'guildes'): ?>
-<!-- Feuille unique du projet : styles de la page (partie « page Guildes »), règles communes et effets. -->
-<link rel="stylesheet" href="../../css/guilde.css">
+<!-- guilde.css : règles communes (indicateur de chargement) ; guildes.css : la page Guildes et ses vues métiers. -->
+<link rel="stylesheet" href="../../css/guilde.css?v=<?= (int) @filemtime(__DIR__ . '/../../css/guilde.css') ?>">
+<link rel="stylesheet" href="../../css/guildes.css?v=<?= (int) @filemtime(__DIR__ . '/../../css/guildes.css') ?>">
 <?php endif; ?>
 
 <?php if ($currentPage === 'journal'): ?>
