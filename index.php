@@ -74,6 +74,44 @@ switch ($action) {
         header('Location: index.php?action=login' . (isset($_GET['expire']) ? '&expire=1' : ''));
         exit;
 
+    // ---------------- MOT DE PASSE OUBLIÉ ----------------
+    // Darine : demande du lien par e-mail (AuthController::demanderReinitialisation).
+    case 'mdp_oublie':
+        if (AuthController::isAuthenticated()) {
+            header('Location: index.php?action=home');
+            exit;
+        }
+        $errors = [];
+        $email = '';
+        $demandeEnvoyee = false;
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $email = is_string($_POST['email'] ?? null) ? trim($_POST['email']) : '';
+            $errors = $authController->demanderReinitialisation($_POST);
+            $demandeEnvoyee = empty($errors);
+        }
+        require __DIR__ . '/Views/front-office/pages/mot_de_passe_oublie.php';
+        break;
+
+    // Darine : lien reçu par e-mail -> choix du nouveau mot de passe.
+    case 'reset':
+        if (AuthController::isAuthenticated()) {
+            header('Location: index.php?action=home');
+            exit;
+        }
+        header('Referrer-Policy: no-referrer');   // le jeton est dans l'adresse : il ne doit pas fuiter
+        $errors = [];
+        $token = is_string($_POST['token'] ?? $_GET['token'] ?? null) ? ($_POST['token'] ?? $_GET['token']) : '';
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $errors = $authController->reinitialiserMotDePasse($_POST);
+            if (empty($errors)) {
+                header('Location: index.php?action=login&reset=1', true, 303);
+                exit;
+            }
+        }
+        $tokenValide = $authController->verifierTokenReinitialisation($token) !== null;
+        require __DIR__ . '/Views/front-office/pages/reinitialiser_mdp.php';
+        break;
+
     // ---------------- PING (compteur d'inactivité) ----------------
     // Amine : bouton « Rester connecté » du compteur. session.php vient déjà de remettre
     // last_activity à maintenant, il suffit donc de répondre si la session est encore valide.

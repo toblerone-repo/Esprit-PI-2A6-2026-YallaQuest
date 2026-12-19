@@ -52,6 +52,11 @@ $email = $email ?? '';
                 <p class="session-expiree" role="status">Ta session a été fermée après une période d'inactivité. Reconnecte-toi.</p>
                 <?php endif; ?>
 
+                <?php if (!empty($_GET['reset']) && $erreur === ''): ?>
+                <!-- Darine : confirmation après réinitialisation du mot de passe. -->
+                <div class="alert success" role="status">Mot de passe modifié, tu peux te connecter avec le nouveau.</div>
+                <?php endif; ?>
+
                 <?php if (!empty($_GET['registered']) && $erreur === ''): ?>
                 <!-- Eya : confirmation après inscription. -->
                 <div class="alert success" role="status">Compte créé avec succès, tu peux maintenant te connecter.</div>
@@ -67,6 +72,8 @@ $email = $email ?? '';
                     <div class="field">
                         <label for="mot_de_passe">Mot de passe</label>
                         <input class="input" type="password" id="mot_de_passe" name="mot_de_passe" autocomplete="current-password">
+                        <!-- Darine : mot de passe oublié -->
+                        <a class="mdp-oublie" href="../../../index.php?action=mdp_oublie">Mot de passe oublié ?</a>
                     </div>
                     <button type="submit" class="btn primary block">Se connecter</button>
                 </form>

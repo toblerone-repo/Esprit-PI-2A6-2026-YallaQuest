@@ -850,6 +850,21 @@ CREATE TABLE IF NOT EXISTS `bilan_hebdo` (
     REFERENCES `utilisateur` (`id_utilisateur`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Darine : mot de passe oublié. Un lien de réinitialisation = une ligne ; seul le SHA-256 du jeton est stocké.
+CREATE TABLE IF NOT EXISTS `reinitialisation_mdp` (
+  `id_reinitialisation` int(10) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_utilisateur` int(10) UNSIGNED NOT NULL,
+  `token_hash` char(64) NOT NULL,
+  `expire_at` datetime NOT NULL,
+  `utilise_at` datetime DEFAULT NULL,
+  `cree_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id_reinitialisation`),
+  UNIQUE KEY `uq_reinitialisation_token` (`token_hash`),
+  KEY `idx_reinitialisation_utilisateur` (`id_utilisateur`, `cree_at`),
+  CONSTRAINT `fk_reinitialisation_utilisateur` FOREIGN KEY (`id_utilisateur`)
+    REFERENCES `utilisateur` (`id_utilisateur`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
