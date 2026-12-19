@@ -555,9 +555,9 @@ body.page-quetes-programmation {
   padding: 18px;
   margin-bottom: 20px;
 
-  background-color: #121212;
-  border: 1px solid #303030;
-  border-radius: 10px;
+  background-color: #111111; /* --surface */
+  border: 1px solid #232323; /* --border */
+  border-radius: 8px;
 }
 
 :is(#form-recherche-quetes, #form-recherche-categories) .recherche-champ {
@@ -576,29 +576,29 @@ body.page-quetes-programmation {
   width: 100%;
   height: 44px;
 
-  background-color: #121212;
+  background-color: #000000;
   color: white;
 
-  border: 1px solid #555555;
-  border-radius: 8px;
+  border: 1px solid #3d3d3d; /* --control */
+  border-radius: 4px;
 }
 
 :is(#form-recherche-quetes, #form-recherche-categories) .form-control::placeholder {
-  color: #999999;
+  color: #a8a8a8; /* --muted */
 }
 
 #form-recherche-quetes .custom-select option {
-  background-color: #121212;
+  background-color: #111111;
   color: white;
 }
 
 :is(#form-recherche-quetes, #form-recherche-categories) .form-control:focus,
 #form-recherche-quetes .custom-select:focus {
-  background-color: #121212;
+  background-color: #000000;
   color: white;
-  border-color: var(--green-color);
+  border-color: var(--pink-color);
   outline: none;
-  box-shadow: 0 0 0 3px rgba(123, 174, 140, 0.18);
+  box-shadow: 0 0 0 3px #3a2a3e; /* --accent-track */
 }
 
 :is(#form-recherche-quetes, #form-recherche-categories) .recherche-actions {
@@ -611,35 +611,41 @@ body.page-quetes-programmation {
 :is(#form-recherche-quetes, #form-recherche-categories) .btn-reinitialiser {
   height: 44px;
   padding: 0 18px;
-  border-radius: 8px;
+  border-radius: 4px;
   font-weight: 600;
   white-space: nowrap;
 
   cursor: pointer;
-  transition: filter 0.2s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 :is(#form-recherche-quetes, #form-recherche-categories) .btn-rechercher {
-  background-color: var(--green-color);
-  color: #121212;
-  border: none;
+  background-color: var(--pink-color);
+  color: #000000;
+  border: 1px solid var(--pink-color);
 }
 
 :is(#form-recherche-quetes, #form-recherche-categories) .btn-reinitialiser {
-  background-color: var(--black-color);
-  color: var(--ivory-color);
-  border: 1px solid var(--green-color);
+  background-color: transparent;
+  color: #ffffff;
+  border: 1px solid #3d3d3d;
 }
 
-:is(#form-recherche-quetes, #form-recherche-categories) .btn-rechercher:hover,
+:is(#form-recherche-quetes, #form-recherche-categories) .btn-rechercher:hover {
+  background-color: #f3d7f7; /* --accent-hover */
+  border-color: #f3d7f7;
+  color: #000000;
+}
+
 :is(#form-recherche-quetes, #form-recherche-categories) .btn-reinitialiser:hover {
-  filter: brightness(1.1);
+  border-color: var(--pink-color);
+  color: var(--pink-color);
 }
 
 #message-recherche-quetes,
 #message-recherche-categories {
   grid-column: 1 / -1;
-  color: #ef8e8e;
+  color: #f2a7a7; /* --rose */
   font-size: 0.85rem;
   margin: 0;
 }
@@ -716,3 +722,69 @@ body.page-quetes-programmation {
     justify-content: center;
   }
 }
+
+
+/* ===================== Back-office (quetes-listes.php, categories-listes.php) =====================
+   Même palette que le reste du back-office (Views/css/yq-tokens.css) : fond noir, panneaux #111111,
+   lilas pour les actions, rose pour les erreurs. Limité à .backoffice-layout : la page Quêtes du
+   front-office (mêmes classes) garde son apparence. */
+.backoffice-layout .main-content { background-color: transparent; }
+
+.backoffice-layout .form-container {
+  background-color: #111111;      /* --surface */
+  border: 1px solid #232323;      /* --border */
+  border-radius: 8px;
+  box-shadow: none;
+  color: #ffffff;
+}
+.backoffice-layout .form-title { color: #ffffff; }
+.backoffice-layout :is(.quest-form-label, .quest-radio-label, .quete-numero) { color: #d4d4d4; } /* --text-soft */
+
+.backoffice-layout .form-group :is(input:not([type="radio"]), textarea, select) {
+  border: 1px solid #3d3d3d;      /* --control */
+  border-radius: 4px;
+  background-color: #000000;
+  color: #ffffff;
+}
+.backoffice-layout .form-group :is(input:not([type="radio"]), textarea, select):focus {
+  border-color: #ebc1f2;
+  box-shadow: 0 0 0 3px #3a2a3e;  /* --accent-track */
+}
+.backoffice-layout .form-group :is(input, textarea)::placeholder { color: #a8a8a8; }
+
+.backoffice-layout :is(.categorie-pill, .competence-pill, .difficulte-pill) {
+  border-color: #3d3d3d;
+  border-radius: 4px;
+  background-color: transparent;
+  color: #ffffff;
+}
+.backoffice-layout :is(.categorie-radio:checked + .categorie-pill, .competence-radio:checked + .competence-pill, .difficulte-radio:checked + .difficulte-pill) {
+  border-color: #ebc1f2;
+  background-color: #ebc1f2;
+  color: #000000;
+}
+.backoffice-layout :is(.categorie-radio:not(:checked) + .categorie-pill, .competence-radio:not(:checked) + .competence-pill, .difficulte-radio:not(:checked) + .difficulte-pill):hover {
+  border-color: #ebc1f2;
+  background-color: transparent;
+  color: #ebc1f2;
+}
+
+.backoffice-layout .submit-btn {
+  border: 1px solid #ebc1f2;
+  border-radius: 4px;
+  background: #ebc1f2;
+  color: #000000;
+  font-weight: 600;
+}
+.backoffice-layout .submit-btn:hover {
+  border-color: #f3d7f7;           /* --accent-hover */
+  background: #f3d7f7;
+  color: #000000;
+}
+
+.backoffice-layout .message-erreur { color: #f2a7a7; } /* --rose */
+
+.backoffice-layout .table-liste td { border-bottom-color: #3d3d3d; color: #ffffff; }
+.backoffice-layout .table-liste tr:hover td { background: #241a27; color: #ffffff; } /* --accent-soft */
+.backoffice-layout .action-btn { border-radius: 4px; color: #ebc1f2; }
+.backoffice-layout .table-liste tr:hover td .action-btn { background-color: #000000; color: #ebc1f2; }

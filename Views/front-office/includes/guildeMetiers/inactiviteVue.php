@@ -5,20 +5,30 @@ $nomsRoles = ['chef' => 'Chef', 'officier' => 'Officier', 'membre' => 'Membre'];
 ?>
     <section class="yq-view" id="membres">
       <?php $enteteMetier('membres', 'Membres', 'Rôles, activité et actions automatiques.'); ?>
-      <div class="split">
-        <section class="stack"><div class="panel yq-st-2"><div class="rows">
+      <div class="g-grille">
+        <section class="g-principal g-panneau" aria-labelledby="h-membres-liste"><h2 id="h-membres-liste" class="g-panneau-titre">Membres <span class="g-compte"><?= count($inactivite['membres']) ?></span></h2>
+          <?php if (!$inactivite['membres']): ?><div class="g-vide g-vide--petit"><p>Aucun membre pour l’instant.</p></div><?php endif; ?>
+          <ul class="g-liste">
           <?php foreach ($inactivite['membres'] as $m): $estMoi = (int) $m['id_utilisateur'] === $idUser; ?>
-          <div class="row<?= $estMoi ? ' me' : '' ?>"><span class="avatar sm" aria-hidden="true"><?= $e(GuildeC::initiales($m['nom_affiche'])) ?></span>
-            <span class="who"><strong><?= $e($m['nom_affiche']) ?><?= $estMoi ? ' (vous)' : '' ?></strong><span><?= $e($nomsRoles[$m['role']]) ?> · <?= $m['jours'] === 0 ? 'actif aujourd’hui' : 'dernière activité il y a ' . $m['jours'] . ' jour' . ($m['jours'] > 1 ? 's' : '') ?></span></span>
-            <?php if ($m['inactif']): ?><span class="pill full">inactif</span><?php endif; ?>
-            <?php if ($monRole === 'chef' && $m['role'] !== 'chef'): ?><form class="inline-form" method="post" action="guildes.php#membres"><?php $champsForm('inactivite', 'role'); ?><input type="hidden" name="id_utilisateur" value="<?= (int) $m['id_utilisateur'] ?>">
-              <button class="btn" type="submit" name="role" value="<?= $m['role'] === 'officier' ? 'membre' : 'officier' ?>"><?= $m['role'] === 'officier' ? 'Retirer officier' : 'Nommer officier' ?></button></form><?php endif; ?>
-          </div>
+          <li class="g-ligne<?= $estMoi ? ' me' : '' ?>"><?= GuildeC::avatar($m, 'avatar sm') ?>
+            <span class="who"><strong><?= $e($m['nom_affiche']) ?><?= $estMoi ? ' (toi)' : '' ?></strong><span><?= $m['jours'] === 0 ? 'actif aujourd’hui' : 'dernière activité il y a ' . $m['jours'] . ' jour' . ($m['jours'] > 1 ? 's' : '') ?></span></span>
+            <?php if ($m['inactif']): ?><span class="g-badge g-badge--rose">inactif</span><?php endif; ?>
+            <span class="g-badge<?= ['chef' => ' g-badge--or', 'officier' => ' g-badge--lilas', 'membre' => ''][$m['role']] ?>"><?= $e($nomsRoles[$m['role']]) ?></span>
+            <?php if ($monRole === 'chef' && $m['role'] !== 'chef'): ?>
+            <details class="g-menu"><summary aria-label="Actions pour <?= $e($m['nom_affiche']) ?>">⋯</summary>
+              <form class="g-menu-corps" method="post" action="guildes.php#membres"><?php $champsForm('inactivite', 'role'); ?><input type="hidden" name="id_utilisateur" value="<?= (int) $m['id_utilisateur'] ?>">
+                <button class="btn" type="submit" name="role" value="<?= $m['role'] === 'officier' ? 'membre' : 'officier' ?>"><?= $m['role'] === 'officier' ? 'Retirer officier' : 'Nommer officier' ?></button></form>
+            </details>
+            <?php endif; ?>
+          </li>
           <?php endforeach; ?>
-        </div></div></section>
-        <aside class="rail"><section><h2>Historique</h2><div class="panel yq-st-2"><div class="rows">
-          <?php $histo = $inactivite['historique']; if (!$histo): ?><div class="row"><span class="who"><span>Aucune action pour l’instant.</span></span></div><?php endif; ?>
-          <?php foreach ($histo as $h): ?><div class="row"><span class="who"><strong><?= $e($h['detail']) ?></strong><span><?= $e($dateHeureFr($h['date_action'])) ?></span></span></div><?php endforeach; ?>
-        </div></div></section></aside>
+          </ul>
+        </section>
+        <aside class="g-cote"><section class="g-panneau" aria-labelledby="h-historique"><h2 id="h-historique" class="g-panneau-titre">Historique</h2>
+          <?php $histo = $inactivite['historique']; if (!$histo): ?><p class="g-discret">Aucune action pour l’instant.</p><?php endif; ?>
+          <ol class="g-chrono">
+          <?php foreach ($histo as $h): ?><li><span><?= $e($h['detail']) ?></span><time><?= $e($dateHeureFr($h['date_action'])) ?></time></li><?php endforeach; ?>
+          </ol>
+        </section></aside>
       </div>
     </section>

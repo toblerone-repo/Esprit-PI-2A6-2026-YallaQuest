@@ -33,7 +33,6 @@ require_once __DIR__ . '/../partials/head.php';
 <main class="canvas yq-community-admin community-stats">
     <header class="title-row">
         <div>
-            <p class="kicker">Administration · communauté</p>
             <h1>Statistiques</h1>
             <p class="about">Publications, interactions et modération de la communauté.</p>
         </div>

@@ -80,7 +80,6 @@ require_once __DIR__ . '/../partials/head.php';
 
   <div class="competences-admin-entete">
     <div>
-      <p class="competences-admin-sur-titre">Compétences et XP</p>
       <h1>Modifier une compétence</h1>
     </div>
     <a class="competences-admin-bouton" href="competences.php">← Retour à la liste</a>
@@ -109,7 +108,7 @@ require_once __DIR__ . '/../partials/head.php';
         <div class="competences-admin-champ">
           <label for="visuel">Nouveau visuel (laisser vide pour garder l'actuel)</label>
           <?php if (!empty($c['visuel'])): ?>
-            <img class="competences-admin-visuel competences-admin-visuel-actuel" src="../../img/competences/<?= htmlspecialchars(rawurlencode($c['visuel']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" alt="Visuel actuel">
+            <img class="competences-admin-visuel competences-admin-visuel-actuel" src="../../img/competences/<?= htmlspecialchars(rawurlencode($c['visuel']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>?v=<?= (int) @filemtime(__DIR__ . '/../../img/competences/' . basename((string) $c['visuel'])) ?>" alt="Visuel actuel">
           <?php endif; ?>
           <input type="file" id="visuel" name="visuel" accept=".jpg,.jpeg,.png,.webp">
           <?= $erreur('visuel') ?>

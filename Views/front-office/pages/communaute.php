@@ -197,9 +197,10 @@ if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELE
       </div>
       <div class="welcome-grid">
         <div class="quest-art">
-          <img src="../../img/competences/force.jpg" alt="" class="art-card art-left">
-          <img src="../../img/totems/graine.jpg" alt="" class="art-card art-center">
-          <img src="../../img/totems/plume.jpg" alt="" class="art-card art-right">
+          <?php $artCompetence = static fn (string $f): string => '../../img/competences/' . $f . '?v=' . (int) @filemtime(__DIR__ . '/../../img/competences/' . $f); ?>
+          <img src="<?= htmlspecialchars($artCompetence('force.jpg'), ENT_QUOTES) ?>" alt="" class="art-card art-left">
+          <img src="<?= htmlspecialchars($artCompetence('nutrition.jpg'), ENT_QUOTES) ?>" alt="" class="art-card art-center">
+          <img src="<?= htmlspecialchars($artCompetence('focus.jpg'), ENT_QUOTES) ?>" alt="" class="art-card art-right">
           <span class="art-caption">Chacun son chemin. Ensemble, l’aventure.</span>
         </div>
         <article class="welcome-card">
@@ -262,7 +263,11 @@ if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELE
               <div class="publication-body">
                 <div class="publication-header">
                   <div class="publication-author">
+                    <?php if (!empty($publication['author_avatar'])) { ?>
+                    <img class="publication-avatar publication-avatar--photo" src="<?= htmlspecialchars($publication['author_avatar'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" alt="" width="42" height="42" loading="lazy">
+                    <?php } else { ?>
                     <span class="publication-avatar"><?= htmlspecialchars(mb_strtoupper(mb_substr($publication['author'], 0, 2, 'UTF-8'), 'UTF-8'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
+                    <?php } ?>
                     <div>
                       <p class="author-name"><?= htmlspecialchars($publication['author'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p>
                       <p class="author-context"><?php if ($isPreview) { ?>Aperçu de ta publication<?php } else { ?>Autour du feu de camp<?php } ?></p>

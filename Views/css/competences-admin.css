@@ -7,19 +7,23 @@
 
 body {
   margin: 0;
-  background-color: #0B0B0B; /* même fond que .competences-admin : pas de blanc autour du contenu */
+  background-color: #000000; /* même fond que .competences-admin : pas de blanc autour du contenu */
 }
 
 
 .competences-admin {
-  --noir: #0B0B0B;
-  --gris-fonce: #121212;
-  --bordure: #262626;
-  --gris: #A8A8A8;
-  --blanc: #F6F4F8;
-  --lilas: #EBC1F2;
-  --or: #D7A64B;
-  --rouge: #E5484D;
+  /* Palette Yalla Quest (Views/css/yq-tokens.css), la même dans tout le back-office */
+  --noir: #000000;          /* --ground */
+  --gris-fonce: #111111;    /* --surface */
+  --bordure: #3d3d3d;       /* --control */
+  --gris: #A8A8A8;          /* --muted */
+  --blanc: #FFFFFF;         /* --text */
+  --lilas: #EBC1F2;         /* --accent */
+  --lilas-survol: #F3D7F7;  /* --accent-hover */
+  --lilas-doux: #241A27;    /* --accent-soft */
+  --or: #D7A64B;            /* --gold : états */
+  --sauge: #7BAE8C;         /* --sage : succès */
+  --rouge: #F2A7A7;         /* --rose : suppressions, erreurs */
   --police-titre: "Playfair Display", Georgia, serif;
   --police-texte: "Inter", Arial, sans-serif;
 
@@ -73,8 +77,8 @@ body {
   margin-bottom: 24px;
   padding: 20px;
   background-color: var(--gris-fonce);
-  border: 1px solid var(--bordure);
-  border-radius: 16px;
+  border: 1px solid #232323; /* --border */
+  border-radius: 8px;
 }
 
 .competences-admin-bloc-titre {
@@ -100,20 +104,27 @@ body {
   color: var(--blanc);
   background-color: transparent;
   border: 1px solid var(--bordure);
-  border-radius: 20px;
+  border-radius: 4px;
+  font-weight: 600;
   text-decoration: none;
   cursor: pointer;
 }
 
 .competences-admin-bouton:hover {
-  border-color: var(--gris);
+  border-color: var(--lilas);
+  color: var(--lilas);
 }
 
 .competences-admin-bouton-principal {
-  font-weight: bold;
   color: var(--noir);
   background-color: var(--lilas);
   border-color: var(--lilas);
+}
+
+.competences-admin-bouton-principal:hover {
+  color: var(--noir);
+  background-color: var(--lilas-survol);
+  border-color: var(--lilas-survol);
 }
 
 .competences-admin-bouton-petit {
@@ -155,7 +166,7 @@ body {
 }
 
 .competences-admin tr:hover td {
-  background-color: #181818;
+  background-color: var(--lilas-doux);
 }
 
 .competences-admin-actions {
@@ -167,8 +178,9 @@ body {
   display: inline-block;
   padding: 2px 10px;
   font-size: 0.8rem;
-  background-color: var(--bordure);
-  border-radius: 10px;
+  background-color: var(--lilas-doux);
+  color: var(--lilas);
+  border-radius: 2px;
 }
 
 .competences-admin-totem {
@@ -203,7 +215,7 @@ body {
   color: var(--blanc);
   background-color: var(--noir);
   border: 1px solid var(--bordure);
-  border-radius: 10px;
+  border-radius: 4px;
 }
 
 .competences-admin-boutons {
@@ -218,19 +230,19 @@ body {
   padding: 12px 16px;
   font-size: 0.9rem;
   border: 1px solid var(--bordure);
-  border-radius: 12px;
+  border-radius: 4px;
 }
 
 .competences-admin-message-succes {
-  color: #9BE3B0;
-  border-color: #2F6B43;
-  background-color: #0F1F15;
+  color: var(--sauge);
+  border-color: rgba(123, 174, 140, 0.45);
+  background-color: rgba(123, 174, 140, 0.10);
 }
 
 .competences-admin-message-erreur {
-  color: #F2A7A7;
-  border-color: #7A2E30;
-  background-color: #221012;
+  color: var(--rouge);
+  border-color: rgba(242, 167, 167, 0.45);
+  background-color: rgba(242, 167, 167, 0.10);
 }
 
 .competences-admin-vide {
@@ -283,7 +295,7 @@ model-viewer.competences-admin-visuel {
 
 .competences-admin .message-erreur {
   margin: 0;
-  color: #F2A7A7;
+  color: var(--rouge);
   font-size: 0.8rem;
   line-height: 1.4;
 }

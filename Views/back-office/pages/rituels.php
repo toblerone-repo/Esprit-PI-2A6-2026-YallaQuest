@@ -19,8 +19,21 @@ $rituelC = new RituelC();
 // [DARINE · RECHERCHE] Recherche par nom du totem ou de la compétence,
 // lue dans l'adresse (formulaire GET de recherche.php).
 $q = is_string($_GET['q'] ?? null) ? mb_substr(trim($_GET['q']), 0, 100) : '';
-$liste = $rituelC->listRituels($q);
-$recherche = ['q' => $q, 'placeholder' => 'Nom du totem ou de la compétence…', 'nb' => count($liste)];
+// Filtres comme sur les pages Aventuriers et Quêtes : la compétence du totem et l'épreuve webcam.
+require_once __DIR__ . '/../../../Controllers/competenceC.php';
+$optionsCompetence = array_column((new CompetenceC())->listCompetences(), 'nom', 'id_competence');
+$optionsExercice = array_map(fn($ex) => $ex['libelle'], RituelC::EXERCICES);
+$filtreCompetence = isset($optionsCompetence[(int) ($_GET['competence'] ?? 0)]) ? (int) $_GET['competence'] : '';
+$filtreExercice = is_string($_GET['exercice'] ?? null) && isset($optionsExercice[$_GET['exercice']]) ? $_GET['exercice'] : '';
+$liste = $rituelC->listRituels($q, ['competence' => $filtreCompetence, 'exercice' => $filtreExercice]);
+$recherche = [
+  'q' => $q, 'placeholder' => 'Totem, compétence, consigne ou id…', 'nb' => count($liste),
+  'total' => count($rituelC->listRituels()), 'noms' => ['rituel', 'rituels'],
+  'filtres' => [
+    ['nom' => 'competence', 'libelle' => 'Compétence', 'tous' => 'Toutes', 'options' => $optionsCompetence, 'valeur' => $filtreCompetence],
+    ['nom' => 'exercice', 'libelle' => 'Épreuve webcam', 'tous' => 'Toutes', 'options' => $optionsExercice, 'valeur' => $filtreExercice],
+  ],
+];
 $nbDisponibles = count($rituelC->totemsDisponibles());
 $stats = $rituelC->statistiques(); // [DARINE · STATISTIQUES]
 
@@ -37,7 +50,6 @@ require_once __DIR__ . '/../partials/head.php';
 
   <div class="competences-admin-entete">
     <div>
-      <p class="competences-admin-sur-titre">Compétences et XP</p>
       <h1>Rituels d'éveil</h1>
     </div>
     <?php if ($nbDisponibles > 0): ?>
@@ -97,7 +109,7 @@ require_once __DIR__ . '/../partials/head.php';
             <td><?= $e($rituel['nom_competence'] ?? '') ?></td>
             <td class="rituel-epreuve">
               <?php $ex = RituelC::EXERCICES[$rituel['exercice']] ?? null; ?>
-              🎥 <?= $e($rituel['objectif']) ?> <?= $e($ex['unite'] ?? '') ?> · <?= $e($ex['libelle'] ?? $rituel['exercice']) ?>
+              <?= $e($rituel['objectif']) ?> <?= $e($ex['unite'] ?? '') ?> · <?= $e($ex['libelle'] ?? $rituel['exercice']) ?>
             </td>
             <td class="competences-admin-description"><?= $e($rituel['consigne']) ?></td>
             <td>

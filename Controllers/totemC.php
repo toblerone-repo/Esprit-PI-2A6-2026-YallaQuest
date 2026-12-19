@@ -14,18 +14,23 @@ class TotemC {
     const TAILLE_MAX_MODELE = 10 * 1024 * 1024;
 
     // [DARINE · RECHERCHE] Recherche facultative : par nom (contient le texte) ou par id (nombre exact).
-    public function listTotems($recherche = '') {
+    // $filtres['competence'] : id de la compétence du totem ; vide = toutes.
+    public function listTotems($recherche = '', array $filtres = []) {
         $conditions = [];
         $params = [];
         $recherche = trim((string) $recherche);
         if ($recherche !== '') {
-            $condition = "totem.nom LIKE :q";
-            $params['q'] = '%' . addcslashes($recherche, '%_\\') . '%';
+            $condition = "totem.nom LIKE :q OR totem.description LIKE :q2";
+            $params['q'] = $params['q2'] = '%' . addcslashes($recherche, '%_\\') . '%';
             if (ctype_digit($recherche)) {
                 $condition .= " OR totem.id_totem = :id";
                 $params['id'] = (int) $recherche;
             }
             $conditions[] = "($condition)";
+        }
+        if ((int) ($filtres['competence'] ?? 0) > 0) {
+            $conditions[] = "totem.id_competence = :competence";
+            $params['competence'] = (int) $filtres['competence'];
         }
         // jointure : on récupère aussi le nom de la compétence de chaque totem
         $sql = "SELECT totem.*, competence.nom AS nom_competence

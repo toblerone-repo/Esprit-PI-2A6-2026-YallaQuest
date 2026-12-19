@@ -80,7 +80,7 @@ $cheminModele = fn($fichier) => '../../models/totems/' . rawurlencode((string) $
     <?php if ($messageRituel): ?>
       <p class="competences-message competences-message-<?= $messageRituel['type'] === 'succes' ? 'succes' : 'erreur' ?>" role="status"><?= $e($messageRituel['texte']) ?></p>
     <?php endif; ?>
-    <p class="competences-total-xp"><strong data-compteur="<?= $e($utilisateur->getTotalXp()) ?>"><?= $e(number_format($utilisateur->getTotalXp(), 0, ',', ' ')) ?> XP</strong> au total · Niveau <?= $e($utilisateur->getNiveau()) ?></p>
+    <p class="competences-total-xp"><strong data-compteur="<?= $e($utilisateur->getTotalXp()) ?>"><?= $e(number_format($utilisateur->getTotalXp(), 0, ',', ' ')) ?> XP</strong> au total · Niveau <?= $e($utilisateur->getNiveauSelonXp()) ?></p>
   </section>
 
   <section class="competences-bloc">
@@ -133,7 +133,7 @@ $cheminModele = fn($fichier) => '../../models/totems/' . rawurlencode((string) $
       ?>
       <article class="competences-carte">
         <?php if (!empty($competence['visuel'])): ?>
-          <img src="../../img/competences/<?= $e(rawurlencode($competence['visuel'])) ?>" alt="<?= $e($competence['nom']) ?>">
+          <img src="../../img/competences/<?= $e(rawurlencode($competence['visuel'])) ?>?v=<?= (int) @filemtime(__DIR__ . '/../../img/competences/' . basename((string) $competence['visuel'])) ?>" alt="<?= $e($competence['nom']) ?>">
         <?php endif; ?>
         <div class="competences-carte-contenu">
           <h3><?= $e($competence['nom']) ?></h3>

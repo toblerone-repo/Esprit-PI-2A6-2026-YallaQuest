@@ -57,6 +57,7 @@ $commentFormAction = $escape($discussionUrl) . $commentAnchor;
             <article class="community-comment <?= $reply ? 'community-reply' : '' ?>" id="community-comment-<?= $commentId ?>">
               <?php if ($visible) { ?>
                 <header>
+                  <?php if (!empty($comment['author_avatar'])) { ?><img class="comment-avatar" src="<?= $escape($comment['author_avatar']) ?>" alt="" width="28" height="28" loading="lazy"><?php } ?>
                   <strong><?= $escape($comment['author'] ?: 'Membre supprimé') ?></strong>
                   <time datetime="<?= $escape(str_replace(' ', 'T', $comment['created_at'])) ?>"><?= $escape(CommunauteC::formaterDatePublication($comment['created_at'])) ?></time>
                 </header>

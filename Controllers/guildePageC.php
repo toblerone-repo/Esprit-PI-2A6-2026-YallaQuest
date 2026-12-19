@@ -59,6 +59,48 @@ class GuildePageC
     }
 
     // Page guilde_admin.php.
+    // Page guildes-decouvrir.php (publique) : seulement les chiffres et l'état « Ma guilde » de l'introduction.
+    // Lecture seule : aucun formulaire n'est traité ici.
+    public static function apercu(?int $idUser): array
+    {
+        try {
+            $guildeC = new GuildeC();
+            $apercu = [
+                'nbGuildes' => count($guildeC->listGuildes()),
+                'membresMax' => GuildeC::MEMBRES_MAX,
+                'voteJoursMax' => GuildeC::VOTE_JOURS_MAX,
+                'questionsMax' => GuildeCandidatureC::QUESTIONS_MAX,
+                'sourcesXp' => array_values(GuildeNiveauXpC::LIBELLES),
+                'xpParticipation' => GuildeEvenementC::XP_PARTICIPATION,
+                'xpVictoire' => GuildeEvenementC::XP_VICTOIRE,
+                'avantages' => GuildeNiveauXpC::avantages(max(array_keys(GuildeNiveauXpC::AVANTAGES))),
+                'badges' => array_values(array_filter(array_column(GuildeNiveauXpC::AVANTAGES, 'badge'))),
+                'metiersActifs' => GuildeMetierC::installe(),
+                'connecte' => $idUser !== null,
+                'maGuilde' => null,
+                'aVoter' => 0,
+            ];
+            $idG = $idUser !== null ? $guildeC->getIdGuildeDuMembre($idUser) : null;
+            $guilde = $idG !== null ? $guildeC->getGuilde($idG) : null;
+            if ($guilde !== null) {
+                $apercu['maGuilde'] = ['id' => $idG, 'nom' => (string) $guilde['nom'], 'image' => GuildeC::image(null, $idG)];
+                $votes = $guildeC->listVotes();
+                foreach ($guildeC->listPropositions($idG) as $p) {
+                    $dejaVote = false;
+                    foreach ($votes[(int) $p['id_proposition']] ?? [] as $v) {
+                        $dejaVote = $dejaVote || (int) $v['id_utilisateur'] === $idUser;
+                    }
+                    if ($p['statut'] === 'en_vote' && !$dejaVote) {
+                        $apercu['aVoter']++;
+                    }
+                }
+            }
+            return $apercu;
+        } catch (PDOException $e) {
+            self::erreur($e);
+        }
+    }
+
     public static function afficherAdmin(): array
     {
         try {

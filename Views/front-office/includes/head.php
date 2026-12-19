@@ -26,7 +26,15 @@ $currentPage = $currentPage ?? '';
 <title><?php echo htmlspecialchars($pageTitle ?? 'YallaQuest', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); ?></title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
+<link rel="icon" href="../../img/logo.jpeg">
+
 <!-- Template Stylesheet -->
+<?php if ($currentPage === 'accueil'): ?>
+<meta name="description" content="YallaQuest transforme tes habitudes en quêtes : programme-les, gagne de l'XP, fais grandir tes compétences et éveille tes totems.">
+<link rel="stylesheet" href="../../css/yq-tokens.css?v=<?= (int) @filemtime(__DIR__ . '/../../css/yq-tokens.css') ?>">
+<link rel="stylesheet" href="../../css/accueil.css?v=<?= (int) @filemtime(__DIR__ . '/../../css/accueil.css') ?>">
+<?php endif; ?>
+
 <?php if ($currentPage === 'competences'): ?>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Playfair+Display&display=swap">
 <link rel="stylesheet" href="../../css/competences.css?v=<?= (int) @filemtime(__DIR__ . '/../../css/competences.css') ?>"><!-- ?v= : recharge le CSS quand le fichier change -->
@@ -46,9 +54,16 @@ $currentPage = $currentPage ?? '';
 <link rel="stylesheet" href="../../css/profilUtilisateur.css">
 <?php endif; ?>
 
+<?php if ($currentPage === 'guildes-decouvrir'): ?>
+<meta name="description" content="Les guildes YallaQuest : une petite équipe qui choisit ses quêtes ensemble, vote et grandit à chaque effort.">
+<link rel="stylesheet" href="../../css/yq-tokens.css?v=<?= (int) @filemtime(__DIR__ . '/../../css/yq-tokens.css') ?>">
+<link rel="stylesheet" href="../../css/guildes-decouvrir.css?v=<?= (int) @filemtime(__DIR__ . '/../../css/guildes-decouvrir.css') ?>">
+<?php endif; ?>
+
 <?php if ($currentPage === 'guildes'): ?>
-<!-- Feuille unique du projet : styles de la page (partie « page Guildes »), règles communes et effets. -->
-<link rel="stylesheet" href="../../css/guilde.css">
+<!-- guilde.css : règles communes (indicateur de chargement) ; guildes.css : la page Guildes et ses vues métiers. -->
+<link rel="stylesheet" href="../../css/guilde.css?v=<?= (int) @filemtime(__DIR__ . '/../../css/guilde.css') ?>">
+<link rel="stylesheet" href="../../css/guildes.css?v=<?= (int) @filemtime(__DIR__ . '/../../css/guildes.css') ?>">
 <?php endif; ?>
 
 <?php if ($currentPage === 'journal'): ?>

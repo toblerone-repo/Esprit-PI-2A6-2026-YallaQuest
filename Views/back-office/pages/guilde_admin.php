@@ -24,7 +24,7 @@ extract(GuildePageC::afficherAdmin(), EXTR_SKIP);
 $statuts = [
     'en_vote' => ['En vote', 'pill lilac'],
     'adoptee' => ['Adoptée', 'pill gold'],
-    'rejetee' => ['Rejetée', 'pill'],
+    'rejetee' => ['Rejetée', 'pill rose'],
 ];
 ?>
 <?php
@@ -34,7 +34,6 @@ require_once __DIR__ . '/../partials/head.php';
 <main class="canvas" id="canvas" tabindex="-1">
     <div class="title-row">
         <div>
-            <p class="kicker">Administration · guildes</p>
             <h1>Guildes</h1>
             <p class="about">Une seule guilde par membre, <?= GuildeC::MEMBRES_MAX ?> membres au départ, plus selon le niveau.</p>
             <p class="sub"><strong><?= count($guildes) ?> guilde<?= count($guildes) > 1 ? 's' : '' ?>, <?= $nbMembres ?> membre<?= $nbMembres > 1 ? 's' : '' ?>.</strong> <?= $nbEnVote ?> proposition<?= $nbEnVote > 1 ? 's' : '' ?> de quêtes <?= $nbEnVote > 1 ? 'sont' : 'est' ?> en vote.</p>
@@ -64,7 +63,7 @@ require_once __DIR__ . '/../partials/head.php';
             <?php endif; ?>
             <?php foreach ($guildes as $g): $id = (int) $g['id_guilde']; ?>
                 <tr>
-                    <td class="id"><span class="gcell"><img src="../../img/competences/<?= $e(GuildeC::image(null, $id)) ?>" alt=""><span><strong><?= $e($g['nom']) ?></strong><?php if ((string) $g['description'] !== ''): ?><span class="desc"><?= $e($g['description']) ?></span><?php endif; ?></span></span></td>
+                    <td class="id"><span class="gcell"><img src="../../img/competences/<?= $e(GuildeC::image(null, $id)) ?>?v=<?= (int) @filemtime(__DIR__ . '/../../img/competences/' . GuildeC::image(null, $id)) ?>" alt=""><span><strong><?= $e($g['nom']) ?></strong><?php if ((string) $g['description'] !== ''): ?><span class="desc"><?= $e($g['description']) ?></span><?php endif; ?></span></span></td>
                     <td class="hide-sm"><?= $e($g['createur']) ?></td>
                     <td class="hide-sm"><?= $e(GuildeC::dateFr($g['date_creation'])) ?></td>
                     <td class="n hide-sm"><?= (int) $g['nb_membres'] ?> / <?= $g['capacite'] ?></td>

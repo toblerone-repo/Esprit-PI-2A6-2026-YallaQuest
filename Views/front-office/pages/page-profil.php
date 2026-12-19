@@ -23,10 +23,18 @@ if ($id === null) {
 include_once __DIR__ . '/../../../Controllers/utilisateurC.php';
 $utilisateurC = new UtilisateurC();
 $utilisateur = $utilisateurC->getProfilUtilisateur((int) $id);
-if (!$utilisateur) { 
-    http_response_code(404); 
-    exit('Compte introuvable.'); 
+if (!$utilisateur) {
+    http_response_code(404);
+    exit('Compte introuvable.');
 }
+
+// Mon totem : le même que sur la page Compétences (nom, description, modèle 3D, compétence).
+require_once __DIR__ . '/../../../Controllers/totemC.php';
+$totemC = new TotemC();
+$totemC->actualiserTotemUtilisateur((int) $id);   // même mise à jour que la page Compétences
+$monTotem = $totemC->getTotemUtilisateur((int) $id);
+$echapper = fn($texte) => htmlspecialchars((string) $texte, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+$cheminModele = fn($fichier) => '../../models/totems/' . rawurlencode((string) $fichier);
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -74,7 +82,7 @@ if (!$utilisateur) {
 
                     <p class="niveau-profil">
                         <i class="bi bi-stars"></i>
-                        AVENTURIER · NIVEAU <?= htmlspecialchars((string) ($utilisateur['niveau']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
+                        AVENTURIER · NIVEAU <?= htmlspecialchars((string) Utilisateur::niveauPourXp((int) $utilisateur['total_xp']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
                     </p>
                 </div>
 
@@ -105,7 +113,7 @@ if (!$utilisateur) {
                 <p class="etiquette-carte">NIVEAU ACTUEL</p>
 
                 <p class="valeur-statistique">
-                    <?= htmlspecialchars((string) ($utilisateur['niveau']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
+                    <?= htmlspecialchars((string) Utilisateur::niveauPourXp((int) $utilisateur['total_xp']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
                 </p>
 
                 <p class="texte-accent">Progression</p>
@@ -118,36 +126,42 @@ if (!$utilisateur) {
             <div class="ligne-titre">
                 <h2 class="titre-carte">Mon totem</h2>
 
+                <?php if ($monTotem): ?>
                 <span class="statut-totem">
                     <i class="bi bi-stars"></i>
                     Totem obtenu
                 </span>
+                <?php endif; ?>
             </div>
 
             <div class="ligne-totem">
 
+                <?php if ($monTotem): ?>
+                <!-- Le totem porté, en 3D comme sur la page Compétences -->
+                <model-viewer class="totem-3d-profil" src="<?= $echapper($cheminModele($monTotem['visuel'])) ?>"
+                              alt="<?= $echapper($monTotem['nom']) ?>" auto-rotate camera-controls disable-zoom shadow-intensity="1"></model-viewer>
+
+                <div class="infos-totem">
+                    <h3 class="nom-totem"><?= $echapper($monTotem['nom']) ?></h3>
+                    <p class="texte-secondaire"><?= $echapper($monTotem['description']) ?></p>
+                    <p class="date-totem">
+                        <i class="bi bi-calendar3"></i>
+                        <?php if (!empty($monTotem['date_obtention_totem'])): ?>
+                            Obtenu le <?= $echapper(date('d/m/Y', strtotime($monTotem['date_obtention_totem']))) ?> ·
+                        <?php endif; ?>
+                        compétence <?= $echapper($monTotem['nom_competence'] ?? '') ?>
+                    </p>
+                </div>
+                <?php else: ?>
                 <div class="illustration-totem">
                     <i class="bi bi-shield-shaded"></i>
                 </div>
 
                 <div class="infos-totem">
-                    <?php if (isset($utilisateur['id_totem'])) {?>
-                    <h3 class="nom-totem">
-                        Totem n°<?= htmlspecialchars((string) ($utilisateur['id_totem']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
-                    </h3>
-
-                    <p class="texte-secondaire">
-                        Votre totem actuel
-                    </p>
-
-                    <p class="date-totem">
-                        <i class="bi bi-calendar3"></i>
-                        Obtenu le <?= htmlspecialchars($utilisateur['date_obtention_totem'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
-                    </p>
-                    <?php } else {?>
-                    <p class="texte-secondaire">Aucun totem obtenu pour le moment.</p>
-                    <?php } ?>
+                    <h3 class="nom-totem">Aucun totem pour l'instant</h3>
+                    <p class="texte-secondaire">Valide des quêtes pour gagner de l'XP et atteindre le seuil d'un totem.</p>
                 </div>
+                <?php endif; ?>
 
             </div>
 
@@ -228,5 +242,9 @@ if (!$utilisateur) {
     </main>
 
 <?php include_once __DIR__ . '/../includes/footer.php'; ?>
+<?php if ($monTotem): ?>
+<!-- Modèle 3D du totem : même bibliothèque que la page Compétences -->
+<script type="module" nonce="<?= $echapper($cspNonce) ?>" src="../../lib/model-viewer/model-viewer.min.js"></script>
+<?php endif; ?>
 </body>
 </html>

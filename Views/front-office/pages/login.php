@@ -33,51 +33,59 @@ $email = $email ?? '';
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <base href="Views/front-office/pages/">
     <title><?= htmlspecialchars($pageTitle, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></title>
+    <link rel="icon" href="../../img/logo.jpeg">
     <link rel="stylesheet" href="../../css/front-objectifs-styles.css">
     <link rel="stylesheet" href="../../css/session-timeout.css">
+    <link rel="stylesheet" href="../../css/portail-auth.css?v=<?= (int) @filemtime(__DIR__ . '/../../css/portail-auth.css') ?>">
 </head>
-<body>
-    <main class="auth">
-        <div>
-            <section class="panel auth-card" aria-labelledby="loginTitle">
-                <div class="auth-brand"><img src="../../img/logo.jpeg" alt="" width="40" height="40">Yalla Quest</div>
-                <div>
-                    <p class="kicker">Bon retour</p>
-                    <h1 id="loginTitle">Connexion</h1>
-                    <p class="about">« Chaque habitude est une quête. »</p>
-                </div>
+<body class="yq-portail">
+<?php include_once __DIR__ . '/../includes/navbar.php'; ?>
+    <main class="yq-p" id="contenu">
+        <div class="yq-p-cadre">
+            <div class="yq-p-bloc">
+                <p class="yq-p-sur">YallaQuest · Portail</p>
+                <h1 id="loginTitle" class="yq-p-titre">Connexion</h1>
+                <p class="yq-p-sous">« Chaque habitude est une quête. »</p>
 
                 <?php if (!empty($sessionExpiree)): ?>
                 <!-- Amine : message après déconnexion par inactivité. -->
-                <p class="session-expiree" role="status">Ta session a été fermée après une période d'inactivité. Reconnecte-toi.</p>
+                <p class="session-expiree yq-p-annonce" role="status">Ta session a été fermée après une période d'inactivité. Reconnecte-toi.</p>
                 <?php endif; ?>
 
                 <?php if (!empty($_GET['registered']) && $erreur === ''): ?>
                 <!-- Eya : confirmation après inscription. -->
-                <div class="alert success" role="status">Compte créé avec succès, tu peux maintenant te connecter.</div>
+                <div class="yq-p-annonce yq-p-annonce--ok" role="status">Compte créé avec succès, tu peux maintenant te connecter.</div>
                 <?php endif; ?>
-                <div id="loginError" class="alert" role="alert"<?= $erreur === '' ? ' hidden' : '' ?>><?= htmlspecialchars($erreur, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></div>
 
-                <form id="loginForm" method="post" action="../../../index.php?action=login" novalidate>
+                <section class="yq-p-panneau" aria-labelledby="loginTitle">
+                    <form id="loginForm" class="yq-p-form" data-erreur="loginError" method="post" action="../../../index.php?action=login" novalidate>
     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
-                    <div class="field">
-                        <label for="email">E-mail</label>
-                        <input class="input" type="email" id="email" name="email" autocomplete="email" placeholder="yassine@esprit.tn" value="<?= htmlspecialchars($email, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
-                    </div>
-                    <div class="field">
-                        <label for="mot_de_passe">Mot de passe</label>
-                        <input class="input" type="password" id="mot_de_passe" name="mot_de_passe" autocomplete="current-password">
-                    </div>
-                    <button type="submit" class="btn primary block">Se connecter</button>
-                </form>
-
-                <p class="switch">Pas encore membre ? <a href="join_now.php">Créer mon compte</a></p>
-            </section>
+                        <div class="yq-p-champ">
+                            <label for="email">E-mail</label>
+                            <input class="yq-p-input" type="email" id="email" name="email" autocomplete="email" placeholder="yassine@esprit.tn" value="<?= htmlspecialchars($email, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+                        </div>
+                        <div class="yq-p-champ">
+                            <label for="mot_de_passe">Mot de passe</label>
+                            <div class="yq-p-mdp">
+                                <input class="yq-p-input" type="password" id="mot_de_passe" name="mot_de_passe" autocomplete="current-password">
+                                <button type="button" class="yq-p-oeil" aria-controls="mot_de_passe" aria-pressed="false" aria-label="Afficher le mot de passe" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="yq-p-barre" d="M4 4l16 16"/></svg></button>
+                            </div>
+                        </div>
+                        <div id="loginError" class="yq-p-erreur" role="alert"<?= $erreur === '' ? ' hidden' : '' ?>><?= htmlspecialchars($erreur, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></div>
+                        <button type="submit" class="yq-p-bouton"><span>Se connecter</span><span class="yq-p-fleche" aria-hidden="true">→</span><span class="yq-p-roue" aria-hidden="true"></span></button>
+                    </form>
+                    <hr class="yq-p-filet">
+                    <p class="yq-p-bas">Pas encore membre ? <a href="join_now.php">Créer mon compte</a></p>
+                </section>
+                <p class="yq-p-legal">En continuant, tu acceptes les conditions · confidentialité</p>
+            </div>
         </div>
     </main>
+<?php include_once __DIR__ . '/../includes/footer.php'; ?>
 
 <script nonce="<?= htmlspecialchars($cspNonce ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="../../js/regex.js"></script>
 <script nonce="<?= htmlspecialchars($cspNonce ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="../../js/ui.js"></script>
 <script nonce="<?= htmlspecialchars($cspNonce ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="../../js/validation.js"></script>
+<script nonce="<?= htmlspecialchars($cspNonce ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="../../js/portail-auth.js?v=<?= (int) @filemtime(__DIR__ . '/../../js/portail-auth.js') ?>"></script>
 </body>
 </html>

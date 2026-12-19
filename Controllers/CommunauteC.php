@@ -33,9 +33,12 @@ class CommunauteC
     private const POINTS_REPONSE = 2;
     private const ORDRE_RECENT = 'p.date_publication DESC, p.heure_publication DESC, p.id_publication DESC';
     private const AUTEUR = "COALESCE(NULLIF(u.pseudo, ''), CONCAT_WS(' ', u.prenom, u.nom))";
+    /** Chemin de la photo de profil de l'auteur (table images), NULL s'il n'en a pas. */
+    private const AVATAR = '(SELECT i.chemin FROM images i WHERE i.id_image = u.img_profil)';
     private const PUBLICATIONS = "SELECT p.id_publication AS id, p.id_utilisateur AS author_id,
         p.type, p.titre AS title, p.contenu AS content, p.sources, p.statut AS status,
         CONCAT_WS(' ', p.date_publication, p.heure_publication) AS created_at, " . self::AUTEUR . ' AS author,
+        ' . self::AVATAR . ' AS author_avatar,
         (SELECT COUNT(*) FROM signalement s WHERE s.id_publication = p.id_publication) AS report_count,
         (SELECT COUNT(*) FROM publication_like l WHERE l.id_publication = p.id_publication) AS like_count,
         (SELECT COUNT(*) FROM commentaire c WHERE c.id_publication = p.id_publication
@@ -461,7 +464,7 @@ class CommunauteC
         $sql = 'SELECT c.id_commentaire AS id, c.id_publication AS publication_id,
             c.id_commentaire_parent AS parent_id, c.id_utilisateur AS author_id,
             c.contenu AS content, c.date_creation AS created_at, c.date_suppression AS deleted_at,
-            c.date_masquage AS hidden_at, ' . self::AUTEUR . " AS author
+            c.date_masquage AS hidden_at, ' . self::AUTEUR . ' AS author, ' . self::AVATAR . " AS author_avatar
             FROM commentaire c LEFT JOIN utilisateur u ON u.id_utilisateur = c.id_utilisateur
             WHERE c.id_publication IN ($parametres)";
         if (!$inclureModeration) {

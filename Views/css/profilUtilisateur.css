@@ -245,6 +245,18 @@
   background: #1b1b1b;
 }
 
+/* Totem porté en 3D (même modèle que la page Compétences) */
+.page-profil .totem-3d-profil {
+  display: block;
+  flex-shrink: 0;
+  width: 140px;
+  height: 140px;
+  border-radius: 16px;
+  background: radial-gradient(circle at 50% 40%, #2a2030 0%, #111 75%);
+  --poster-color: transparent;
+}
+
+
 .nom-totem {
   margin-bottom: 0.5rem;
   color: var(--texte-principal);
