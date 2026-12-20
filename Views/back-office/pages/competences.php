@@ -30,6 +30,9 @@ $recherche = [
 ];
 $totalParts = $competenceC->totalPourcentages();
 $stats = $competenceC->statistiques(); // [DARINE · STATISTIQUES]
+// [DARINE · ÉQUILIBRE] Compétence le plus souvent « à rattraper » chez les membres (même règle que la page Compétences).
+$aRattraper = $competenceC->competencesARattraper();
+$plusARattraper = ($aRattraper[0]['membres'] ?? 0) > 0 ? $aRattraper[0] : null;
 
 // Message laissé par addCompetence / updateCompetence / deleteCompetence, affiché une seule fois.
 $message = $_SESSION['flash_competences'] ?? null;
@@ -70,6 +73,10 @@ require_once __DIR__ . '/../partials/head.php';
       <div class="stats-chiffre"><span class="stats-valeur"><?= (int) $stats['xp_totale'] ?> XP</span><span class="stats-libelle">gagnée par les membres</span></div>
       <div class="stats-chiffre"><span class="stats-valeur"><?= htmlspecialchars($stats['plus'] ?? '—', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span><span class="stats-libelle">compétence la plus travaillée</span></div>
       <div class="stats-chiffre"><span class="stats-valeur"><?= htmlspecialchars($stats['moins'] ?? '—', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span><span class="stats-libelle">compétence la moins travaillée</span></div>
+      <div class="stats-chiffre" title="<?= htmlspecialchars(implode(' · ', array_map(fn($l) => $l['nom'] . ' : ' . (int) $l['membres'], $aRattraper)), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+        <span class="stats-valeur"><?= htmlspecialchars($plusARattraper['nom'] ?? '—', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
+        <span class="stats-libelle"><?php if ($plusARattraper): ?>à rattraper chez <?= (int) $plusARattraper['membres'] ?> membre<?= (int) $plusARattraper['membres'] > 1 ? 's' : '' ?> sur <?= (int) $plusARattraper['total_membres'] ?><?php else: ?>aucune compétence à rattraper<?php endif; ?></span>
+      </div>
     </div>
 
     <?php require __DIR__ . '/recherche.php'; ?>

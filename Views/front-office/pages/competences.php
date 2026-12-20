@@ -31,6 +31,15 @@ $utilisateur = $utilisateurC->getUtilisateur($idUtilisateur);
 $totemC->actualiserTotemUtilisateur($idUtilisateur);
 $monTotem = $totemC->getTotemUtilisateur($idUtilisateur);
 $progression = $competenceC->progressionUtilisateur($idUtilisateur);
+$scoreEquilibre = CompetenceC::scoreEquilibre($progression, $utilisateur->getTotalXp());
+// [DARINE · ÉQUILIBRE] Barres « ta part / objectif » : même échelle pour toutes, arrondie à la dizaine supérieure.
+$conseilEquilibre = CompetenceC::competenceAConseiller($progression, $utilisateur->getTotalXp());
+$lignesEquilibre = array_map(fn(array $c) => [
+    'nom' => $c['nom'],
+    'objectif' => (float) ($c['pourcentage'] ?? 0),
+    'part' => CompetenceC::partReelle((int) $c['xp_c'], $utilisateur->getTotalXp()),
+], $progression);
+$echelleEquilibre = max(10, (int) ceil(max([0, ...array_column($lignesEquilibre, 'objectif'), ...array_column($lignesEquilibre, 'part')]) / 10) * 10);
 
 // [DARINE · RITUELS] État de chaque totem : verrouillé, prêt à s'éveiller, éveillé.
 $infosRituels = (new RituelC())->rituelsUtilisateur($idUtilisateur);
@@ -116,6 +125,54 @@ $cheminModele = fn($fichier) => '../../models/totems/' . rawurlencode((string) $
     <?php endif; ?>
   </section>
 
+  <!-- [DARINE · ÉQUILIBRE] Score sur 100, palier, conseil, et pour chaque compétence : ta part (barre) face à l'objectif (trait). -->
+  <section class="competences-bloc" id="equilibre">
+    <h2>Mon équilibre</h2>
+
+    <?php if ($scoreEquilibre === null): ?>
+      <p class="competences-intro">Valide ta première quête pour découvrir ton score d'équilibre.</p>
+    <?php else: ?>
+    <div class="equilibre">
+      <div class="equilibre-score<?= $scoreEquilibre >= CompetenceC::SEUIL_EQUILIBRE ? ' equilibre-score-max' : '' ?>">
+        <p class="equilibre-chiffre"><span data-score="<?= $e($scoreEquilibre) ?>"><?= $e($scoreEquilibre) ?></span><small>/100</small></p>
+        <p class="equilibre-palier"><?= $e(CompetenceC::palierEquilibre($scoreEquilibre)) ?></p>
+        <div class="equilibre-jauge" role="meter" aria-label="Score d'équilibre" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= $e($scoreEquilibre) ?>">
+          <div class="equilibre-jauge-remplissage" style="width: <?= $e($scoreEquilibre) ?>%;"></div>
+          <span class="equilibre-jauge-palier" style="left: <?= $e(CompetenceC::SEUIL_EQUILIBRE) ?>%;" title="Aventurier équilibré à partir de <?= $e(CompetenceC::SEUIL_EQUILIBRE) ?>"></span>
+        </div>
+        <p class="equilibre-conseil">
+          <?php if ($scoreEquilibre >= CompetenceC::SEUIL_EQUILIBRE): ?>
+            Tes compétences suivent tes objectifs. Garde ce rythme !
+          <?php elseif ($conseilEquilibre !== null): ?>
+            Prochain pas : une quête de <strong><?= $e($conseilEquilibre) ?></strong> ferait le plus monter ton score.
+          <?php else: ?>
+            Varie tes quêtes entre les compétences pour te rapprocher de <?= $e(CompetenceC::SEUIL_EQUILIBRE) ?>.
+          <?php endif; ?>
+        </p>
+      </div>
+
+      <div class="equilibre-detail">
+        <p class="equilibre-legende" aria-hidden="true">
+          <span class="equilibre-legende-part"></span> ta part de l'XP
+          <span class="equilibre-legende-cible"></span> objectif
+        </p>
+        <?php foreach ($lignesEquilibre as $ligne):
+            $partTexte = CompetenceC::formatPourcentage($ligne['part']);
+            $objectifTexte = CompetenceC::formatPourcentage($ligne['objectif']); ?>
+          <div class="equilibre-ligne" title="<?= $e($ligne['nom']) ?> : ta part <?= $e($partTexte) ?> %, objectif <?= $e($objectifTexte) ?> %">
+            <span class="equilibre-nom"><?= $e($ligne['nom']) ?></span>
+            <div class="equilibre-piste">
+              <div class="equilibre-part" style="width: <?= $e(round($ligne['part'] * 100 / $echelleEquilibre, 1)) ?>%;"></div>
+              <span class="equilibre-cible" style="left: <?= $e(round($ligne['objectif'] * 100 / $echelleEquilibre, 1)) ?>%;"></span>
+            </div>
+            <span class="equilibre-valeurs"><span data-part="<?= $e($ligne['part']) ?>"><?= $e($partTexte) ?></span> % <small>/ <?= $e($objectifTexte) ?> %</small></span>
+          </div>
+        <?php endforeach; ?>
+      </div>
+    </div>
+    <?php endif; ?>
+  </section>
+
   <section class="competences-bloc">
     <h2>XP par compétence</h2>
 
@@ -130,6 +187,10 @@ $cheminModele = fn($fichier) => '../../models/totems/' . rawurlencode((string) $
           // barre : XP divisée par le seuil du totem, en pourcentage (100 % au maximum)
           $remplissage = !$aTotem ? 0 : ($seuil === 0 ? 100 : min(100, (int) round($xp * 100 / $seuil)));
           $etat = $aTotem ? $etatTotem($competence) : null;
+          // [DARINE · ÉQUILIBRE] part réelle de l'XP comparée à l'objectif fixé par l'admin
+          $part = CompetenceC::partReelle($xp, $utilisateur->getTotalXp());
+          $objectif = CompetenceC::etatObjectif($competence['pourcentage'] ?? 0, $part, $utilisateur->getTotalXp());
+          $seuilAtteint = $aTotem && $xp >= $seuil;
       ?>
       <article class="competences-carte">
         <?php if (!empty($competence['visuel'])): ?>
@@ -140,8 +201,26 @@ $cheminModele = fn($fichier) => '../../models/totems/' . rawurlencode((string) $
           <!-- Objectif d'équilibre fixé par l'admin, comparé à la part réelle de l'XP du membre. -->
           <p class="competences-part">
             Objectif : <?= $e(CompetenceC::formatPourcentage($competence['pourcentage'] ?? 0)) ?> % de ton XP
-            · ta part : <?= $e(CompetenceC::formatPourcentage(CompetenceC::partReelle($xp, $utilisateur->getTotalXp()))) ?> %
+            · ta part : <?= $e(CompetenceC::formatPourcentage($part)) ?> %
           </p>
+          <?php if ($objectif !== null): $ecart = $e(CompetenceC::formatPourcentage($objectif['ecart'])); ?>
+            <p class="competences-objectif">
+            <?php if ($objectif['etat'] === 'retard'): ?>
+              <span class="competences-badge competences-badge-retard">À rattraper</span>
+              <?= $ecart ?> points sous ton objectif : choisis une quête de <?= $e($competence['nom']) ?>.
+            <?php elseif ($objectif['etat'] === 'avance'): ?>
+              <span class="competences-badge competences-badge-avance">Au-dessus</span>
+              <?php if ($seuilAtteint): ?>
+                Seuil atteint, mais <?= $ecart ?> points au-dessus de ton objectif : varie tes quêtes pour rester équilibré.
+              <?php else: ?>
+                <?= $ecart ?> points au-dessus de ton objectif : laisse de la place aux autres compétences.
+              <?php endif; ?>
+            <?php else: ?>
+              <span class="competences-badge competences-badge-ok">Dans l'objectif</span>
+              Ta part est proche de l'objectif, continue comme ça.
+            <?php endif; ?>
+            </p>
+          <?php endif; ?>
           <div class="competences-barre">
             <div class="competences-remplissage" style="width: <?= $remplissage ?>%;"></div>
           </div>
@@ -252,7 +331,7 @@ $cheminModele = fn($fichier) => '../../models/totems/' . rawurlencode((string) $
 <script nonce="<?= $e($cspNonce) ?>" src="../../lib/gsap/gsap.min.js"></script>
 <script nonce="<?= $e($cspNonce) ?>" src="../../lib/gsap/ScrollTrigger.min.js"></script>
 <script nonce="<?= $e($cspNonce) ?>" src="../../lib/splittype/split-type.min.js"></script>
-<script nonce="<?= $e($cspNonce) ?>" src="../../js/competences-effets.js"></script>
+<script nonce="<?= $e($cspNonce) ?>" src="../../js/competences-effets.js?v=<?= (int) @filemtime(__DIR__ . '/../../js/competences-effets.js') ?>"></script><!-- ?v= : recharge le script quand le fichier change -->
 <script nonce="<?= $e($cspNonce) ?>" src="../../js/totem-3d.js"></script>
 
 <?php include_once __DIR__ . '/../includes/footer.php'; ?>

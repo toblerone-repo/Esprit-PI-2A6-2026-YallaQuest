@@ -82,7 +82,7 @@ require_once __DIR__ . '/../partials/head.php';
         </div>
         <div class="competences-admin-champ">
           <label for="pourcentage">Objectif : part de l'XP à viser (%)</label>
-          <input type="number" id="pourcentage" name="pourcentage" data-regex="pourcentage" min="0" max="100" required placeholder="Ex : 20" value="<?= $valeur('pourcentage') ?>">
+          <input type="number" id="pourcentage" name="pourcentage" data-regex="pourcentage" min="1" max="100" required placeholder="Ex : 20" value="<?= $valeur('pourcentage') ?>">
           <?= $erreur('pourcentage') ?>
         </div>
         <div class="competences-admin-champ">

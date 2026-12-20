@@ -161,6 +161,144 @@ class AuthController
     }
 
     // ==============================================================
+    // MOT DE PASSE OUBLIÉ
+    // ==============================================================
+    // Darine : lien envoyé par e-mail, valable 30 minutes et une seule fois.
+    // Table reinitialisation_mdp (yalla_quest.sql ; mise_a_niveau_base.sql pour une base existante) : seul le SHA-256 du jeton est stocké.
+    private const RESET_DUREE_MINUTES = 30;
+    private const RESET_MAX_DEMANDES = 3;        // demandes par compte…
+    private const RESET_FENETRE_MINUTES = 15;    // …sur cette période (contre l'envoi massif d'e-mails)
+
+    // Renvoie les erreurs de saisie ; tableau vide = afficher le message générique
+    // (« si un compte existe… »), que le compte existe ou non.
+    public function demanderReinitialisation(array $post): array
+    {
+        if (!self::verifyCsrfToken($post['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null)) {
+            return ['Jeton de sécurité invalide. Rechargez la page.'];
+        }
+        $email = is_string($post['email'] ?? null) ? trim($post['email']) : '';
+        if ($email === '') {
+            return ['Saisis ton e-mail.'];
+        }
+        if (filter_var($email, FILTER_VALIDATE_EMAIL) === false || mb_strlen($email) > 254) {
+            return ["L'adresse e-mail n'est pas valide."];
+        }
+
+        $user = $this->findByEmail($email);
+        if (!$user || $user->getStatut() === 'bloque') {
+            return [];   // même réponse : on ne révèle pas si l'e-mail a un compte
+        }
+
+        $stmt = $this->db->prepare('SELECT COUNT(*) FROM reinitialisation_mdp
+            WHERE id_utilisateur = :id AND cree_at > NOW() - INTERVAL ' . self::RESET_FENETRE_MINUTES . ' MINUTE');
+        $stmt->execute(['id' => $user->getId()]);
+        if ((int) $stmt->fetchColumn() >= self::RESET_MAX_DEMANDES) {
+            return [];   // trop de demandes récentes : rien n'est envoyé, réponse identique
+        }
+
+        $token = bin2hex(random_bytes(32));
+        $this->db->beginTransaction();
+        try {
+            // Un seul lien valable à la fois : les anciens sont annulés.
+            $this->db->prepare('UPDATE reinitialisation_mdp SET utilise_at = NOW()
+                WHERE id_utilisateur = :id AND utilise_at IS NULL')->execute(['id' => $user->getId()]);
+            $this->db->prepare('INSERT INTO reinitialisation_mdp (id_utilisateur, token_hash, expire_at)
+                VALUES (:id, :hash, NOW() + INTERVAL ' . self::RESET_DUREE_MINUTES . ' MINUTE)')
+                ->execute(['id' => $user->getId(), 'hash' => hash('sha256', $token)]);
+            $this->db->commit();
+        } catch (Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+
+        $lien = self::urlSite() . '/index.php?action=reset&token=' . $token;
+        $corps = 'Bonjour ' . $user->getPrenom() . ",\n\n"
+            . "Tu as demandé à réinitialiser ton mot de passe YallaQuest.\n"
+            . "Ouvre ce lien pour en choisir un nouveau (valable " . self::RESET_DUREE_MINUTES . " minutes, une seule fois) :\n\n"
+            . $lien . "\n\n"
+            . "Si tu n'es pas à l'origine de cette demande, ignore cet e-mail : ton mot de passe ne change pas.\n\n"
+            . "L’équipe YallaQuest";
+        try {
+            require_once __DIR__ . '/mailer.php';
+            Mailer::envoyer($user->getEmail(), 'Réinitialisation de ton mot de passe YallaQuest', $corps);
+        } catch (Throwable $e) {
+            error_log('Mot de passe oublié, envoi impossible : ' . $e->getMessage());
+        }
+        return [];
+    }
+
+    // Identifiant du compte si le jeton est valable (non expiré, non utilisé, compte actif), sinon null.
+    public function verifierTokenReinitialisation($token, bool $verrouiller = false): ?int
+    {
+        if (!is_string($token) || !preg_match('/^[a-f0-9]{64}$/', $token)) {
+            return null;
+        }
+        $stmt = $this->db->prepare('SELECT r.id_utilisateur FROM reinitialisation_mdp r
+            JOIN utilisateur u ON u.id_utilisateur = r.id_utilisateur
+            WHERE r.token_hash = :hash AND r.utilise_at IS NULL AND r.expire_at > NOW() AND u.statut = \'actif\'
+            LIMIT 1' . ($verrouiller ? ' FOR UPDATE' : ''));
+        $stmt->execute(['hash' => hash('sha256', $token)]);
+        $id = $stmt->fetchColumn();
+        return $id === false ? null : (int) $id;
+    }
+
+    // Enregistre le nouveau mot de passe. Renvoie les erreurs ; tableau vide = réussite.
+    public function reinitialiserMotDePasse(array $post): array
+    {
+        if (!self::verifyCsrfToken($post['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null)) {
+            return ['Jeton de sécurité invalide. Rechargez la page.'];
+        }
+        $token = $post['token'] ?? null;
+        $mdp = $post['mot_de_passe'] ?? null;
+        $confirmation = $post['confirmer_mot_de_passe'] ?? null;
+        if (!is_string($mdp) || !is_string($confirmation)) {
+            return ['Données invalides.'];
+        }
+        // Même règle que l'inscription côté navigateur (Views/js/regex.js, motDePasse).
+        if (!preg_match('/^(?=.*[A-Za-z])(?=.*\d).{8,64}$/u', $mdp)) {
+            return ['Le mot de passe doit contenir 8 caractères au moins, dont une lettre et un chiffre.'];
+        }
+        if ($mdp !== $confirmation) {
+            return ['Les mots de passe ne correspondent pas.'];
+        }
+
+        $this->db->beginTransaction();
+        try {
+            $id = $this->verifierTokenReinitialisation($token, true);   // verrou : un lien ne sert qu'une fois
+            if ($id === null) {
+                $this->db->rollBack();
+                return ["Ce lien n'est plus valable. Fais une nouvelle demande."];
+            }
+            $this->db->prepare('UPDATE utilisateur SET mot_de_passe_hash = :mp WHERE id_utilisateur = :id')
+                ->execute(['mp' => password_hash($mdp, PASSWORD_DEFAULT), 'id' => $id]);
+            $this->db->prepare('UPDATE reinitialisation_mdp SET utilise_at = NOW()
+                WHERE id_utilisateur = :id AND utilise_at IS NULL')->execute(['id' => $id]);
+            $this->db->commit();
+        } catch (Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+        return [];
+    }
+
+    // Adresse du site pour les liens envoyés par e-mail. On ne fait pas confiance à l'en-tête Host
+    // (un attaquant pourrait faire pointer le lien vers son propre site) : YQ_URL_SITE si elle est
+    // définie, sinon localhost / 127.0.0.1 seulement.
+    private static function urlSite(): string
+    {
+        $url = getenv('YQ_URL_SITE');
+        if (is_string($url) && $url !== '') {
+            return rtrim($url, '/');
+        }
+        $hote = (string) ($_SERVER['HTTP_HOST'] ?? '');
+        if (!preg_match('/^(localhost|127\.0\.0\.1)(:\d{1,5})?$/', $hote)) {
+            $hote = 'localhost';
+        }
+        $https = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+        return ($https ? 'https' : 'http') . '://' . $hote . self::basePath();
+    }
+
+    // ==============================================================
     // USER SPACE (frontoffice)
     // ==============================================================
     // Amine : récupération du compte

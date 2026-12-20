@@ -52,6 +52,11 @@ $email = $email ?? '';
                 <p class="session-expiree yq-p-annonce" role="status">Ta session a été fermée après une période d'inactivité. Reconnecte-toi.</p>
                 <?php endif; ?>
 
+                <?php if (!empty($_GET['reset']) && $erreur === ''): ?>
+                <!-- Darine : confirmation après réinitialisation du mot de passe. -->
+                <div class="yq-p-annonce yq-p-annonce--ok" role="status">Mot de passe modifié, tu peux te connecter avec le nouveau.</div>
+                <?php endif; ?>
+
                 <?php if (!empty($_GET['registered']) && $erreur === ''): ?>
                 <!-- Eya : confirmation après inscription. -->
                 <div class="yq-p-annonce yq-p-annonce--ok" role="status">Compte créé avec succès, tu peux maintenant te connecter.</div>
@@ -70,6 +75,8 @@ $email = $email ?? '';
                                 <input class="yq-p-input" type="password" id="mot_de_passe" name="mot_de_passe" autocomplete="current-password">
                                 <button type="button" class="yq-p-oeil" aria-controls="mot_de_passe" aria-pressed="false" aria-label="Afficher le mot de passe" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="yq-p-barre" d="M4 4l16 16"/></svg></button>
                             </div>
+                            <!-- Darine : mot de passe oublié -->
+                            <a class="yq-p-lien-oubli" href="../../../index.php?action=mdp_oublie">Mot de passe oublié ?</a>
                         </div>
                         <div id="loginError" class="yq-p-erreur" role="alert"<?= $erreur === '' ? ' hidden' : '' ?>><?= htmlspecialchars($erreur, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></div>
                         <button type="submit" class="yq-p-bouton"><span>Se connecter</span><span class="yq-p-fleche" aria-hidden="true">→</span><span class="yq-p-roue" aria-hidden="true"></span></button>
