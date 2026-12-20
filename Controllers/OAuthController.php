@@ -246,7 +246,10 @@ class OAuthController
         }
         $url = $this->buildAuthorizationUrl($provider);
         if ($url === null) {
-            $this->setFlashError('Ce fournisseur de connexion n\'est pas disponible.');
+            $noms = ['google' => 'Google', 'github' => 'GitHub', 'microsoft' => 'Microsoft'];
+            $this->setFlashError(isset($noms[$provider])
+                ? 'La connexion avec ' . $noms[$provider] . ' n\'est pas encore configurée sur ce site.'
+                : 'Ce fournisseur de connexion n\'est pas disponible.');
             $this->redirect('index.php?action=login');
         }
         header('Location: ' . $url, true, 302);
