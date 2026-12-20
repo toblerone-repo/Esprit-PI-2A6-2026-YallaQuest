@@ -10,6 +10,10 @@ if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELE
 }
 AuthController::requireAuth();
 
+// Dorra : retour des actions de sécurité (Authenticator, reconnaissance faciale).
+$messageSecurite = $_SESSION['face_security_message'] ?? $_SESSION['totp_security_message'] ?? '';
+unset($_SESSION['face_security_message'], $_SESSION['totp_security_message']);
+
 if (session_status() === PHP_SESSION_NONE) {
     require_once __DIR__ . '/../../../session.php';
 }
@@ -239,9 +243,75 @@ $cheminModele = fn($fichier) => '../../models/totems/' . rawurlencode((string) $
 
         </section>
 
+        <?php
+        // Dorra : méthodes de connexion et de vérification du compte.
+        $authSecurite = new AuthController();
+        $authenticatorConfigure = $authSecurite->isAuthenticatorEnabled((int) $_SESSION['user_id']);
+        $reconnaissanceFacialeConfiguree = $authSecurite->isFaceEnabled((int) $_SESSION['user_id']);
+        $faceAutorisee = in_array($_SESSION['role'] ?? '', Utilisateur::ROLES, true);
+        ?>
+        <section id="securite-compte" class="carte-profil securite-compte">
+
+            <div class="ligne-titre">
+                <h2 class="titre-carte">Sécurité du compte</h2>
+                <i class="bi bi-shield-lock icone-accent"></i>
+            </div>
+            <p class="texte-secondaire securite-intro">
+                À chaque connexion, un code est demandé après le mot de passe : par e-mail, ou par Microsoft Authenticator s'il est activé.
+            </p>
+
+            <div class="securite-methode">
+                <i class="bi bi-phone icone-accent" aria-hidden="true"></i>
+                <div class="securite-infos">
+                    <h3>Microsoft Authenticator</h3>
+                    <p class="texte-secondaire">Vérifie ta connexion avec un code à 6 chiffres.</p>
+                </div>
+                <span class="securite-statut<?= $authenticatorConfigure ? ' active' : '' ?>"><?= $authenticatorConfigure ? 'Activé' : 'Non configuré' ?></span>
+                <div class="securite-actions">
+                    <form action="configuration-authenticator.php" method="get">
+                        <button type="submit" class="bouton-modifier-profil securite-configurer"<?= $authenticatorConfigure ? ' disabled' : '' ?>>Configurer</button>
+                    </form>
+                    <button type="button" class="securite-desactiver" data-methode="authenticator"<?= !$authenticatorConfigure ? ' disabled' : '' ?>>Désactiver</button>
+                </div>
+            </div>
+
+            <div class="securite-methode">
+                <i class="bi bi-person-bounding-box icone-accent" aria-hidden="true"></i>
+                <div class="securite-infos">
+                    <h3>Reconnaissance faciale</h3>
+                    <p class="texte-secondaire">Connecte-toi à ton compte avec ton visage.</p>
+                </div>
+                <span class="securite-statut<?= $reconnaissanceFacialeConfiguree ? ' active' : '' ?>"><?= $reconnaissanceFacialeConfiguree ? 'Activée' : 'Non configurée' ?></span>
+                <div class="securite-actions">
+                    <form action="configuration-faciale.php" method="get">
+                        <button type="submit" class="bouton-modifier-profil securite-configurer"<?= ($reconnaissanceFacialeConfiguree || !$faceAutorisee) ? ' disabled' : '' ?>>Configurer</button>
+                    </form>
+                    <button type="button" class="securite-desactiver" data-methode="faciale"<?= !$reconnaissanceFacialeConfiguree ? ' disabled' : '' ?>>Désactiver</button>
+                </div>
+            </div>
+
+            <!-- Fenêtre de confirmation de la désactivation (profil.js) -->
+            <dialog class="securite-dialogue" aria-labelledby="titre-confirmation-securite">
+                <i class="bi bi-exclamation-triangle icone-accent" aria-hidden="true"></i>
+                <h3 id="titre-confirmation-securite"></h3>
+                <p data-confirmation-texte></p>
+                <form method="dialog" action="../../../index.php?action=disable-authenticator" class="securite-actions" id="securite-desactivation-form">
+                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+                    <div data-totp-confirmation hidden>
+                        <label for="totp-desactivation-code">Code Microsoft Authenticator</label>
+                        <input type="text" id="totp-desactivation-code" name="totp_code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" disabled>
+                    </div>
+                    <button type="submit" value="annuler" formmethod="dialog" formnovalidate class="bouton-modifier-profil securite-configurer" autofocus>Annuler</button>
+                    <button type="submit" value="confirmer" class="securite-desactiver">Désactiver</button>
+                </form>
+            </dialog>
+            <p class="securite-message" data-securite-message role="status"<?= $messageSecurite === '' ? ' hidden' : '' ?>><?= htmlspecialchars($messageSecurite, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p>
+        </section>
+
     </main>
 
 <?php include_once __DIR__ . '/../includes/footer.php'; ?>
+<script nonce="<?= htmlspecialchars($cspNonce ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="../../js/profil.js?v=<?= (int) @filemtime(__DIR__ . '/../../js/profil.js') ?>"></script>
 <?php if ($monTotem): ?>
 <!-- Modèle 3D du totem : même bibliothèque que la page Compétences -->
 <script type="module" nonce="<?= $echapper($cspNonce) ?>" src="../../lib/model-viewer/model-viewer.min.js"></script>

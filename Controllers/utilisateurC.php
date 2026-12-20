@@ -2,6 +2,8 @@
 
 require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../Models/utilisateur.php';
+require_once __DIR__ . '/../Models/journalAdmin.php';   // Houssem : journal des actions d'administration
+require_once __DIR__ . '/AuthController.php';           // Dorra : retrait de la référence faciale avant suppression
 
 class UtilisateurC
 {
@@ -48,10 +50,17 @@ class UtilisateurC
         return [$utilisateur];
     }
 
-    public function countByRole(string $role): int
+    // $statut facultatif ('actif' ou 'bloque') : compte par exemple les administrateurs bloqués.
+    public function countByRole(string $role, string $statut = ''): int
     {
-        $stmt = $this->db->prepare('SELECT COUNT(*) FROM utilisateur WHERE role = :role');
-        $stmt->execute(['role' => $role]);
+        $sql = 'SELECT COUNT(*) FROM utilisateur WHERE role = :role';
+        $params = ['role' => $role];
+        if ($statut !== '') {
+            $sql .= ' AND statut = :statut';
+            $params['statut'] = $statut;
+        }
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
         return (int) $stmt->fetchColumn();
     }
 
@@ -72,20 +81,63 @@ class UtilisateurC
 
         if (self::estSoiMeme($id)) {
             $errors[] = "Vous ne pouvez pas supprimer votre propre compte.";
+            return $errors;
+        }
+        $erreurCible = $this->verifierCibleAdministrateur($this->getUtilisateur($id), "supprimer");
+        if ($erreurCible !== null) {
+            $errors[] = $erreurCible;
         }
 
         return $errors;
     }
 
+    /* Gestion des administrateurs : règles communes aux actions sur un compte (rôle, blocage, suppression).
+       - Un super_admin ne peut être rétrogradé, bloqué ni supprimé par personne depuis l'interface :
+         le dernier super_admin actif est donc toujours protégé.
+       - Un compte admin ne peut être modifié que par un super_admin (y compris sa promotion en
+         super_admin, contrôlée dans verifierChangementRole).
+       Le rôle de session est relu dans la base par AuthController::requireRole() au début de chaque page. */
+    private function verifierCibleAdministrateur(?Utilisateur $cible, string $verbe): ?string
+    {
+        if ($cible === null) {
+            return "Ce compte n'existe pas.";
+        }
+        if ($cible->getRole() === 'super_admin') {
+            return "Un compte super-administrateur ne peut pas être modifié depuis l'interface.";
+        }
+        if ($cible->getRole() === 'admin' && !self::hasRole('super_admin')) {
+            return "Seul un super-administrateur peut $verbe un compte administrateur.";
+        }
+        return null;
+    }
+
     public function verifierChangementRole(int $id, string $nouveauRole): array
     {
-        $errors = [];
-
-        if (self::estSoiMeme($id) && $nouveauRole !== 'admin') {
-            $errors[] = "Vous ne pouvez pas retirer votre propre rôle administrateur.";
+        if (self::estSoiMeme($id)) {
+            return ["Vous ne pouvez pas modifier votre propre rôle."];
         }
-
-        return $errors;
+        if (!in_array($nouveauRole, Utilisateur::ROLES, true)) {
+            return ["Le rôle demandé est invalide."];
+        }
+        $cible = $this->getUtilisateur($id);
+        if ($cible !== null && $cible->getRole() === $nouveauRole) {
+            return [$nouveauRole === 'user' ? "Ce compte est déjà un utilisateur." : "Ce compte a déjà ce rôle."];
+        }
+        // super_admin : seul un super_admin peut le donner, et seulement à un admin actif (jamais à un simple user).
+        if ($nouveauRole === 'super_admin') {
+            if (!self::hasRole('super_admin')) {
+                return ["Seul un super-administrateur peut promouvoir un super-administrateur."];
+            }
+            if ($cible === null || $cible->getRole() !== 'admin') {
+                return ["Seul un administrateur peut être promu super-administrateur."];
+            }
+            if ($cible->getStatut() !== 'actif') {
+                return ["Débloquez ce compte avant de le promouvoir super-administrateur."];
+            }
+            return [];
+        }
+        $erreurCible = $this->verifierCibleAdministrateur($cible, "rétrograder");
+        return $erreurCible !== null ? [$erreurCible] : [];
     }
 
     function updateUtilisateur(Utilisateur $utilisateur, int $id, string $ancienMotDePasse): bool
@@ -169,10 +221,33 @@ class UtilisateurC
     }
     function deleteUtilisateur($id)
     {
+        // Dorra : réservé au back-office, et la référence faciale (Luxand.cloud) est retirée avant le compte.
+        AuthController::requireRole('admin');
+        if (!empty($this->verifierSuppression((int) $id))) {
+            return -2;
+        }
         try {
+            (new AuthController())->unenrollFaceForAccountDeletion((int) $id);
+        } catch (\Throwable) {
+            error_log('YallaQuest: account facial cleanup failed or requires reconciliation.');
+            return -2;
+        }
+
+        try {
+            $cible = $this->getUtilisateur((int) $id);   // Houssem : nom gardé pour le journal
             $db = config::getConnexion();
-            $query = $db->prepare('DELETE FROM utilisateur WHERE id_utilisateur = :id');
+            $query = $db->prepare('DELETE FROM utilisateur WHERE id_utilisateur = :id AND face_id IS NULL');
             $query->execute(['id' => $id]);
+            if ($query->rowCount() === 0) {
+                $check = $db->prepare('SELECT 1 FROM utilisateur WHERE id_utilisateur = :id AND face_id IS NOT NULL');
+                $check->execute(['id' => $id]);
+                if ($check->fetchColumn() !== false) {
+                    return -2;
+                }
+            }
+            if ($query->rowCount() === 1 && $cible !== null) {
+                $this->journaliser(null, $cible, 'suppression');   // compte supprimé : plus d'ID à relier
+            }
             return $query->rowCount();
         } catch (PDOException $e) {
             if ($e->getCode() == 23000) {
@@ -183,6 +258,7 @@ class UtilisateurC
             die('Une erreur est survenue lors du traitement des données.');
         }
     }
+
     function listerImagesProfil()
     {
         // Renard (l'avatar par défaut) en premier, puis les autres par ordre alphabétique.
@@ -236,9 +312,11 @@ class UtilisateurC
     }
 
 
-    public function rechercherUtilisateurs(string $recherche = '', string $role = '', ?int $id = null): array
+    public function rechercherUtilisateurs(string $recherche = '', string $role = '', ?int $id = null, string $statut = '', array $rolesInclus = []): array
     {
-        if (!in_array($role, ['', 'admin', 'user'], true) || ($id !== null && $id < 1)) {
+        if (!in_array($role, array_merge([''], Utilisateur::ROLES), true) || ($id !== null && $id < 1)
+            || !in_array($statut, ['', 'actif', 'bloque'], true)
+            || array_diff($rolesInclus, Utilisateur::ROLES) !== []) {
             return [];
         }
 
@@ -247,17 +325,29 @@ class UtilisateurC
         $recherche = trim($recherche);
         if ($recherche !== '') {
             $sql .= " AND (nom LIKE :nom ESCAPE '!' OR prenom LIKE :prenom ESCAPE '!'
-                OR mail LIKE :mail ESCAPE '!'
+                OR mail LIKE :mail ESCAPE '!' OR pseudo LIKE :pseudo ESCAPE '!'
                 OR CONCAT(prenom, ' ', nom) LIKE :nom_complet ESCAPE '!'
                 OR CONCAT(nom, ' ', prenom) LIKE :nom_inverse ESCAPE '!')";
             $motif = '%' . strtr($recherche, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
-            foreach ([':nom', ':prenom', ':mail', ':nom_complet', ':nom_inverse'] as $parametre) {
+            foreach ([':nom', ':prenom', ':mail', ':pseudo', ':nom_complet', ':nom_inverse'] as $parametre) {
                 $parametres[$parametre] = $motif;
             }
         }
         if ($role !== '') {
             $sql .= ' AND role = :role';
             $parametres[':role'] = $role;
+        }
+        if ($rolesInclus !== []) {
+            $marqueurs = [];
+            foreach (array_values($rolesInclus) as $i => $roleInclus) {
+                $marqueurs[] = ':role_inclus' . $i;
+                $parametres[':role_inclus' . $i] = $roleInclus;
+            }
+            $sql .= ' AND role IN (' . implode(', ', $marqueurs) . ')';
+        }
+        if ($statut !== '') {
+            $sql .= ' AND statut = :statut';
+            $parametres[':statut'] = $statut;
         }
         if ($id !== null) {
             $sql .= ' AND id_utilisateur = :id';
@@ -285,9 +375,10 @@ class UtilisateurC
     {
         return !empty($_SESSION['utilisateur']);
     }
+    // Houssem : hasRole('admin') est vrai aussi pour un super_admin (voir Utilisateur::roleInclut).
     public static function hasRole(string $role): bool
     {
-        return self::isAuthenticated() && ($_SESSION['utilisateur']['role'] ?? null) === $role;
+        return self::isAuthenticated() && Utilisateur::roleInclut((string) ($_SESSION['utilisateur']['role'] ?? ''), $role);
     }
     private function existsByEmailOrUsername(string $email, string $pseudo): bool
     {
@@ -433,6 +524,13 @@ class UtilisateurC
             return $errors;
         }
 
+        // Houssem : comptes admin réservés au super_admin, super_admin intouchable.
+        $erreurCible = $this->verifierCibleAdministrateur($this->getUtilisateur($id), $statut === 'bloque' ? 'bloquer' : 'débloquer');
+        if ($erreurCible !== null) {
+            $errors[] = $erreurCible;
+            return $errors;
+        }
+
         if ($statutActuel === $statut) {
             $errors[] = $statut === 'bloque' ? "Ce compte est déjà bloqué." : "Ce compte est déjà actif.";
             return $errors;
@@ -448,6 +546,10 @@ class UtilisateurC
             error_log('SQL utilisateur : ' . $e->getMessage());
             http_response_code(500);
             die('Une erreur est survenue lors du traitement des données.');
+        }
+        $cible = $this->getUtilisateur($id);
+        if ($cible !== null) {
+            $this->journaliser($id, $cible, $statut === 'bloque' ? 'blocage' : 'deblocage');
         }
 
         return $errors;
@@ -573,6 +675,7 @@ class UtilisateurC
             ]);
             if ($ok) {
                 $utilisateur->setId((int) $this->db->lastInsertId());
+                $this->journaliser($utilisateur->getId(), $utilisateur, 'creation');
             }
             return $ok;
         } catch (PDOException $e) {
@@ -589,19 +692,162 @@ class UtilisateurC
         return $row ? Utilisateur::fromArray($row) : null;
     }
 
+    /* =====================================================================
+       Gestion des administrateurs (Views/back-office/pages/gestion-administrateurs.php)
+       Page réservée au super_admin : AuthController::requireRole('super_admin') en haut de page.
+       Les actions reprennent changerRole(), bloquerUtilisateur() et debloquerUtilisateur(),
+       qui revérifient elles-mêmes les droits (verifierCibleAdministrateur).
+       ===================================================================== */
+    public function getAdministrateur(int $id): ?Utilisateur
+    {
+        $cible = $id > 0 ? $this->getUtilisateur($id) : null;
+        return $cible !== null && $cible->estAdministrateur() ? $cible : null;
+    }
+
+    // Renvoie ['type' => 'succes'|'erreur', 'texte' => message à afficher].
+    public function traiterActionAdministrateur(array $post): array
+    {
+        if (!self::hasRole('super_admin')) {
+            return ['type' => 'erreur', 'texte' => "Accès refusé : action réservée au super-administrateur."];
+        }
+        $action = is_string($post['action'] ?? null) ? $post['action'] : '';
+
+        // Actions par e-mail (formulaire du haut) : promouvoir un user, ou supprimer n'importe quel compte.
+        if ($action === 'promouvoir' || $action === 'supprimer_email') {
+            $email = is_string($post['email'] ?? null) ? trim($post['email']) : '';
+            if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                return ['type' => 'erreur', 'texte' => "Saisissez une adresse e-mail valide."];
+            }
+            $cible = $this->getUtilisateurParEmail($email);
+            if ($cible === null) {
+                return ['type' => 'erreur', 'texte' => "Aucun compte n'utilise cette adresse e-mail."];
+            }
+            if ($action === 'supprimer_email') {
+                return $this->supprimerCompte($cible);
+            }
+            $errors = $this->verifierChangementRole($cible->getId(), 'admin');
+            if ($errors === [] && !$this->changerRole($cible->getId(), 'admin')) {
+                $errors = ["Le rôle n'a pas pu être modifié."];
+            }
+            $nom = $cible->getPrenom() . ' ' . $cible->getNom();
+            return $errors === []
+                ? ['type' => 'succes', 'texte' => "$nom est maintenant administrateur."]
+                : ['type' => 'erreur', 'texte' => $errors[0]];
+        }
+
+        // Les autres actions visent un compte déjà administrateur, désigné par son ID.
+        $id = filter_var($post['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $cible = $id !== false ? $this->getAdministrateur($id) : null;
+        if ($cible === null) {
+            return ['type' => 'erreur', 'texte' => "Ce compte administrateur n'existe pas."];
+        }
+        $nom = $cible->getPrenom() . ' ' . $cible->getNom();
+
+        if ($action === 'supprimer') {
+            return $this->supprimerCompte($cible);
+        }
+        if ($action === 'promouvoir_super') {
+            $errors = $this->verifierChangementRole($cible->getId(), 'super_admin');
+            if ($errors === [] && !$this->changerRole($cible->getId(), 'super_admin')) {
+                $errors = ["Le rôle n'a pas pu être modifié."];
+            }
+            $succes = "$nom est maintenant super-administrateur.";
+        } elseif ($action === 'retrograder') {
+            $errors = $this->verifierChangementRole($cible->getId(), 'user');
+            if ($errors === [] && !$this->changerRole($cible->getId(), 'user')) {
+                $errors = ["Le rôle n'a pas pu être modifié."];
+            }
+            $succes = "$nom est redevenu utilisateur. Il perd l'accès au back-office dès sa prochaine page.";
+        } elseif ($action === 'bloquer') {
+            $errors = $this->bloquerUtilisateur($cible->getId());
+            $succes = "Le compte de $nom est bloqué. Sa session est fermée dès sa prochaine page.";
+        } elseif ($action === 'debloquer') {
+            $errors = $this->debloquerUtilisateur($cible->getId());
+            $succes = "Le compte de $nom est débloqué.";
+        } else {
+            return ['type' => 'erreur', 'texte' => "Action inconnue."];
+        }
+
+        return $errors === [] ? ['type' => 'succes', 'texte' => $succes] : ['type' => 'erreur', 'texte' => $errors[0]];
+    }
+
+    // Suppression par le super_admin : mêmes règles que la page « Suppression des comptes »
+    // (jamais soi-même ni un super_admin ; un compte lié à d'autres données est refusé par la base).
+    private function supprimerCompte(Utilisateur $cible): array
+    {
+        $nom = $cible->getPrenom() . ' ' . $cible->getNom();
+        $errors = $this->verifierSuppression($cible->getId());
+        if ($errors !== []) {
+            return ['type' => 'erreur', 'texte' => $errors[0]];
+        }
+        $nb = $this->deleteUtilisateur($cible->getId());
+        if ($nb === 1) {
+            return ['type' => 'succes', 'texte' => "Le compte de $nom a été supprimé."];
+        }
+        if ($nb === -2) {   // Dorra : référence faciale non retirée chez Luxand.cloud
+            return ['type' => 'erreur', 'texte' => "Suppression du compte de $nom non confirmée. Réessayez ou contactez le support."];
+        }
+        return ['type' => 'erreur', 'texte' => $nb === -1
+            ? "Impossible de supprimer le compte de $nom : il est encore lié à d'autres données (quêtes, publications, guilde…). Bloquez-le plutôt."
+            : "Ce compte n'existe pas ou a déjà été supprimé."];
+    }
+
     public function changerRole(int $id, string $nouveauRole): bool
     {
-        if ($id < 1 || !in_array($nouveauRole, ['user', 'admin'], true)
+        if ($id < 1 || !in_array($nouveauRole, Utilisateur::ROLES, true)
             || !empty($this->verifierChangementRole($id, $nouveauRole))) {
             return false;
         }
         try {
             $stmt = $this->db->prepare('UPDATE utilisateur SET role = :role WHERE id_utilisateur = :id');
             $stmt->execute(['role' => $nouveauRole, 'id' => $id]);
-            return $stmt->rowCount() === 1;
+            if ($stmt->rowCount() !== 1) {
+                return false;
+            }
         } catch (PDOException $e) {
             error_log('Changement de rôle : ' . $e->getMessage());
             return false;
+        }
+        $cible = $this->getUtilisateur($id);
+        if ($cible !== null) {
+            $actions = ['admin' => 'promotion_admin', 'super_admin' => 'promotion_super_admin', 'user' => 'retrogradation'];
+            $this->journaliser($id, $cible, $actions[$nouveauRole]);
+        }
+        return true;
+    }
+
+    /* =====================================================================
+       Journal des actions d'administration (table journal_admin, modèle JournalAdmin).
+       Rempli ici, au même endroit que les actions : quelle que soit la page qui les lance
+       (liste, changeRole.php, changerStatut.php, suppression, gestion des administrateurs).
+       ===================================================================== */
+    private function journaliser(?int $idCible, Utilisateur $cible, string $action): void
+    {
+        $idAdmin = self::getIdConnecte();
+        if ($idAdmin === null || !self::hasRole('admin') || !array_key_exists($action, JournalAdmin::ACTIONS)) {
+            return;   // action hors back-office (inscription publique...) : rien à journaliser
+        }
+        try {
+            $stmt = $this->db->prepare('INSERT INTO journal_admin (id_admin, id_cible, nom_cible, action) VALUES (:admin, :cible, :nom, :action)');
+            $stmt->execute(['admin' => $idAdmin, 'cible' => $idCible, 'nom' => mb_substr(trim($cible->getPrenom() . ' ' . $cible->getNom()), 0, 201), 'action' => $action]);
+        } catch (PDOException $e) {
+            // Le journal ne doit jamais bloquer l'action elle-même (ex. table pas encore importée).
+            error_log('Journal admin : ' . $e->getMessage());
+        }
+    }
+
+    // Dernières actions d'un administrateur, de la plus récente à la plus ancienne.
+    public function journalAdmin(int $idAdmin, int $limite = 15): array
+    {
+        try {
+            $stmt = $this->db->prepare('SELECT * FROM journal_admin WHERE id_admin = :id ORDER BY date_action DESC, id_journal DESC LIMIT :limite');
+            $stmt->bindValue(':id', $idAdmin, PDO::PARAM_INT);
+            $stmt->bindValue(':limite', max(1, min(100, $limite)), PDO::PARAM_INT);
+            $stmt->execute();
+            return array_map(fn(array $row) => JournalAdmin::fromArray($row), $stmt->fetchAll());
+        } catch (PDOException $e) {
+            error_log('Journal admin : ' . $e->getMessage());
+            return [];
         }
     }
 }

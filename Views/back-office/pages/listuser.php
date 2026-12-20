@@ -57,7 +57,7 @@ $roleFiltre = is_string($_GET['role'] ?? null) ? $_GET['role'] : '';
 $idSaisi = is_string($_GET['id'] ?? null) ? trim($_GET['id']) : '';
 $idRecherche = null;
 
-if (!in_array($roleFiltre, ['', 'admin', 'user'], true)) {
+if (!in_array($roleFiltre, array_merge([''], Utilisateur::ROLES), true)) {   // Houssem : super_admin aussi
     $roleFiltre = '';
     $error = 'Choisissez un rôle valide.';
 }
@@ -123,6 +123,7 @@ require_once __DIR__ . '/../partials/head.php';
                 <option value=""<?= $roleFiltre === '' ? ' selected' : '' ?>>Tous les rôles</option>
                 <option value="user"<?= $roleFiltre === 'user' ? ' selected' : '' ?>>Utilisateur</option>
                 <option value="admin"<?= $roleFiltre === 'admin' ? ' selected' : '' ?>>Administrateur</option>
+                <option value="super_admin"<?= $roleFiltre === 'super_admin' ? ' selected' : '' ?>>Super-administrateur</option>
             </select>
         </div>
         <div class="filter-field id-field">
@@ -199,7 +200,7 @@ require_once __DIR__ . '/../partials/head.php';
                             <span class="desc"><?= htmlspecialchars((string) ($u->getXp()), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?> XP</span>
                         </td>
                         <td>
-                            <span class="pill <?= $u->getRole() === 'admin' ? 'role-admin' : 'role-user' ?>"><?= $u->getRole() === 'admin' ? 'Admin' : 'User' ?></span>
+                            <span class="pill <?= $u->getRole() === 'super_admin' ? 'role-super' : ($u->estAdministrateur() ? 'role-admin' : 'role-user') ?>"><?= htmlspecialchars(Utilisateur::libelleRole($u->getRole()), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
                         </td>
                         <td>
                             <span class="pill <?= $u->getStatut() === 'bloque' ? 'st-bloque' : 'st-actif' ?>"><?= $u->getStatut() === 'bloque' ? 'Bloqué' : 'Actif' ?></span>
@@ -214,7 +215,7 @@ require_once __DIR__ . '/../partials/head.php';
                                     <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M4 6V4a4 4 0 1 1 8 0v2h1a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h2zm2-2a2 2 0 1 1 4 0v2H6V4z"/></svg>
                                     Votre compte
                                 </span>
-                            <?php elseif ($u->getRole() === 'admin'): ?>
+                            <?php elseif ($u->estAdministrateur()): ?>
                                 <!-- Compte administrateur : aucune action depuis la liste, seulement le cadenas. -->
                                 <span class="pill is-locked" title="Compte administrateur : aucune action possible depuis la liste">
                                     <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M4 6V4a4 4 0 1 1 8 0v2h1a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h2zm2-2a2 2 0 1 1 4 0v2H6V4z"/></svg>

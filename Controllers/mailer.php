@@ -1,25 +1,27 @@
 <?php
 // Darine : envoi d'e-mails commun (guildes, mot de passe oublié).
 // Même réglage que la vérification par e-mail de Dorra (branche Dorra, AuthController::sendEmailCode) :
-// Gmail en SMTP, identifiants dans C:/xampp/yallaquest-mail.php, PHPMailer s'il est installé.
+// Gmail en SMTP, identifiants dans yallaquest-mail.php (emplacements : Controllers/configPrivee.php), PHPMailer s'il est installé.
 declare(strict_types=1);
 
 /* RÉGLAGE (une fois par ordinateur)
    1. Compte Gmail d'envoi : activer la validation en deux étapes, puis créer un mot de passe
       d'application (16 lettres) sur https://myaccount.google.com/apppasswords
-   2. Créer le fichier C:/xampp/yallaquest-mail.php (HORS du dossier htdocs, jamais dans Git) :
+   2. Créer le fichier yallaquest-mail.php HORS du dossier web, jamais dans Git
+      (Windows : C:/xampp ; Mac : ~/.yallaquest ; liste complète dans Controllers/configPrivee.php) :
           <?php
           return [
               'email'    => 'adresse.d.envoi@gmail.com',
               'password' => 'abcd efgh ijkl mnop',   // mot de passe d'application (les espaces sont retirés)
           ];
-   Sans ce fichier : mode simulation, rien n'est envoyé. Le message est écrit dans
-   C:/xampp/tmp/yallaquest-emails-simules.log (hors du dossier web : il peut contenir des liens de réinitialisation).
+   Sans ce fichier : mode simulation, rien n'est envoyé. Le message est écrit dans yallaquest-emails-simules.log,
+   dans le dossier temporaire de PHP (C:/xampp/tmp sous XAMPP), hors du dossier web : il peut contenir des liens de réinitialisation.
    PHPMailer (composer install, branche Dorra) est utilisé s'il est présent ; sinon le client SMTP ci-dessous. */
+
+require_once __DIR__ . '/configPrivee.php';
 
 class Mailer
 {
-    public const FICHIER_CONFIG = 'C:/xampp/yallaquest-mail.php';
     private const HOTE = 'smtp.gmail.com';
     private const PORT = 587;   // STARTTLS
 
@@ -29,7 +31,7 @@ class Mailer
     private static function config(): ?array
     {
         if (self::$config === null) {
-            $c = is_readable(self::FICHIER_CONFIG) ? require self::FICHIER_CONFIG : null;
+            $c = ConfigPrivee::lire('yallaquest-mail.php');
             self::$config = is_array($c) && is_string($c['email'] ?? null) && is_string($c['password'] ?? null)
                 && filter_var($c['email'], FILTER_VALIDATE_EMAIL) !== false && $c['password'] !== ''
                 ? ['email' => $c['email'], 'password' => str_replace(' ', '', $c['password'])]

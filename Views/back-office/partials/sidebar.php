@@ -37,11 +37,17 @@ $boSidebarGroups = [
         'statistiques-communaute.php' => ['Statistiques', 'chart'],
     ],
 ];
+// Houssem : gestion des administrateurs, visible seulement par le super-administrateur
+// (la page elle-même refuse tout autre rôle : AuthController::requireRole('super_admin')).
+if (class_exists('AuthController') && AuthController::hasRole('super_admin')) {
+    $boSidebarGroups['Comptes']['gestion-administrateurs.php'] = ['Administrateurs', 'shield-check'];
+}
 // Icônes au trait (24×24, style Lucide), dessinées en currentColor.
 $boSidebarIcons = [
     'users'     => '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
     'user-plus' => '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/>',
     'shield'    => '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+    'shield-check' => '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
     'user-x'    => '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m17 8 5 5M22 8l-5 5"/>',
     'history'   => '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/>',
     'flag'      => '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7"/>',

@@ -297,7 +297,7 @@ CREATE TABLE `utilisateur` (
   `prenom` varchar(100) NOT NULL,
   `pseudo` varchar(50) DEFAULT NULL,
   `mail` varchar(254) NOT NULL,
-  `role` enum('admin','user') NOT NULL DEFAULT 'user',
+  `role` enum('admin','user','super_admin') NOT NULL DEFAULT 'user',
   `statut` enum('actif','bloque') NOT NULL DEFAULT 'actif',
   `mot_de_passe_hash` varchar(255) NOT NULL,
   `total_xp` int(10) UNSIGNED NOT NULL DEFAULT 0,
@@ -306,7 +306,10 @@ CREATE TABLE `utilisateur` (
   `id_totem` int(10) UNSIGNED DEFAULT NULL,
   `date_obtention_totem` date DEFAULT NULL,
   `img_profil` varchar(100) DEFAULT NULL,
-  `id_guilde` int(10) UNSIGNED DEFAULT NULL
+  `id_guilde` int(10) UNSIGNED DEFAULT NULL,
+  `totp_secret` text DEFAULT NULL,
+  `totp_last_step` bigint DEFAULT NULL,
+  `face_id` varchar(191) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -456,6 +459,7 @@ ALTER TABLE `utilisateur`
   ADD PRIMARY KEY (`id_utilisateur`),
   ADD UNIQUE KEY `uq_utilisateur_mail` (`mail`),
   ADD UNIQUE KEY `uq_utilisateur_pseudo` (`pseudo`),
+  ADD UNIQUE KEY `uq_utilisateur_face_id` (`face_id`),
   ADD KEY `fk_utilisateur_img_profil` (`img_profil`),
   ADD KEY `fk_utilisateur_guilde` (`id_guilde`),
   ADD KEY `fk_utilisateur_totem` (`id_totem`);
@@ -881,6 +885,27 @@ CREATE TABLE IF NOT EXISTS `reinitialisation_mdp` (
   CONSTRAINT `fk_reinitialisation_utilisateur` FOREIGN KEY (`id_utilisateur`)
     REFERENCES `utilisateur` (`id_utilisateur`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Houssem : journal des actions d'administration (page « Administrateurs », fiche d'un admin).
+-- Une ligne par action faite depuis le back-office : qui, sur quel compte, quoi, quand.
+-- Le nom du compte visé est copié : l'action reste lisible même après la suppression du compte.
+CREATE TABLE IF NOT EXISTS `journal_admin` (
+  `id_journal` int(10) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_admin` int(10) UNSIGNED DEFAULT NULL,
+  `id_cible` int(10) UNSIGNED DEFAULT NULL,
+  `nom_cible` varchar(201) NOT NULL,
+  `action` enum('creation','promotion_admin','promotion_super_admin','retrogradation','blocage','deblocage','suppression') NOT NULL,
+  `date_action` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id_journal`),
+  KEY `idx_journal_admin` (`id_admin`, `date_action`),
+  CONSTRAINT `fk_journal_admin_admin` FOREIGN KEY (`id_admin`) REFERENCES `utilisateur` (`id_utilisateur`) ON DELETE SET NULL,
+  CONSTRAINT `fk_journal_admin_cible` FOREIGN KEY (`id_cible`) REFERENCES `utilisateur` (`id_utilisateur`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Houssem : le PREMIER super-administrateur se désigne ici, par une personne qui a accès à la base
+-- (ensuite, un super-admin promeut un admin actif depuis la page « Administrateurs »).
+-- Remplacer l'adresse, retirer les « -- », exécuter, puis se reconnecter :
+-- UPDATE utilisateur SET role = 'super_admin' WHERE mail = 'adresse.du.responsable@exemple.tn' AND statut = 'actif';
 
 COMMIT;
 

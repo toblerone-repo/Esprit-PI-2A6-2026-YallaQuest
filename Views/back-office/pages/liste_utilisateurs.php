@@ -125,7 +125,7 @@ $pageTitle = 'Aventuriers · Administration · Yalla Quest';
                     $soiMeme    = UtilisateurC::estSoiMeme($u->getId());
                     $nomComplet = trim($u->getPrenom() . ' ' . $u->getNom());
                     $initiales  = mb_strtoupper(mb_substr($u->getPrenom(), 0, 1) . mb_substr($u->getNom(), 0, 1));
-                    $estAdmin   = $u->getRole() === 'admin';
+                    $estAdmin   = $u->estAdministrateur();   // Houssem : admin ou super-admin
                     $estBloque  = $u->getStatut() === 'bloque';
                     ?>
                     <tr<?= $soiMeme ? ' class="is-me"' : '' ?>>
@@ -150,7 +150,7 @@ $pageTitle = 'Aventuriers · Administration · Yalla Quest';
                             <span class="desc"><?= htmlspecialchars((string) ($u->getXp()), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?> XP</span>
                         </td>
                         <td>
-                            <span class="pill <?= $estAdmin ? 'role-admin' : 'role-user' ?>"><?= $estAdmin ? 'Admin' : 'User' ?></span>
+                            <span class="pill <?= $u->getRole() === 'super_admin' ? 'role-super' : ($estAdmin ? 'role-admin' : 'role-user') ?>"><?= htmlspecialchars(Utilisateur::libelleRole($u->getRole()), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
                         </td>
                         <td>
                             <span class="pill <?= $estBloque ? 'st-bloque' : 'st-actif' ?>"><?= $estBloque ? 'Bloqué' : 'Actif' ?></span>

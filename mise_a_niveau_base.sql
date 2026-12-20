@@ -84,3 +84,45 @@ CREATE TABLE IF NOT EXISTS `reinitialisation_mdp` (
   CONSTRAINT `fk_reinitialisation_utilisateur` FOREIGN KEY (`id_utilisateur`)
     REFERENCES `utilisateur` (`id_utilisateur`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Dorra : deuxième vérification (Microsoft Authenticator) et reconnaissance faciale.
+-- totp_secret : secret chiffré (clé dans yallaquest-totp.php) ; totp_last_step : dernier intervalle de 30 s utilisé ;
+-- face_id : identifiant de la référence faciale chez Luxand.cloud (aucune image n'est gardée).
+SET @s = IF((SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'utilisateur' AND column_name = 'totp_secret') = 0,
+  'ALTER TABLE utilisateur ADD COLUMN totp_secret TEXT DEFAULT NULL', 'DO 0');
+PREPARE e FROM @s; EXECUTE e; DEALLOCATE PREPARE e;
+SET @s = IF((SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'utilisateur' AND column_name = 'totp_last_step') = 0,
+  'ALTER TABLE utilisateur ADD COLUMN totp_last_step BIGINT DEFAULT NULL', 'DO 0');
+PREPARE e FROM @s; EXECUTE e; DEALLOCATE PREPARE e;
+SET @s = IF((SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'utilisateur' AND column_name = 'face_id') = 0,
+  'ALTER TABLE utilisateur ADD COLUMN face_id VARCHAR(191) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL', 'DO 0');
+PREPARE e FROM @s; EXECUTE e; DEALLOCATE PREPARE e;
+SET @s = IF((SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'utilisateur' AND index_name = 'uq_utilisateur_face_id') = 0,
+  'ALTER TABLE utilisateur ADD UNIQUE KEY uq_utilisateur_face_id (face_id)', 'DO 0');
+PREPARE e FROM @s; EXECUTE e; DEALLOCATE PREPARE e;
+
+-- Houssem : rôle super_admin. Les valeurs 'admin' et 'user' déjà enregistrées sont conservées.
+SET @s = IF((SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'utilisateur' AND column_name = 'role' AND column_type NOT LIKE '%super_admin%') = 1,
+  'ALTER TABLE utilisateur MODIFY role ENUM(''admin'',''user'',''super_admin'') NOT NULL DEFAULT ''user''', 'DO 0');
+PREPARE e FROM @s; EXECUTE e; DEALLOCATE PREPARE e;
+
+-- Houssem : journal des actions d'administration (page « Administrateurs », fiche d'un admin).
+-- Une ligne par action faite depuis le back-office : qui, sur quel compte, quoi, quand.
+-- Le nom du compte visé est copié : l'action reste lisible même après la suppression du compte.
+CREATE TABLE IF NOT EXISTS `journal_admin` (
+  `id_journal` int(10) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_admin` int(10) UNSIGNED DEFAULT NULL,
+  `id_cible` int(10) UNSIGNED DEFAULT NULL,
+  `nom_cible` varchar(201) NOT NULL,
+  `action` enum('creation','promotion_admin','promotion_super_admin','retrogradation','blocage','deblocage','suppression') NOT NULL,
+  `date_action` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id_journal`),
+  KEY `idx_journal_admin` (`id_admin`, `date_action`),
+  CONSTRAINT `fk_journal_admin_admin` FOREIGN KEY (`id_admin`) REFERENCES `utilisateur` (`id_utilisateur`) ON DELETE SET NULL,
+  CONSTRAINT `fk_journal_admin_cible` FOREIGN KEY (`id_cible`) REFERENCES `utilisateur` (`id_utilisateur`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Houssem : le PREMIER super-administrateur se désigne ici, par une personne qui a accès à la base
+-- (ensuite, un super-admin promeut un admin actif depuis la page « Administrateurs »).
+-- Remplacer l'adresse, retirer les « -- », exécuter, puis se reconnecter :
+-- UPDATE utilisateur SET role = 'super_admin' WHERE mail = 'adresse.du.responsable@exemple.tn' AND statut = 'actif';

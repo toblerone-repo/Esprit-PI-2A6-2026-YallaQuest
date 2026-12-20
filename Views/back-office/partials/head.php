@@ -54,6 +54,11 @@ $currentPage = $currentPage ?? '';
     <link rel="stylesheet" href="../../css/guilde.css">
     <?php endif; ?>
 
+    <?php if ($currentPage === 'administrateurs'): ?>
+    <!-- Houssem : gestion des administrateurs (mêmes styles que la liste des aventuriers) -->
+    <link rel="stylesheet" href="../../css/utilisateurs-admin.css">
+    <?php endif; ?>
+
     <?php if ($currentPage === 'utilisateurs'): ?>
     <!-- [DARINE · LISTE] page listuser.php -->
     <meta name="description" content="Liste des aventuriers de Yalla Quest (administration).">

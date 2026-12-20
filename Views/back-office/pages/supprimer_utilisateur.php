@@ -35,7 +35,9 @@ $errors = $utilisateurC->verifierSuppression($id);
 if (empty($errors)) {
     $nb = $utilisateurC->deleteUtilisateur($id);
 
-    if ($nb === 1) {
+    if ($nb === -2) {   // Dorra : la référence faciale n'a pas pu être retirée chez Luxand.cloud
+        $message = ['type' => 'erreur', 'texte' => 'Suppression du compte non confirmée. Réessayez ou contactez le support.'];
+    } elseif ($nb === 1) {
         $message = ['type' => 'succes', 'texte' => 'Le compte a été supprimé.'];
     } elseif ($nb === -1) {
         $message = ['type' => 'erreur', 'texte' => "Impossible de supprimer ce compte : il est encore lié à d'autres données (quêtes, publications, guilde…)."];

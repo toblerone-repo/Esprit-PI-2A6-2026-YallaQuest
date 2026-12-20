@@ -10,7 +10,7 @@ if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELE
     exit('Jeton de sécurité invalide. Rechargez la page.');
 }
 AuthController::requireAuth();
-if (!in_array($_SESSION['role'] ?? '', ['user', 'admin'], true)) {
+if (!in_array($_SESSION['role'] ?? '', ['user', 'admin', 'super_admin'], true)) {
     http_response_code(403);
     exit('Accès refusé : permissions insuffisantes.');
 }

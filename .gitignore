@@ -5,3 +5,6 @@ compte-test.md
 # YallaBot
 bot-moderation/.venv/
 __pycache__/
+
+# Dorra : bibliothèques Composer (composer install)
+/vendor/

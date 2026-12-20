@@ -1,6 +1,25 @@
 <?php
 class Utilisateur
 {
+    // Houssem : rôles. Le super-admin a tous les droits d'un admin, et gère en plus les administrateurs.
+    public const ROLES = ['user', 'admin', 'super_admin'];
+    public const ROLES_ADMINISTRATION = ['admin', 'super_admin'];
+    private const LIBELLES_ROLES = ['user' => 'User', 'admin' => 'Admin', 'super_admin' => 'Super-admin'];
+
+    // Vrai si un compte de rôle $roleDetenu a les droits du rôle $roleRequis.
+    public static function roleInclut(string $roleDetenu, string $roleRequis): bool
+    {
+        if ($roleRequis === 'admin') {
+            return in_array($roleDetenu, self::ROLES_ADMINISTRATION, true);
+        }
+        return $roleDetenu === $roleRequis;
+    }
+
+    public static function libelleRole(string $role): string
+    {
+        return self::LIBELLES_ROLES[$role] ?? 'User';
+    }
+
     private int $id = 0;
     private string $nom = '';
     private string $prenom = '';
@@ -60,6 +79,12 @@ class Utilisateur
     public function getRole(): string
     {
         return $this->role;
+    }
+
+    // Houssem : admin ou super-admin.
+    public function estAdministrateur(): bool
+    {
+        return in_array($this->role, self::ROLES_ADMINISTRATION, true);
     }
 
     public function getStatut(): string

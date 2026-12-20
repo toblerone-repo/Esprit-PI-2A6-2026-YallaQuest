@@ -7,7 +7,7 @@
    chargé par la barre de navigation. */
 $footerDepot = 'https://github.com/toblerone-repo/Esprit-PI-2A6-2026-YallaQuest';
 $footerConnecte = !empty($_SESSION['user_id']) || !empty($_SESSION['utilisateur']);
-$footerAdmin = (($_SESSION['role'] ?? ($_SESSION['utilisateur']['role'] ?? '')) === 'admin');
+$footerAdmin = in_array($_SESSION['role'] ?? ($_SESSION['utilisateur']['role'] ?? ''), ['admin', 'super_admin'], true);   // Houssem : super-admin aussi
 $footerColonnes = [
     ['Explorer', 'Modules', [
         'quetes-programmation.php' => 'Quêtes',

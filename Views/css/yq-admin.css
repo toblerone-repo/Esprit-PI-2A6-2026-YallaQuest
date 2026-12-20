@@ -329,3 +329,27 @@ html:has(.bo-sidebar) :is(dialog, .table-wrap, .competences-admin-tableau, .jour
   :root body:has(.bo-sidebar) dialog[open] { animation: yq-fenetre .25s cubic-bezier(.2, .7, .2, 1); }
   :root body:has(.bo-sidebar) dialog[open]::backdrop { animation: yq-apparaitre .25s ease; }
 }
+
+/* Houssem : super-administrateur. Pastille de rôle (listes, changement de rôle) et page
+   « Administrateurs » (gestion-administrateurs.php) : fiche, journal des actions, boutons icône. */
+:root body:has(.bo-sidebar) .pill.role-super { border: 1px solid var(--gold); background: color-mix(in srgb, var(--gold) 16%, transparent); color: var(--gold); }
+:root body:has(.bo-sidebar) .admins-page .contact { display: block; color: var(--muted); font-size: 12px; }
+:root body:has(.bo-sidebar) .admins-page .row-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: 300px; margin-left: auto; }
+:root body:has(.bo-sidebar) .admins-page .row-actions form { margin: 0; }
+:root body:has(.bo-sidebar) .admins-page .btn-icone { display: inline-grid; place-items: center; width: 32px; padding: 0; }
+:root body:has(.bo-sidebar) .admins-page .btn-icone svg { width: 16px; min-width: 16px; height: 16px; }
+:root body:has(.bo-sidebar) .admin-fiche { margin-bottom: 24px; }
+:root body:has(.bo-sidebar) .admin-fiche-entete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+:root body:has(.bo-sidebar) .admin-fiche-entete .desc { display: block; color: var(--muted); font-size: 13px; }
+:root body:has(.bo-sidebar) .admin-fiche-infos { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 16px; margin: 0 0 24px; }
+:root body:has(.bo-sidebar) .admin-fiche-infos dt { margin-bottom: 6px; color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+:root body:has(.bo-sidebar) .admin-fiche-infos dd { margin: 0; color: var(--text); }
+:root body:has(.bo-sidebar) .admin-journal-titre { margin: 0 0 12px; padding-top: 18px; border-top: 1px solid var(--border); font-size: 16px; }
+:root body:has(.bo-sidebar) .admin-journal-vide { margin: 0; color: var(--muted); }
+:root body:has(.bo-sidebar) .admin-journal { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+:root body:has(.bo-sidebar) .admin-journal li { display: grid; grid-template-columns: 130px 1fr; gap: 12px; padding: 10px 12px; border-left: 2px solid var(--accent); border-radius: var(--yq-radius); background: var(--raised); color: var(--text); font-size: 14px; }
+:root body:has(.bo-sidebar) .admin-journal li.negatif { border-left-color: var(--erreur-douce); }
+:root body:has(.bo-sidebar) .admin-journal time { color: var(--muted); font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) {
+  :root body:has(.bo-sidebar) .admin-journal li { grid-template-columns: 1fr; gap: 2px; }
+}

@@ -45,7 +45,7 @@ $navbarCurrent = $navbarAlias[$navbarCurrent] ?? $navbarCurrent;
 // Mohamed : liens Back-office / Déconnexion / Connexion selon la session.
 require_once __DIR__ . '/../../../Controllers/AuthController.php';   // session.php sécurisé d'Amine
 $isUserConnected = !empty($_SESSION['user_id']) || !empty($_SESSION['utilisateur']);
-$isAdminUser = (($_SESSION['role'] ?? ($_SESSION['utilisateur']['role'] ?? '')) === 'admin');
+$isAdminUser = in_array($_SESSION['role'] ?? ($_SESSION['utilisateur']['role'] ?? ''), ['admin', 'super_admin'], true);   // Houssem : super-admin aussi
 if ($isAdminUser) {
     $navbarRubriques['backoffice'] = ['lien' => '../../back-office/pages/listuser.php'];
 }

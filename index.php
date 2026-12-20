@@ -24,9 +24,25 @@ if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELE
     exit('Jeton de sécurité invalide. Rechargez la page.');
 }
 
+// Eya : CAPTCHA puzzle de la connexion et de l'inscription (n'a pas besoin de la base).
+// index.php?action=captcha&op=new|verify : réponses JSON, POST protégés par le contrôle CSRF ci-dessus.
+require_once __DIR__ . '/Controllers/CaptchaController.php';
+if (($_GET['action'] ?? null) === 'captcha') {
+    CaptchaController::handle(is_string($_GET['op'] ?? null) ? $_GET['op'] : '');
+}
 
 // Les vues appelées par ce routeur vérifient cette constante (accès direct interdit).
 define('YQ_ROUTEUR', true);
+
+// Dorra : les actions de vérification n'acceptent que POST.
+function yqExigerPost(): void
+{
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+        http_response_code(405);
+        header('Allow: POST');
+        exit('Méthode non autorisée.');
+    }
+}
 
 $authController = new AuthController();
 $action = is_string($_GET['action'] ?? null) ? $_GET['action'] : 'accueil';
@@ -41,7 +57,8 @@ switch ($action) {
     case 'login':
         if (AuthController::isAuthenticated()) {
             // Déjà connecté : l'admin retourne au back-office, l'utilisateur à son espace.
-            header('Location: ' . (($_SESSION['role'] ?? '') === 'admin' ? 'Views/back-office/pages/listuser.php' : 'index.php?action=dashboard'));
+            // Houssem : admin et super-admin vont au back-office.
+            header('Location: ' . (AuthController::estRoleAdministration((string) ($_SESSION['role'] ?? '')) ? 'Views/back-office/pages/listuser.php' : 'index.php?action=dashboard'));
             exit;
         }
         $errors = [];
@@ -50,19 +67,105 @@ switch ($action) {
         $sessionExpiree = isset($_GET['expire']);
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $email = is_string($_POST['email'] ?? null) ? trim($_POST['email']) : '';
-            $errors = $authController->login($_POST);
+            // Eya : le jeton du CAPTCHA (usage unique) est vérifié avant l'e-mail et le mot de passe.
+            $errors = CaptchaController::consumeToken($_POST['captcha_token'] ?? null)
+                ? $authController->login($_POST)
+                : [CaptchaController::MESSAGE_FORMULAIRE];
             if (empty($errors)) {
-                // Admin : directement au back-office (liste des aventuriers) ; utilisateur : son espace.
-                if (($_SESSION['role'] ?? '') === 'admin') {
-                    header('Location: Views/back-office/pages/listuser.php');
-                } else {
-                    header('Location: index.php?action=dashboard');
-                }
+                // Dorra : mot de passe correct -> deuxième vérification (e-mail ou Microsoft Authenticator).
+                // Une fois validée, retour ici : admin et super-admin au back-office, utilisateur à son espace.
+                header('Location: Views/front-office/pages/seconde-auth.php', true, 303);
                 exit;
             }
         }
         require __DIR__ . '/Views/front-office/pages/login.php';
         break;
+
+    // ---------------- DEUXIÈME VÉRIFICATION (Dorra) ----------------
+    // Microsoft Authenticator : code à 6 chiffres pendant la connexion.
+    case 'verify-authenticator-code':
+        yqExigerPost();
+        $error = $authController->verifyAuthenticatorAuthentication($_POST);
+        if ($error === null) {
+            header('Location: index.php?action=login', true, 303);
+            exit;
+        }
+        $_SESSION['totp_login_message'] = $error;
+        header('Location: Views/front-office/pages/verification-authenticator.php', true, 303);
+        exit;
+
+    // Microsoft Authenticator : désactivation depuis le profil (nouveau code exigé).
+    case 'disable-authenticator':
+        yqExigerPost();
+        $error = $authController->disableAuthenticator($_POST);
+        $_SESSION['totp_security_message'] = $error ?? 'Microsoft Authenticator a été désactivé.';
+        header('Location: Views/front-office/pages/page-profil.php#securite-compte', true, 303);
+        exit;
+
+    // Microsoft Authenticator : premier code après le scan du QR code.
+    case 'configure-authenticator':
+        yqExigerPost();
+        $error = $authController->confirmAuthenticatorSetup($_POST);
+        if ($error === null) {
+            $_SESSION['totp_security_message'] = 'Microsoft Authenticator est activé.';
+            header('Location: Views/front-office/pages/page-profil.php#securite-compte', true, 303);
+            exit;
+        }
+        $_SESSION['totp_setup_message'] = $error;
+        header('Location: Views/front-office/pages/configuration-authenticator.php', true, 303);
+        exit;
+
+    // Code par e-mail : envoi / renvoi, puis vérification.
+    case 'send-email-code':
+    case 'verify-email-code':
+        yqExigerPost();
+        if ($action === 'send-email-code') {
+            $_SESSION['email_message'] = $authController->requestEmailCode();
+        } else {
+            $error = $authController->verifyEmailAuthentication($_POST);
+            if ($error === null) {
+                header('Location: index.php?action=login', true, 303);
+                exit;
+            }
+            $_SESSION['email_message'] = $error;
+        }
+        header('Location: Views/front-office/pages/verification-email.php', true, 303);
+        exit;
+
+    // ---------------- RECONNAISSANCE FACIALE (Dorra) ----------------
+    case 'configure-face':
+    case 'login-face':
+    case 'disable-face':
+        yqExigerPost();
+        if ($action === 'configure-face') {
+            $error = $authController->configureFace($_POST);
+            if ($error === null) {
+                $_SESSION['face_security_message'] = 'Reconnaissance faciale activée.';
+                header('Location: Views/front-office/pages/page-profil.php#securite-compte', true, 303);
+            } else {
+                $_SESSION['face_message'] = $error;
+                header('Location: Views/front-office/pages/configuration-faciale.php', true, 303);
+            }
+            exit;
+        }
+        if ($action === 'login-face') {
+            if (AuthController::isAuthenticated()) {
+                header('Location: index.php?action=login', true, 303);
+                exit;
+            }
+            $error = $authController->loginWithFace($_POST);
+            if ($error === null) {
+                header('Location: index.php?action=login', true, 303);
+            } else {
+                $_SESSION['face_message'] = $error;
+                header('Location: Views/front-office/pages/connexion-faciale.php', true, 303);
+            }
+            exit;
+        }
+        $error = $authController->disableFace();
+        $_SESSION['face_security_message'] = $error ?? 'Reconnaissance faciale désactivée.';
+        header('Location: Views/front-office/pages/page-profil.php#securite-compte', true, 303);
+        exit;
 
     // ---------------- LOGOUT ----------------
     case 'logout':
@@ -144,7 +247,7 @@ switch ($action) {
         exit;
 
     case 'home':
-        $destination = AuthController::isAuthenticated() ? (($_SESSION['role'] ?? '') === 'admin' ? 'admin' : 'dashboard') : 'login';
+        $destination = AuthController::isAuthenticated() ? (AuthController::estRoleAdministration((string) ($_SESSION['role'] ?? '')) ? 'admin' : 'dashboard') : 'login';
         header('Location: index.php?action=' . $destination);
         exit;
 

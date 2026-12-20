@@ -8,6 +8,7 @@ $cspNonce = $cspNonce ?? bin2hex(random_bytes(16));
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET' && !AuthController::verifyCsrfToken($_POST['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null)) { http_response_code(403); exit('Jeton de sécurité invalide.'); }
 
 include_once __DIR__ . '/../../../Controllers/utilisateurC.php';
+require_once __DIR__ . '/../../../Controllers/CaptchaController.php';
 
 // Déjà connecté : pas besoin de créer un compte.
 if (UtilisateurC::isAuthenticated()) {
@@ -21,8 +22,13 @@ $errors = [];
 $old = [];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $utilisateurC = new UtilisateurC();
-    $errors = $utilisateurC->register($_POST);
+    // Eya : CAPTCHA puzzle, jeton à usage unique vérifié avant toute validation ou écriture en base.
+    if (!CaptchaController::consumeToken($_POST['captcha_token'] ?? null)) {
+        $errors = [CaptchaController::MESSAGE_FORMULAIRE];
+    } else {
+        $utilisateurC = new UtilisateurC();
+        $errors = $utilisateurC->register($_POST);
+    }
 
     // Valeurs réaffichées en cas d'erreur (jamais les mots de passe)
     $old = [
@@ -49,6 +55,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <link rel="icon" href="../../img/logo.jpeg">
     <link rel="stylesheet" href="../../css/front-objectifs-styles.css">
     <link rel="stylesheet" href="../../css/portail-auth.css?v=<?= (int) @filemtime(__DIR__ . '/../../css/portail-auth.css') ?>">
+    <link rel="stylesheet" href="../../css/yq-captcha.css?v=<?= (int) @filemtime(__DIR__ . '/../../css/yq-captcha.css') ?>">
 </head>
 <body class="yq-portail">
 <?php include_once __DIR__ . '/../includes/navbar.php'; ?>
@@ -103,6 +110,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $legendeAvatar = 'Image de profil';
                         require __DIR__ . '/../includes/choix-avatar.php';
                         ?>
+                        <?php include __DIR__ . '/../includes/captcha.php'; // Eya : CAPTCHA puzzle ?>
                         <div id="joinError" class="yq-p-erreur" role="alert"<?= empty($errors) ? ' hidden' : '' ?>>
                             <?php if (!empty($errors)): ?>
                             <ul>
@@ -126,6 +134,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <script nonce="<?= htmlspecialchars($cspNonce, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="../../js/ui.js"></script>
 <script nonce="<?= htmlspecialchars($cspNonce, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="../../js/regex.js"></script>
 <script nonce="<?= htmlspecialchars($cspNonce, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="../../js/validation.js"></script>
+<script nonce="<?= htmlspecialchars($cspNonce, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="../../js/yq-captcha.js?v=<?= (int) @filemtime(__DIR__ . '/../../js/yq-captcha.js') ?>"></script>
 <script nonce="<?= htmlspecialchars($cspNonce, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="../../js/portail-auth.js?v=<?= (int) @filemtime(__DIR__ . '/../../js/portail-auth.js') ?>"></script>
 </body>
 </html>

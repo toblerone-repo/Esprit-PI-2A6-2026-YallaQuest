@@ -58,6 +58,15 @@ Pour une base existante dont les publications ont seulement une date, exécutez 
 
 Sur une base existante qui possède déjà les likes et les commentaires, exécutez une seule fois le bloc « Mise à jour For You » de [`yalla_quest.sql`](yalla_quest.sql) pour installer la recommandation.
 
+### Connexion sécurisée (double authentification, visage, CAPTCHA)
+
+1. À la racine du projet, installez les dépendances PHP avec `composer install` (PHPMailer, OTPHP, QR code). Le dossier `vendor/` n’est pas versionné.
+2. Sur une base existante, exécutez une fois [`mise_a_niveau_base.sql`](mise_a_niveau_base.sql). Il ajoute le rôle `super_admin`, les colonnes de l’authenticator et du visage, et les tables `journal_admin` et `reinitialisation_mdp`. Le script peut être relancé sans risque.
+3. Copiez les fichiers privés envoyés dans le groupe (`yallaquest-mail.php`, `yallaquest-totp.php`, `yallaquest-face.php`) hors du dépôt : dans `C:\xampp\` sous Windows, ou dans `~/.yallaquest/` sous macOS et Linux. La variable d’environnement `YQ_CONFIG_DIR` peut désigner un autre dossier. Ces fichiers ne doivent jamais être commités.
+4. Pour nommer le premier super-administrateur, passez le champ `role` d’un compte administrateur à `super_admin` dans phpMyAdmin. Il gère ensuite les autres administrateurs depuis la page **Administrateurs** du back-office.
+
+Sans `yallaquest-mail.php`, les codes de connexion et les liens de réinitialisation sont écrits dans `yallaquest-emails-simules.log`, dans le dossier temporaire de PHP. La reconnaissance faciale utilise le service Luxand.cloud et demande un abonnement actif.
+
 ## Exécution
 
 - **Accueil.** Ouvrez [YallaQuest](http://localhost/Esprit-PI-2A6-2026-YallaQuest/index.php). Si votre dossier porte un autre nom, utilisez ce nom dans l’adresse.

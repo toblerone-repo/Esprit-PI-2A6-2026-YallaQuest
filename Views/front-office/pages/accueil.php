@@ -14,7 +14,7 @@ $currentPage = 'accueil';
 $pageTitle = 'YallaQuest · Chaque habitude est une quête';
 
 $connecte = AuthController::isAuthenticated();
-$admin = ($_SESSION['role'] ?? '') === 'admin';
+$admin = in_array($_SESSION['role'] ?? '', ['admin', 'super_admin'], true);   // Houssem : super-admin aussi
 $lienEspace = '../../../index.php?action=' . ($admin ? 'home' : 'dashboard');
 $lienCommencer = $connecte ? 'quetes-programmation.php' : 'join_now.php';
 

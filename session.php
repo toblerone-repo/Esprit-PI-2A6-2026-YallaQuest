@@ -16,7 +16,8 @@ if (!defined('YQ_SESSION_DUREE')) {
 }
 // Intégration : seule une session CONNECTÉE expire. Un visiteur (page de connexion, inscription)
 // garde sa session et donc son jeton CSRF, même s'il met plus longtemps que la durée à remplir le formulaire.
-if (isset($_SESSION['last_activity'], $_SESSION['user_id']) && time() - $_SESSION['last_activity'] > $sessionLifetime) {
+// Dorra : une connexion en attente de la deuxième vérification expire de la même façon.
+if ((isset($_SESSION['user_id']) || isset($_SESSION['pending_user_id'])) && time() - (int) ($_SESSION['last_activity'] ?? 0) > $sessionLifetime) {
     $_SESSION = [];
     session_destroy();
     session_start();

@@ -39,8 +39,9 @@
     document.addEventListener('input', function (e) {
         if (e.target.matches('.yq-p-input[aria-invalid]')) { e.target.removeAttribute('aria-invalid'); }
     });
-    // Retour arrière (cache de page) : le bouton redevient utilisable.
+    // Retour arrière (cache de page) : le bouton bloqué pendant l'envoi redevient utilisable.
+    // Seulement celui-là : les boutons désactivés par la page (code incomplet, photo non prise) le restent.
     window.addEventListener('pageshow', function () {
-        document.querySelectorAll('.yq-p-bouton').forEach(function (b) { b.disabled = false; b.removeAttribute('aria-busy'); });
+        document.querySelectorAll('.yq-p-bouton[aria-busy="true"]').forEach(function (b) { b.disabled = false; b.removeAttribute('aria-busy'); });
     });
 }());

@@ -37,6 +37,8 @@ $email = $email ?? '';
     <link rel="stylesheet" href="../../css/front-objectifs-styles.css">
     <link rel="stylesheet" href="../../css/session-timeout.css">
     <link rel="stylesheet" href="../../css/portail-auth.css?v=<?= (int) @filemtime(__DIR__ . '/../../css/portail-auth.css') ?>">
+    <link rel="stylesheet" href="../../css/seconde-auth.css?v=<?= (int) @filemtime(__DIR__ . '/../../css/seconde-auth.css') ?>">
+    <link rel="stylesheet" href="../../css/yq-captcha.css?v=<?= (int) @filemtime(__DIR__ . '/../../css/yq-captcha.css') ?>">
 </head>
 <body class="yq-portail">
 <?php include_once __DIR__ . '/../includes/navbar.php'; ?>
@@ -78,9 +80,15 @@ $email = $email ?? '';
                             <!-- Darine : mot de passe oublié -->
                             <a class="yq-p-lien-oubli" href="../../../index.php?action=mdp_oublie">Mot de passe oublié ?</a>
                         </div>
+                        <?php include __DIR__ . '/../includes/captcha.php'; // Eya : CAPTCHA puzzle (jeton vérifié par index.php) ?>
                         <div id="loginError" class="yq-p-erreur" role="alert"<?= $erreur === '' ? ' hidden' : '' ?>><?= htmlspecialchars($erreur, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></div>
                         <button type="submit" class="yq-p-bouton"><span>Se connecter</span><span class="yq-p-fleche" aria-hidden="true">→</span><span class="yq-p-roue" aria-hidden="true"></span></button>
                     </form>
+                    <!-- Dorra : connexion par reconnaissance faciale (une fois activée dans Profil → Sécurité du compte). -->
+                    <a class="yq-p-lien-visage" href="connexion-faciale.php">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><circle cx="12" cy="10" r="3"/><path d="M7 18c.8-2.3 2.7-3.5 5-3.5s4.2 1.2 5 3.5"/></svg>
+                        <span>Se connecter par reconnaissance faciale</span>
+                    </a>
                     <hr class="yq-p-filet">
                     <p class="yq-p-bas">Pas encore membre ? <a href="join_now.php">Créer mon compte</a></p>
                 </section>
@@ -93,6 +101,7 @@ $email = $email ?? '';
 <script nonce="<?= htmlspecialchars($cspNonce ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="../../js/regex.js"></script>
 <script nonce="<?= htmlspecialchars($cspNonce ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="../../js/ui.js"></script>
 <script nonce="<?= htmlspecialchars($cspNonce ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="../../js/validation.js"></script>
+<script nonce="<?= htmlspecialchars($cspNonce ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="../../js/yq-captcha.js?v=<?= (int) @filemtime(__DIR__ . '/../../js/yq-captcha.js') ?>"></script>
 <script nonce="<?= htmlspecialchars($cspNonce ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="../../js/portail-auth.js?v=<?= (int) @filemtime(__DIR__ . '/../../js/portail-auth.js') ?>"></script>
 </body>
 </html>
