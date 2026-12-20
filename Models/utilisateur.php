@@ -113,6 +113,31 @@ class Utilisateur
         return $n;
     }
 
+    /* Progression dans le niveau atteint (même règle que niveauPourXp) : XP déjà gagnés dans ce niveau,
+       XP que coûte ce niveau, pourcentage et XP restants. Au niveau 100, la barre est pleine. */
+    public static function progressionPourXp(int $xp): array
+    {
+        $xp = max(0, $xp);
+        $niveau = 1;
+        $reste = $xp;
+        while ($niveau < 100 && $reste >= (int) round(100 * $niveau ** 1.5)) {
+            $reste -= (int) round(100 * $niveau ** 1.5);
+            $niveau++;
+        }
+        if ($niveau >= 100) {
+            return ['niveau' => 100, 'xp_niveau' => 0, 'xp_requis' => 0, 'pourcentage' => 100, 'restant' => 0, 'max' => true];
+        }
+        $requis = (int) round(100 * $niveau ** 1.5);
+        return [
+            'niveau' => $niveau,
+            'xp_niveau' => $reste,
+            'xp_requis' => $requis,
+            'pourcentage' => (int) floor($reste * 100 / $requis),
+            'restant' => $requis - $reste,
+            'max' => false,
+        ];
+    }
+
     public function getNiveauSelonXp(): int
     {
         return self::niveauPourXp($this->totalXp);

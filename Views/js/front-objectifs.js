@@ -188,14 +188,19 @@ function filtrerObjectifs(statut, btn) {
     buttons.forEach(function(b) { b.setAttribute('aria-selected', 'false'); });
     if (btn) btn.setAttribute('aria-selected', 'true');
 
+    var visibles = 0;
     cards.forEach(function(card) {
         var cardStatut = card.getAttribute('data-statut');
         if (statut === 'all' || cardStatut === statut) {
             card.style.display = 'grid';
+            visibles++;
         } else {
             card.style.display = 'none';
         }
     });
+    // Filtre sans objectif : message à la place d'un espace vide.
+    var vide = document.getElementById('filtreVide');
+    if (vide) vide.hidden = visibles > 0;
 }
 
 // Initialisation au chargement du DOM
