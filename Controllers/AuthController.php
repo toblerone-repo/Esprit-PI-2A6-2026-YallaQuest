@@ -173,8 +173,33 @@ class AuthController
 
         return [];
     }
-    //Dorra: Authentification après reconnaissance faciale et après la deuxième vérification
-    private function completeAuthentication(Utilisateur $user)
+    // Dorra : authentification en attente de la deuxième vérification (réutilisée par OAuthController)
+    public function beginPendingAuthentication(Utilisateur $user): void
+    {
+        unset(
+            $_SESSION['pending_user_id'],
+            $_SESSION['email_verification'],
+            $_SESSION['email_last_send'],
+            $_SESSION['email_send_count'],
+            $_SESSION['email_message'],
+            $_SESSION['totp_setup'],
+            $_SESSION['totp_setup_message'],
+            $_SESSION['totp_login_attempts'],
+            $_SESSION['totp_login_message'],
+            $_SESSION['totp_disable_attempts'],
+            $_SESSION['totp_security_message'],
+            $_SESSION['face_message'],
+            $_SESSION['face_security_message']
+        );
+
+        session_regenerate_id(true);
+        $_SESSION['pending_user_id'] = $user->getId();
+        $_SESSION['last_activity'] = time();
+        unset($_SESSION['csrf_token']);
+    }
+
+    //Dorra: Authentification après reconnaissance faciale, deuxième vérification ou OAuth
+    public function completeAuthentication(Utilisateur $user)
     {
         session_regenerate_id(true);
         $_SESSION['user_id']       = $user->getId();

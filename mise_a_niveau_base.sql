@@ -122,6 +122,21 @@ CREATE TABLE IF NOT EXISTS `journal_admin` (
   CONSTRAINT `fk_journal_admin_cible` FOREIGN KEY (`id_cible`) REFERENCES `utilisateur` (`id_utilisateur`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Connexion Google / GitHub / Microsoft (OAuth 2.0 / OpenID Connect) : comptes externes liés à un utilisateur.
+-- Un compte YallaQuest a au plus une liaison par fournisseur ; la suppression du compte supprime ses liaisons.
+CREATE TABLE IF NOT EXISTS `compte_oauth` (
+  `id_compte_oauth` int(10) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_utilisateur` int(10) UNSIGNED NOT NULL,
+  `fournisseur` enum('google','github','microsoft') NOT NULL,
+  `id_fournisseur` varchar(255) NOT NULL,
+  `email_fournisseur` varchar(254) DEFAULT NULL,
+  `date_liaison` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id_compte_oauth`),
+  UNIQUE KEY `uq_oauth_fournisseur` (`fournisseur`, `id_fournisseur`),
+  UNIQUE KEY `uq_oauth_utilisateur_fournisseur` (`id_utilisateur`, `fournisseur`),
+  CONSTRAINT `fk_oauth_utilisateur` FOREIGN KEY (`id_utilisateur`) REFERENCES `utilisateur` (`id_utilisateur`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Houssem : le PREMIER super-administrateur se désigne ici, par une personne qui a accès à la base
 -- (ensuite, un super-admin promeut un admin actif depuis la page « Administrateurs »).
 -- Remplacer l'adresse, retirer les « -- », exécuter, puis se reconnecter :

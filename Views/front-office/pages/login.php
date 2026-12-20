@@ -24,6 +24,13 @@ if (!defined('YQ_ROUTEUR')) {
 $pageTitle = 'Connexion · Yalla Quest';
 $erreur = $errors[0] ?? '';
 $email = $email ?? '';
+// Connexion Google / GitHub / Microsoft : seuls les fournisseurs configurés sont proposés (OAuthController).
+$oauthProviders = $oauthProviders ?? [];
+$oauthBoutons = [
+    'google' => ['Google', '<path d="M21.35 11.1H12v3.8h5.35c-.5 2.4-2.6 4.1-5.35 4.1a6 6 0 1 1 3.9-10.55l2.75-2.7A9.8 9.8 0 0 0 12 2a10 10 0 1 0 9.9 11.2c.08-.7.05-1.4-.05-2.1z"/>'],
+    'github' => ['GitHub', '<path d="M12 2C6.48 2 2 6.58 2 12.26c0 4.53 2.87 8.37 6.84 9.73.5.1.68-.22.68-.49l-.01-1.73c-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.5-1.11-1.5-.91-.64.07-.62.07-.62 1 .07 1.53 1.06 1.53 1.06.89 1.57 2.34 1.12 2.91.85.09-.66.35-1.12.63-1.37-2.22-.26-4.56-1.14-4.56-5.07 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.71 0 0 .84-.27 2.75 1.05A9.34 9.34 0 0 1 12 6.9c.85 0 1.71.12 2.51.35 1.91-1.32 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.63 1.03 2.75 0 3.94-2.34 4.81-4.57 5.06.36.32.68.94.68 1.9l-.01 2.82c0 .27.18.6.69.49A10.27 10.27 0 0 0 22 12.26C22 6.58 17.52 2 12 2z"/>'],
+    'microsoft' => ['Microsoft', '<path d="M3 3h8.5v8.5H3zM12.5 3H21v8.5h-8.5zM3 12.5h8.5V21H3zM12.5 12.5H21V21h-8.5z"/>'],
+];
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -89,6 +96,19 @@ $email = $email ?? '';
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><circle cx="12" cy="10" r="3"/><path d="M7 18c.8-2.3 2.7-3.5 5-3.5s4.2 1.2 5 3.5"/></svg>
                         <span>Se connecter par reconnaissance faciale</span>
                     </a>
+                    <?php $oauthAffiches = array_values(array_intersect(array_keys($oauthBoutons), $oauthProviders)); ?>
+                    <?php if ($oauthAffiches !== []): ?>
+                    <!-- Connexion Google / GitHub / Microsoft (OAuth 2.0 / OpenID Connect). -->
+                    <p class="yq-p-oauth-titre">ou continuer avec</p>
+                    <div class="yq-p-oauth">
+                        <?php foreach ($oauthAffiches as $fournisseur): [$nomFournisseur, $logo] = $oauthBoutons[$fournisseur]; ?>
+                        <a class="yq-p-oauth-bouton" href="../../../index.php?action=oauth-start&amp;provider=<?= htmlspecialchars($fournisseur, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" aria-label="Continuer avec <?= htmlspecialchars($nomFournisseur, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+                            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><?= $logo ?></svg>
+                            <span><?= htmlspecialchars($nomFournisseur, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
+                        </a>
+                        <?php endforeach; ?>
+                    </div>
+                    <?php endif; ?>
                     <hr class="yq-p-filet">
                     <p class="yq-p-bas">Pas encore membre ? <a href="join_now.php">Créer mon compte</a></p>
                 </section>

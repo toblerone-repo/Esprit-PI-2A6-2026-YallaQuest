@@ -78,7 +78,34 @@ switch ($action) {
                 exit;
             }
         }
+        // Connexion Google / GitHub / Microsoft : message d'échec éventuel et fournisseurs configurés.
+        if (isset($_SESSION['oauth_error']) && is_string($_SESSION['oauth_error'])) {
+            $errors[] = $_SESSION['oauth_error'];
+            unset($_SESSION['oauth_error']);
+        }
+        require_once __DIR__ . '/Controllers/OAuthController.php';
+        $oauthProviders = (new OAuthController())->getConfiguredProviders();
         require __DIR__ . '/Views/front-office/pages/login.php';
+        break;
+
+    // ---------------- OAUTH 2.0 / OPENID CONNECT (Google, GitHub, Microsoft) ----------------
+    case 'oauth-start':
+        require_once __DIR__ . '/Controllers/OAuthController.php';
+        $provider = is_string($_GET['provider'] ?? null) ? strtolower(trim($_GET['provider'])) : '';
+        (new OAuthController())->start($provider);
+        break;
+
+    case 'oauth-callback':
+        require_once __DIR__ . '/Controllers/OAuthController.php';
+        $provider = is_string($_GET['provider'] ?? null) ? strtolower(trim($_GET['provider'])) : '';
+        (new OAuthController())->callback($provider, $_GET);
+        break;
+
+    // Premier passage sans pseudo (ou sans e-mail) fourni : le membre le choisit avant la création du compte.
+    case 'oauth-complete':
+        require_once __DIR__ . '/Controllers/OAuthController.php';
+        $oauthComplete = (new OAuthController())->handleCompleteAction();
+        require __DIR__ . '/Views/front-office/pages/oauth-complete.php';
         break;
 
     // ---------------- DEUXIÈME VÉRIFICATION (Dorra) ----------------

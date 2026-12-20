@@ -6,6 +6,8 @@ declare(strict_types=1);
      yallaquest-mail.php  identifiants Gmail (code de vérification, mot de passe oublié, e-mails des guildes)
      yallaquest-totp.php  clé de chiffrement des secrets Microsoft Authenticator
      yallaquest-face.php  jeton Luxand.cloud (reconnaissance faciale)
+   Et, pour la connexion Google / GitHub / Microsoft (modèle : oauth.config.example.php) :
+     yallaquest-oauth.php identifiants OAuth et adresse du site (OAUTH_BASE_URL)
    Ils sont cherchés, dans cet ordre :
      1. le dossier de la variable d'environnement YQ_CONFIG_DIR, si elle est définie ;
      2. C:/xampp (guide de Dorra, Windows + XAMPP) ;
@@ -13,7 +15,7 @@ declare(strict_types=1);
      4. le dossier qui contient le dossier du projet (sous XAMPP : C:/xampp/htdocs/projet -> C:/xampp). */
 final class ConfigPrivee
 {
-    public const FICHIERS = ['yallaquest-mail.php', 'yallaquest-totp.php', 'yallaquest-face.php'];
+    public const FICHIERS = ['yallaquest-mail.php', 'yallaquest-totp.php', 'yallaquest-face.php', 'yallaquest-oauth.php'];
 
     // Chemin lisible du fichier, ou null s'il n'est trouvé nulle part.
     public static function chemin(string $nom): ?string
