@@ -52,8 +52,8 @@ class TotemC {
     }
 
     public function addTotem($totem) {
-        $sql = "INSERT INTO totem (id_totem, nom, visuel, description, seuil, id_competence)
-                VALUES (NULL, :nom, :visuel, :description, :seuil, :id_competence)";
+        $sql = "INSERT INTO totem (id_totem, nom, visuel, description, histoire, seuil, id_competence)
+                VALUES (NULL, :nom, :visuel, :description, :histoire, :seuil, :id_competence)";
         $db = config::getConnexion();
         try {
             $query = $db->prepare($sql);
@@ -61,6 +61,7 @@ class TotemC {
                 'nom' => $totem->getNom(),
                 'visuel' => $totem->getVisuel(),
                 'description' => $totem->getDescription(),
+                'histoire' => $totem->getHistoire(),
                 'seuil' => $totem->getSeuil(),
                 'id_competence' => $totem->getIdCompetence()
             ]);
@@ -88,7 +89,7 @@ class TotemC {
     }
 
     public function updateTotem($totem) {
-        $sql = "UPDATE totem SET nom = :nom, visuel = :visuel, description = :description, seuil = :seuil,
+        $sql = "UPDATE totem SET nom = :nom, visuel = :visuel, description = :description, histoire = :histoire, seuil = :seuil,
                 id_competence = :id_competence
                 WHERE id_totem = :id";
         $db = config::getConnexion();
@@ -99,6 +100,7 @@ class TotemC {
                 'nom' => $totem->getNom(),
                 'visuel' => $totem->getVisuel(),
                 'description' => $totem->getDescription(),
+                'histoire' => $totem->getHistoire(),
                 'seuil' => $totem->getSeuil(),
                 'id_competence' => $totem->getIdCompetence()
             ]);
@@ -249,6 +251,11 @@ class TotemC {
             $errors['description'] = "La description est obligatoire.";
         } elseif (mb_strlen($description) > 255) {
             $errors['description'] = "La description ne doit pas dépasser 255 caractères.";
+        }
+
+        // Histoire : facultative, mais bornée (quelques paragraphes).
+        if (mb_strlen(trim((string) ($data['histoire'] ?? ''))) > 3000) {
+            $errors['histoire'] = "L'histoire ne doit pas dépasser 3000 caractères.";
         }
 
         return $errors;

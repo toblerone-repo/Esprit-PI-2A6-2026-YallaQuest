@@ -32,14 +32,13 @@ $totemC->actualiserTotemUtilisateur($idUtilisateur);
 $monTotem = $totemC->getTotemUtilisateur($idUtilisateur);
 $progression = $competenceC->progressionUtilisateur($idUtilisateur);
 $scoreEquilibre = CompetenceC::scoreEquilibre($progression, $utilisateur->getTotalXp());
-// [DARINE · ÉQUILIBRE] Barres « ta part / objectif » : même échelle pour toutes, arrondie à la dizaine supérieure.
+// [DARINE · ÉQUILIBRE] Conseil et lignes de la balance (ta part face à l'objectif de chaque compétence).
 $conseilEquilibre = CompetenceC::competenceAConseiller($progression, $utilisateur->getTotalXp());
 $lignesEquilibre = array_map(fn(array $c) => [
     'nom' => $c['nom'],
     'objectif' => (float) ($c['pourcentage'] ?? 0),
     'part' => CompetenceC::partReelle((int) $c['xp_c'], $utilisateur->getTotalXp()),
 ], $progression);
-$echelleEquilibre = max(10, (int) ceil(max([0, ...array_column($lignesEquilibre, 'objectif'), ...array_column($lignesEquilibre, 'part')]) / 10) * 10);
 
 // [DARINE · RITUELS] État de chaque totem : verrouillé, prêt à s'éveiller, éveillé.
 $infosRituels = (new RituelC())->rituelsUtilisateur($idUtilisateur);
@@ -95,6 +94,7 @@ $cheminModele = fn($fichier) => '../../models/totems/' . rawurlencode((string) $
   <section class="competences-bloc">
     <h2>Mon totem</h2>
 
+    <div class="competences-totem-rangee">
     <!-- Le membre porte un seul totem : le plus élevé parmi ceux qu'il a éveillés. -->
     <?php if ($monTotem): ?>
     <div class="competences-mon-totem">
@@ -110,9 +110,11 @@ $cheminModele = fn($fichier) => '../../models/totems/' . rawurlencode((string) $
           <?php endif; ?>
           compétence <?= $e($monTotem['nom_competence'] ?? '') ?>
         </p>
-        <button type="button" class="competences-bouton-3d" data-totem-3d
-                data-src="<?= $e($cheminModele($monTotem['visuel'])) ?>"
-                data-nom="<?= $e($monTotem['nom']) ?>">Voir en 3D</button>
+        <div class="competences-actions">
+          <button type="button" class="competences-bouton-3d" data-totem-3d
+                  data-src="<?= $e($cheminModele($monTotem['visuel'])) ?>"
+                  data-nom="<?= $e($monTotem['nom']) ?>">Voir en 3D</button>
+        </div>
       </div>
     </div>
     <?php else: ?>
@@ -123,54 +125,28 @@ $cheminModele = fn($fichier) => '../../models/totems/' . rawurlencode((string) $
       </div>
     </div>
     <?php endif; ?>
-  </section>
 
-  <!-- [DARINE · ÉQUILIBRE] Score sur 100, palier, conseil, et pour chaque compétence : ta part (barre) face à l'objectif (trait). -->
-  <section class="competences-bloc" id="equilibre">
-    <h2>Mon équilibre</h2>
-
-    <?php if ($scoreEquilibre === null): ?>
-      <p class="competences-intro">Valide ta première quête pour découvrir ton score d'équilibre.</p>
-    <?php else: ?>
-    <div class="equilibre">
-      <div class="equilibre-score<?= $scoreEquilibre >= CompetenceC::SEUIL_EQUILIBRE ? ' equilibre-score-max' : '' ?>">
-        <p class="equilibre-chiffre"><span data-score="<?= $e($scoreEquilibre) ?>"><?= $e($scoreEquilibre) ?></span><small>/100</small></p>
-        <p class="equilibre-palier"><?= $e(CompetenceC::palierEquilibre($scoreEquilibre)) ?></p>
-        <div class="equilibre-jauge" role="meter" aria-label="Score d'équilibre" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= $e($scoreEquilibre) ?>">
-          <div class="equilibre-jauge-remplissage" style="width: <?= $e($scoreEquilibre) ?>%;"></div>
-          <span class="equilibre-jauge-palier" style="left: <?= $e(CompetenceC::SEUIL_EQUILIBRE) ?>%;" title="Aventurier équilibré à partir de <?= $e(CompetenceC::SEUIL_EQUILIBRE) ?>"></span>
-        </div>
-        <p class="equilibre-conseil">
-          <?php if ($scoreEquilibre >= CompetenceC::SEUIL_EQUILIBRE): ?>
-            Tes compétences suivent tes objectifs. Garde ce rythme !
-          <?php elseif ($conseilEquilibre !== null): ?>
-            Prochain pas : une quête de <strong><?= $e($conseilEquilibre) ?></strong> ferait le plus monter ton score.
-          <?php else: ?>
-            Varie tes quêtes entre les compétences pour te rapprocher de <?= $e(CompetenceC::SEUIL_EQUILIBRE) ?>.
-          <?php endif; ?>
-        </p>
+    <?php /* [DARINE · BIBLIOTHÈQUE] L'entrée de la bibliothèque : une case par totem, éclairée selon son état
+             (lilas éveillé, or prêt, sombre verrouillé), dans le même ordre et avec le même numéro que dans la bibliothèque. */
+          $nbEveilles = count(array_filter($totems, fn($t) => $etatTotem($t) === RituelC::EVEILLE)); ?>
+    <div class="competences-portail">
+      <div>
+        <h3>Bibliothèque des totems</h3>
+        <p class="competences-portail-compte"><strong><?= $nbEveilles ?> / <?= count($totems) ?></strong> totems éveillés</p>
       </div>
-
-      <div class="equilibre-detail">
-        <p class="equilibre-legende" aria-hidden="true">
-          <span class="equilibre-legende-part"></span> ta part de l'XP
-          <span class="equilibre-legende-cible"></span> objectif
-        </p>
-        <?php foreach ($lignesEquilibre as $ligne):
-            $partTexte = CompetenceC::formatPourcentage($ligne['part']);
-            $objectifTexte = CompetenceC::formatPourcentage($ligne['objectif']); ?>
-          <div class="equilibre-ligne" title="<?= $e($ligne['nom']) ?> : ta part <?= $e($partTexte) ?> %, objectif <?= $e($objectifTexte) ?> %">
-            <span class="equilibre-nom"><?= $e($ligne['nom']) ?></span>
-            <div class="equilibre-piste">
-              <div class="equilibre-part" style="width: <?= $e(round($ligne['part'] * 100 / $echelleEquilibre, 1)) ?>%;"></div>
-              <span class="equilibre-cible" style="left: <?= $e(round($ligne['objectif'] * 100 / $echelleEquilibre, 1)) ?>%;"></span>
-            </div>
-            <span class="equilibre-valeurs"><span data-part="<?= $e($ligne['part']) ?>"><?= $e($partTexte) ?></span> % <small>/ <?= $e($objectifTexte) ?> %</small></span>
-          </div>
+      <?php if (!empty($totems)): ?>
+      <ol class="competences-portail-cases" aria-label="Totems de la collection">
+        <?php $n = 0; foreach ($totems as $t):
+            $etatCase = $etatTotem($t);
+            $classeCase = $etatCase === RituelC::EVEILLE ? 'eveille' : ($etatCase === RituelC::PRET ? 'pret' : 'verrouille');
+            $libelleCase = $etatCase === RituelC::EVEILLE ? 'éveillé' : ($etatCase === RituelC::PRET ? "prêt à s'éveiller" : 'verrouillé'); ?>
+          <li class="competences-portail-case competences-portail-case-<?= $classeCase ?>" aria-label="Totem <?= ++$n ?> : <?= $libelleCase ?>"><?= sprintf('%02d', $n) ?></li>
         <?php endforeach; ?>
-      </div>
+      </ol>
+      <?php endif; ?>
+      <a class="competences-bouton-3d" href="bibliotheque-totems.php">Ouvrir la bibliothèque des totems</a>
     </div>
-    <?php endif; ?>
+    </div>
   </section>
 
   <section class="competences-bloc">
@@ -229,7 +205,7 @@ $cheminModele = fn($fichier) => '../../models/totems/' . rawurlencode((string) $
             <?php if ($etat === RituelC::EVEILLE): ?>
               <p class="competences-totem">Totem éveillé : <strong><?= $e($competence['nom_totem']) ?></strong></p>
             <?php elseif ($etat === RituelC::PRET): ?>
-              <p class="competences-totem competences-totem-pret">✨ <strong><?= $e($competence['nom_totem']) ?></strong> est prêt à s'éveiller</p>
+              <p class="competences-totem competences-totem-pret"><strong><?= $e($competence['nom_totem']) ?></strong> est prêt à s'éveiller</p>
               <a class="competences-bouton-rituel" href="rituel.php?totem=<?= (int) $competence['id_totem'] ?>">Lancer le rituel</a>
             <?php else: ?>
               <p class="competences-totem">Totem à débloquer : <strong><?= $e($competence['nom_totem']) ?></strong></p>
@@ -241,6 +217,68 @@ $cheminModele = fn($fichier) => '../../models/totems/' . rawurlencode((string) $
         </div>
       </article>
       <?php } ?>
+    </div>
+    <?php endif; ?>
+  </section>
+
+  <!-- [DARINE · ÉQUILIBRE] Score sur 100, palier, conseil, et pour chaque compétence : ta part (barre) face à l'objectif (trait). -->
+  <section class="competences-bloc" id="equilibre">
+    <h2>Mon équilibre</h2>
+
+    <?php if ($scoreEquilibre === null): ?>
+      <p class="competences-intro">Valide ta première quête pour découvrir ton score d'équilibre.</p>
+    <?php else: ?>
+    <div class="equilibre">
+      <div class="equilibre-score<?= $scoreEquilibre >= CompetenceC::SEUIL_EQUILIBRE ? ' equilibre-score-max' : '' ?>">
+        <p class="equilibre-chiffre"><span data-score="<?= $e($scoreEquilibre) ?>"><?= $e($scoreEquilibre) ?></span><small>/100</small></p>
+        <p class="equilibre-palier"><?= $e(CompetenceC::palierEquilibre($scoreEquilibre)) ?></p>
+        <!-- Jauge à segments (5 points chacun) ; le repère du palier est hors de la jauge pour ne pas être découpé. -->
+        <div class="equilibre-jauge-cadre">
+          <div class="equilibre-jauge" role="meter" aria-label="Score d'équilibre" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= $e($scoreEquilibre) ?>">
+            <div class="equilibre-jauge-remplissage" style="width: <?= $e($scoreEquilibre) ?>%;"></div>
+          </div>
+          <span class="equilibre-jauge-palier" style="left: <?= $e(CompetenceC::SEUIL_EQUILIBRE) ?>%;" title="Aventurier équilibré à partir de <?= $e(CompetenceC::SEUIL_EQUILIBRE) ?>"></span>
+        </div>
+        <p class="equilibre-conseil">
+          <?php if ($scoreEquilibre >= CompetenceC::SEUIL_EQUILIBRE): ?>
+            Tes compétences suivent tes objectifs. Garde ce rythme !
+          <?php elseif ($conseilEquilibre !== null): ?>
+            Prochain pas : une quête de <strong><?= $e($conseilEquilibre) ?></strong> ferait le plus monter ton score.
+          <?php else: ?>
+            Varie tes quêtes entre les compétences pour te rapprocher de <?= $e(CompetenceC::SEUIL_EQUILIBRE) ?>.
+          <?php endif; ?>
+        </p>
+      </div>
+
+      <?php /* [DARINE · ÉQUILIBRE] La balance : pour chaque compétence, le trait central est l'objectif,
+               la barre part du centre vers la gauche (sous l'objectif, or) ou vers la droite (au-dessus, lilas).
+               Même échelle pour toutes les lignes : le plus grand écart, arrondi aux 5 points supérieurs. */
+            $ecartMax = max(5, (int) ceil(max(array_map(fn($l) => abs($l['part'] - $l['objectif']), $lignesEquilibre) ?: [0]) / 5) * 5); ?>
+      <div class="equilibre-detail">
+        <p class="equilibre-legende" aria-hidden="true">
+          <span class="equilibre-legende-sous">Sous l'objectif</span>
+          <span class="equilibre-legende-cible">Objectif</span>
+          <span class="equilibre-legende-dessus">Au-dessus</span>
+        </p>
+        <?php foreach ($lignesEquilibre as $ligne):
+            $partTexte = CompetenceC::formatPourcentage($ligne['part']);
+            $objectifTexte = CompetenceC::formatPourcentage($ligne['objectif']);
+            $ecart = $ligne['part'] - $ligne['objectif'];
+            $etatLigne = CompetenceC::etatObjectif($ligne['objectif'], $ligne['part'], $utilisateur->getTotalXp())['etat'] ?? 'ok';
+            $sens = $ecart < 0 ? 'sous' : 'dessus';
+            // demi-piste = 100 % de l'écart maximal ; la barre fait donc au plus 50 % de la piste
+            $largeur = round(min(abs($ecart), $ecartMax) * 50 / $ecartMax, 1); ?>
+          <div class="equilibre-ligne equilibre-ligne-<?= $e($etatLigne) ?>" title="<?= $e($ligne['nom']) ?> : ta part <?= $e($partTexte) ?> %, objectif <?= $e($objectifTexte) ?> %">
+            <span class="equilibre-nom"><?= $e($ligne['nom']) ?></span>
+            <div class="equilibre-piste">
+              <div class="equilibre-part equilibre-part-<?= $sens ?>" style="width: <?= $e($largeur) ?>%;"></div>
+              <span class="equilibre-cible"></span>
+            </div>
+            <span class="equilibre-valeurs"><span data-part="<?= $e($ligne['part']) ?>"><?= $e($partTexte) ?></span> % <small>/ <?= $e($objectifTexte) ?> %</small></span>
+          </div>
+        <?php endforeach; ?>
+        <p class="equilibre-echelle" aria-hidden="true"><span>−<?= $ecartMax ?> pts</span><span>+<?= $ecartMax ?> pts</span></p>
+      </div>
     </div>
     <?php endif; ?>
   </section>
@@ -266,39 +304,71 @@ $cheminModele = fn($fichier) => '../../models/totems/' . rawurlencode((string) $
     <?php if (empty($classement)): ?>
       <p class="competences-intro">Personne n'a encore gagné d'XP en <?= $e($nomsCompetences[$idClassement]) ?>. Sois le premier !</p>
     <?php else: ?>
+    <?php /* [DARINE · CLASSEMENT] Les trois premiers sur un podium (2e · 1er · 3e), le reste dans le tableau. */
+          $podium = array_slice(array_values(array_filter($classement, fn($l) => (int) $l['rang'] <= 3)), 0, 3);
+          $suite = array_slice($classement, count($podium));
+          $pseudoMembre = fn(array $l) => $e($l['pseudo']); ?>
+    <ol class="competences-podium" aria-label="Podium en <?= $e($nomsCompetences[$idClassement]) ?>">
+      <?php foreach ($podium as $i => $ligne):
+          $moi = (int) $ligne['id_utilisateur'] === $idUtilisateur; ?>
+        <li class="competences-podium-place competences-podium-<?= $i + 1 ?><?= $moi ? ' competences-classement-moi' : '' ?>"<?= $moi ? ' aria-current="true"' : '' ?>>
+          <span class="competences-podium-rang"><?= $e((int) $ligne['rang']) ?></span>
+          <span class="competences-podium-pseudo"><?= $pseudoMembre($ligne) ?><?php if ($moi): ?> <span class="competences-classement-toi">toi</span><?php endif; ?></span>
+          <span class="competences-podium-xp"><?= $e(number_format((int) $ligne['xp_c'], 0, ',', ' ')) ?> XP</span>
+          <span class="competences-podium-totem"><?= $e($ligne['nom_totem'] ?? 'Aucun totem porté') ?></span>
+        </li>
+      <?php endforeach; ?>
+    </ol>
+
+    <?php if (!empty($suite)): ?>
     <div class="competences-tableau">
-      <table>
-        <tr>
-          <th>Rang</th>
-          <th>Membre</th>
-          <th>XP</th>
-          <th>Totem porté</th>
-        </tr>
-        <?php $rangPrecedent = 0; ?>
-        <?php foreach ($classement as $ligne) {
+      <!-- Colonnes de largeur fixe ; sur mobile, le totem passe sous le pseudo (plus de colonne coupée). -->
+      <table class="competences-classement">
+        <caption class="competences-visuellement-cache">Suite du classement en <?= $e($nomsCompetences[$idClassement]) ?></caption>
+        <colgroup>
+          <col class="competences-col-rang">
+          <col>
+          <col class="competences-col-xp">
+          <col class="competences-col-totem">
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col">Rang</th>
+            <th scope="col">Membre</th>
+            <th scope="col" class="competences-classement-xp">XP</th>
+            <th scope="col" class="competences-classement-totem">Totem porté</th>
+          </tr>
+        </thead>
+        <tbody>
+        <?php $rangPrecedent = (int) ($podium[count($podium) - 1]['rang'] ?? 0); ?>
+        <?php foreach ($suite as $ligne) {
             $rang = (int) $ligne['rang'];
             $moi = (int) $ligne['id_utilisateur'] === $idUtilisateur;
+            $totemPorte = $ligne['nom_totem'] ?? null;
         ?>
         <?php if ($rang > $rangPrecedent + 1 && $rangPrecedent >= 10): ?>
           <tr class="competences-classement-ecart"><td colspan="4">…</td></tr>
         <?php endif; ?>
-        <tr class="<?= $moi ? 'competences-classement-moi' : '' ?>">
-          <td><?= $rang <= 3 ? ['🥇', '🥈', '🥉'][$rang - 1] : $e($rang) ?></td>
-          <td><?= $e($ligne['pseudo']) ?><?= $moi ? ' (toi)' : '' ?></td>
-          <td><?= $e($ligne['xp_c']) ?> XP</td>
-          <td><?= $e($ligne['nom_totem'] ?? '—') ?></td>
+        <tr class="<?= $moi ? 'competences-classement-moi' : '' ?>"<?= $moi ? ' aria-current="true"' : '' ?>>
+          <td class="competences-rang"><?= $e($rang) ?></td>
+          <td class="competences-classement-membre">
+            <span class="competences-classement-pseudo"><?= $pseudoMembre($ligne) ?></span>
+            <?php if ($moi): ?><span class="competences-classement-toi">toi</span><?php endif; ?>
+            <?php if ($totemPorte !== null): ?>
+              <span class="competences-classement-totem-mobile"><?= $e($totemPorte) ?></span>
+            <?php endif; ?>
+          </td>
+          <td class="competences-classement-xp"><?= $e(number_format((int) $ligne['xp_c'], 0, ',', ' ')) ?> XP</td>
+          <td class="competences-classement-totem<?= $totemPorte === null ? ' competences-classement-vide' : '' ?>"><?= $e($totemPorte ?? '—') ?></td>
         </tr>
         <?php $rangPrecedent = $rang; } ?>
+        </tbody>
       </table>
     </div>
     <?php endif; ?>
     <?php endif; ?>
+    <?php endif; ?>
   </section>
-
-  <section class="competences-bloc">
-    <h2>Les totems</h2>
-    <!-- [DARINE · BIBLIOTHÈQUE] Tous les totems, leur état et leur modèle 3D sont dans la bibliothèque. -->
-    <p><a class="competences-bouton-3d" href="bibliotheque-totems.php">Ouvrir la bibliothèque des totems</a></p>
 
     <?php /* Annonce « Nouveau totem débloqué ! » (totem-3d.js) : une marque cachée par totem éveillé.
              La fenêtre s'ouvre une seule fois pour chacun (clé data-revelation retenue dans localStorage). */ ?>
@@ -310,7 +380,6 @@ $cheminModele = fn($fichier) => '../../models/totems/' . rawurlencode((string) $
               data-nom="<?= $e($totem['nom_totem']) ?>"></span>
       <?php endif; ?>
     <?php endforeach; ?>
-  </section>
 
 </main>
 

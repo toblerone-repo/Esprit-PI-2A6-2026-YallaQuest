@@ -52,7 +52,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         null, $idUtilisateur, (int) $rituel['id_rituel'], null, $statut, $statut === 'reussie' ? 100 : 0
     ));
     $statut === 'reussie'
-        ? $retour('succes', '🔥 Rituel réussi ! ' . $rituel['nom_totem'] . " s'est éveillé.")
+        ? $retour('succes', 'Rituel réussi ! ' . $rituel['nom_totem'] . " s'est éveillé.")
         : $retour('erreur', "Rituel interrompu. Tu peux réessayer quand tu veux.");
 }
 
@@ -84,7 +84,7 @@ $exercice = RituelC::EXERCICES[$rituel['exercice']] ?? null;
                   alt="<?= $e($rituel['nom_totem']) ?>" auto-rotate disable-zoom></model-viewer>
 
     <div class="rituel-details">
-      <h2>🎥 Épreuve webcam</h2>
+      <h2>Épreuve webcam</h2>
       <p class="rituel-consigne"><?= $e($rituel['consigne']) ?></p>
       <p class="competences-part">Objectif : <strong><?= $e($rituel['objectif']) ?> <?= $e($exercice['unite'] ?? '') ?></strong> · <?= $e($exercice['libelle'] ?? '') ?></p>
     </div>

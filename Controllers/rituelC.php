@@ -227,7 +227,8 @@ class RituelC {
     // Pour chaque totem : son rituel éventuel et si le membre l'a déjà réussi.
     // Renvoie [id_totem => ['id_rituel' => ... ou null, 'reussi' => bool]].
     public function rituelsUtilisateur($idUtilisateur) {
-        $sql = "SELECT t.id_totem, r.id_rituel, MAX(tr.statut = 'reussie') AS reussi
+        $sql = "SELECT t.id_totem, r.id_rituel, MAX(tr.statut = 'reussie') AS reussi,
+                       MIN(CASE WHEN tr.statut = 'reussie' THEN tr.date_tentative END) AS date_eveil
                 FROM totem t
                 LEFT JOIN rituel r ON r.id_totem = t.id_totem
                 LEFT JOIN tentative_rituel tr ON tr.id_rituel = r.id_rituel AND tr.id_utilisateur = :id
@@ -240,6 +241,7 @@ class RituelC {
                 $infos[(int) $ligne['id_totem']] = [
                     'id_rituel' => $ligne['id_rituel'] === null ? null : (int) $ligne['id_rituel'],
                     'reussi' => (bool) $ligne['reussi'],
+                    'date_eveil' => $ligne['date_eveil'],   // premier rituel réussi (null si aucun)
                 ];
             }
             return $infos;

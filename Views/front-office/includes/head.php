@@ -36,7 +36,8 @@ $currentPage = $currentPage ?? '';
 <?php endif; ?>
 
 <?php if ($currentPage === 'competences'): ?>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Playfair+Display&display=swap">
+<!-- Polices et couleurs : yq-tokens.css (polices hébergées sur le site, comme l'accueil). -->
+<link rel="stylesheet" href="../../css/yq-tokens.css?v=<?= (int) @filemtime(__DIR__ . '/../../css/yq-tokens.css') ?>">
 <link rel="stylesheet" href="../../css/competences.css?v=<?= (int) @filemtime(__DIR__ . '/../../css/competences.css') ?>"><!-- ?v= : recharge le CSS quand le fichier change -->
 <?php endif; ?>
 

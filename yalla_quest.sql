@@ -269,6 +269,7 @@ CREATE TABLE `totem` (
   `nom` varchar(100) NOT NULL,
   `visuel` varchar(255) NOT NULL,
   `description` text NOT NULL,
+  `histoire` text DEFAULT NULL,
   `seuil` int(10) UNSIGNED NOT NULL,
   `id_competence` int(10) UNSIGNED NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

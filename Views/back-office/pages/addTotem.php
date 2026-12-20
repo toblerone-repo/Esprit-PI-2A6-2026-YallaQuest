@@ -41,7 +41,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['nom'], $_POST['seuil'
             $envoi['fichier'],
             trim((string) $_POST['description']),
             (int) $_POST['seuil'],
-            (int) $_POST['id_competence']
+            (int) $_POST['id_competence'],
+            trim((string) ($_POST['histoire'] ?? '')) ?: null
         );
         $totemC->addTotem($totem);
         $_SESSION['flash_totems'] = ['type' => 'succes', 'texte' => 'Le totem a été ajouté.'];
@@ -112,6 +113,12 @@ require_once __DIR__ . '/../partials/head.php';
         <label for="description">Description</label>
         <textarea id="description" name="description" rows="3" maxlength="255" required placeholder="Ex : Symbole de puissance et de détermination"><?= $valeur('description') ?></textarea>
         <?= $erreur('description') ?>
+      </div>
+
+      <div class="competences-admin-champ">
+        <label for="histoire">Histoire (facultative, affichée sur la page du totem une fois éveillé ; une ligne vide sépare les paragraphes)</label>
+        <textarea id="histoire" name="histoire" rows="8" maxlength="3000"><?= $valeur('histoire') ?></textarea>
+        <?= $erreur('histoire') ?>
       </div>
 
       <div class="competences-admin-boutons">

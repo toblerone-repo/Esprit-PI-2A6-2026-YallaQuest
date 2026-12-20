@@ -83,35 +83,8 @@
     return String(Math.round(nombre * 10) / 10);
   }
 
-  // Petite gerbe de particules autour du score (palier « Aventurier équilibré »).
-  function gerbe(conteneur) {
-    var couleurs = ['#D7A64B', '#F2D48A', '#EBC1F2'];
-    for (var i = 0; i < 26; i++) {
-      var p = document.createElement('span');
-      var taille = gsap.utils.random(3, 7);
-      p.className = 'equilibre-particule';
-      p.style.width = taille + 'px';
-      p.style.height = taille + 'px';
-      p.style.backgroundColor = couleurs[i % couleurs.length];
-      p.style.color = couleurs[i % couleurs.length];
-      conteneur.appendChild(p);
-      var angle = Math.random() * Math.PI * 2;
-      var distance = gsap.utils.random(40, 130);
-      gsap.fromTo(p, { x: 0, y: 0, opacity: 1, scale: 1 }, {
-        x: Math.cos(angle) * distance,
-        y: Math.sin(angle) * distance + 30,
-        opacity: 0,
-        scale: 0.3,
-        duration: gsap.utils.random(0.9, 1.6),
-        ease: 'power3.out',
-        onComplete: function () { this.targets()[0].remove(); }
-      });
-    }
-  }
-
   var equilibre = document.querySelector('.equilibre');
   if (equilibre) {
-    var blocScore = equilibre.querySelector('.equilibre-score');
     var score = equilibre.querySelector('[data-score]');
     var palier = equilibre.querySelector('.equilibre-palier');
     var remplissage = equilibre.querySelector('.equilibre-jauge-remplissage');
@@ -119,7 +92,6 @@
     var conseil = equilibre.querySelector('.equilibre-conseil');
     var legende = equilibre.querySelector('.equilibre-legende');
     var lignes = gsap.utils.toArray(equilibre.querySelectorAll('.equilibre-ligne'));
-    var scoreMax = blocScore && blocScore.classList.contains('equilibre-score-max');
 
     // Largeurs finales (posées par PHP) lues AVANT de mettre jauge et barres à zéro.
     var barres = gsap.utils.toArray(equilibre.querySelectorAll('.equilibre-part'));
@@ -148,9 +120,6 @@
           n: cible, duration: 1.6, ease: 'power2.out',
           onUpdate: function () { score.textContent = String(Math.round(etat.n)); }
         }, 0.2);
-        tl.fromTo(score, { scale: 1 }, { scale: 1.18, duration: 0.18, ease: 'power2.out', yoyo: true, repeat: 1 }, 1.8);
-        tl.fromTo(score, { textShadow: '0 0 0 rgba(235,193,242,0)' },
-          { textShadow: '0 0 24px rgba(235,193,242,0.9)', duration: 0.3, yoyo: true, repeat: 1, clearProps: 'textShadow' }, 1.8);
       }
       if (palier) {
         tl.add(function () { lettres(palier, { stagger: 0.03 }); }, 0.4);
@@ -162,15 +131,6 @@
       }
       tl.to(repere, { scaleY: 1, duration: 0.4, ease: 'back.out(3)' }, 1.6);
       tl.to(conseil, { opacity: 1, y: 0, duration: 0.5, ease: 'power2.out' }, 1.9);
-      if (remplissage) {
-        tl.add(function () { remplissage.classList.add('equilibre-reflet-actif'); }, 1.8);   // reflet unique
-      }
-      if (scoreMax) {
-        // Palier maximal : gerbe de particules et un seul halo sur le titre, puis retour à la normale.
-        tl.add(function () { gerbe(blocScore); }, 1.85);
-        tl.fromTo(palier, { textShadow: '0 0 0 rgba(235,193,242,0)' },
-          { textShadow: '0 0 18px rgba(235,193,242,0.85)', duration: 0.45, yoyo: true, repeat: 1, clearProps: 'textShadow' }, 1.85);
-      }
 
       // Lignes : glissent, la barre pousse, le pourcentage compte, le repère d'objectif tombe en place
       tl.to(legende, { opacity: 1, y: 0, duration: 0.4 }, 0.3);

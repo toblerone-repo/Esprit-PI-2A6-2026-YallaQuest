@@ -9,18 +9,20 @@ body {
   margin: 0;
 }
 
-/* Couleurs et polices : aussi pour la fenêtre 3D, qui est en dehors de <main class="competences-page"> */
+/* Couleurs et polices : aussi pour la fenêtre 3D, qui est en dehors de <main class="competences-page">.
+   Les noms restent ceux du module, mais les valeurs viennent de yq-tokens.css (chargée par la navbar),
+   pour que la page ait exactement les couleurs et les polices du reste du site. */
 .competences-page,
 .competences-fenetre-3d {
-  --noir: #000000;
-  --gris-fonce: #121212;
-  --bordure: #262626;
-  --gris: #A8A8A8;
-  --blanc: #F6F4F8;
-  --lilas: #EBC1F2;
-  --or: #D7A64B;
-  --police-titre: "Playfair Display", Georgia, serif;
-  --police-texte: "Inter", Arial, sans-serif;
+  --noir: var(--ground);
+  --gris-fonce: var(--surface);
+  --bordure: var(--border);
+  --gris: var(--muted);
+  --blanc: var(--text);
+  --lilas: var(--accent);
+  --or: var(--gold);
+  --police-titre: var(--display);
+  --police-texte: var(--font);
 }
 
 .competences-page {
@@ -81,9 +83,25 @@ body {
 
 /* ----- Cartes des compétences (CSS Grid) ----- */
 .competences-grille {
-  display: grid; /* CSS Grid Layout */
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); /* auto-fit : autant de colonnes que possible, minmax : largeur minimale 260px, largeur maximale 1fr (partage l'espace disponible) */
+  /* Flex plutôt que Grid : une rangée incomplète se centre au lieu de laisser une case vide à droite. */
+  --competences-colonnes: 3;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 20px;
+}
+
+.competences-grille > .competences-carte {
+  flex: 0 0 calc((100% - (var(--competences-colonnes) - 1) * 20px) / var(--competences-colonnes));
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .competences-grille { --competences-colonnes: 2; }
+}
+
+@media (max-width: 580px) {
+  .competences-grille { --competences-colonnes: 1; }
 }
 
 .competences-carte {
@@ -116,8 +134,8 @@ body {
 .competences-part {
   margin: 0;
   font-size: 0.9rem;
-  font-weight: bold;
-  color: var(--lilas);
+  color: var(--text-soft); /* gris clair : le lilas reste pour la progression et les actions */
+  font-variant-numeric: tabular-nums;
 }
 
 .competences-xp {
@@ -133,6 +151,14 @@ body {
 .competences-totem {
   margin: 0;
   font-size: 0.85rem;
+  color: var(--gris); /* discret : l'or est réservé au totem prêt à s'éveiller (.competences-totem-pret) */
+}
+
+.competences-totem strong {
+  color: var(--text-soft);
+}
+
+.competences-totem-pret strong {
   color: var(--or);
 }
 
@@ -158,7 +184,7 @@ body {
   padding: 20px;
   background-color: var(--gris-fonce);
   border: 1px solid var(--bordure);
-  border-radius: 16px;
+  border-radius: 8px;
 }
 
 .competences-mon-totem img {
@@ -184,7 +210,384 @@ body {
 .competences-totem-date {
   margin: 0;
   font-size: 0.85rem;
+  color: var(--gris);
+}
+
+/* Actions du totem */
+.competences-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  margin-top: 16px;
+}
+
+.competences-actions .competences-bouton-3d {
+  margin-top: 0;
+}
+
+/* ----- Mon totem + l'entrée de la bibliothèque, côte à côte ----- */
+.competences-totem-rangee {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr);
+  gap: 16px;
+}
+
+.competences-totem-rangee .competences-mon-totem {
+  flex-wrap: nowrap;
+  height: 100%;
+}
+
+.competences-totem-rangee .competences-totem-3d {
+  flex: none;
+  width: 180px;
+  height: 180px;
+}
+
+@media (max-width: 560px) {
+  .competences-totem-rangee .competences-mon-totem {
+    flex-wrap: wrap;
+  }
+}
+
+/* L'entrée de la bibliothèque : une carte comme les autres (fond uni, filet), cinq cases plates, le bouton du site */
+.competences-portail {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid var(--bordure);
+  border-radius: 8px;
+  background-color: var(--gris-fonce);
+}
+
+.competences-portail h3 {
+  margin: 0 0 4px;
+  font-family: var(--police-titre);
+  font-size: 1.6rem;
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+.competences-portail-compte {
+  margin: 0;
+  color: var(--gris);
+  font-size: 0.9rem;
+}
+
+.competences-portail-compte strong {
+  color: var(--blanc);
+  font-weight: 600;
+}
+
+/* Une case par totem, dans l'ordre de la bibliothèque : pleine lilas = éveillé, contour or = prêt, vide = verrouillé */
+.competences-portail-cases {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.competences-portail-case {
+  padding: 10px 0 8px;
+  border: 1px solid var(--bordure);
+  border-radius: var(--yq-radius);
+  color: var(--gris);
+  font: 600 0.8rem/1 var(--cond);
+  letter-spacing: 0.08em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.competences-portail-case-eveille {
+  border-color: var(--lilas);
+  background-color: var(--lilas);
+  color: var(--noir);
+}
+
+.competences-portail-case-pret {
+  border-color: var(--or);
   color: var(--or);
+}
+
+.competences-portail .competences-bouton-3d {
+  align-self: flex-start;
+  margin-top: 0;
+}
+
+@media (max-width: 860px) {
+  .competences-totem-rangee {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ----- Classement : colonnes fixes, XP alignée à droite, ligne du membre bien marquée ----- */
+.competences-page .competences-tableau .competences-classement {
+  table-layout: fixed; /* les colonnes gardent la largeur du <colgroup>, quel que soit le contenu */
+  width: 100%;
+}
+
+.competences-classement .competences-col-rang  { width: 4.5rem; }
+.competences-classement .competences-col-xp    { width: 8.5rem; }
+.competences-classement .competences-col-totem { width: 30%; }
+
+.competences-page .competences-tableau .competences-classement :is(th, td) {
+  padding-inline: 12px;
+  vertical-align: middle;
+  white-space: normal;
+}
+
+.competences-page .competences-tableau .competences-classement :is(th, td):first-child {
+  padding-left: 16px;
+}
+
+.competences-page .competences-tableau .competences-classement td {
+  color: var(--text-soft);
+  font-size: 0.95rem;
+}
+
+.competences-page .competences-tableau .competences-classement tbody tr {
+  transition: background-color 0.2s ease;
+}
+
+.competences-page .competences-tableau .competences-classement tbody tr:not(.competences-classement-ecart):hover td {
+  background-color: color-mix(in srgb, var(--text) 4%, transparent);
+}
+
+/* Rang : chiffres de même largeur, le podium en lilas */
+.competences-page .competences-tableau .competences-classement td.competences-rang {
+  color: var(--gris);
+  font: 600 1.15rem/1 var(--cond);
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.competences-page .competences-tableau .competences-classement td.competences-rang-podium {
+  color: var(--lilas);
+}
+
+/* Membre : pseudo (coupé proprement s'il est trop long) et étiquette « toi » */
+.competences-classement-membre {
+  overflow: hidden;
+}
+
+.competences-classement-pseudo {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--blanc);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.competences-classement-toi {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 7px 1px;
+  border: 1px solid var(--lilas);
+  border-radius: var(--yq-radius);
+  color: var(--lilas);
+  font: 600 0.75rem/1.2 var(--cond);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+
+/* XP : alignée à droite, chiffres de même largeur pour que les colonnes de nombres se lisent d'un coup d'œil */
+.competences-page .competences-tableau .competences-classement .competences-classement-xp {
+  padding-right: 32px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.competences-page .competences-tableau .competences-classement td.competences-classement-xp {
+  color: var(--blanc);
+}
+
+.competences-page .competences-tableau .competences-classement td.competences-classement-vide {
+  color: var(--control);
+}
+
+/* Le classement dans une carte, comme les autres blocs de la page (et plus « à l'air libre »).
+   « .competences-bloc » donne le poids nécessaire pour passer devant yq-pages.css (tableau transparent). */
+.competences-page .competences-bloc .competences-tableau {
+  border: 1px solid var(--bordure);
+  border-radius: 8px;
+  background-color: var(--gris-fonce);
+  overflow-x: auto;
+}
+
+.competences-page .competences-bloc .competences-tableau .competences-classement th {
+  padding-block: 14px 12px;
+  border-bottom: 1px solid var(--bordure);
+  background-color: var(--raised);
+}
+
+.competences-page .competences-bloc .competences-tableau .competences-classement td {
+  border-top: 1px solid var(--bordure);
+}
+
+.competences-page .competences-bloc .competences-tableau .competences-classement tbody tr:first-child td {
+  border-top: 0;
+}
+
+/* ----- Podium : 2e · 1er · 3e, le premier un peu plus haut. Cartes unies comme le reste du site. ----- */
+.competences-podium {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 12px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.competences-podium-place {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--bordure);
+  border-radius: 8px;
+  background-color: var(--gris-fonce);
+}
+
+.competences-podium-1 { order: 2; padding-top: 36px; border-color: var(--lilas); }
+.competences-podium-2 { order: 1; }
+.competences-podium-3 { order: 3; }
+
+.competences-podium-rang {
+  margin-bottom: 8px;
+  color: var(--gris);
+  font-family: var(--police-titre);
+  font-size: 3rem;
+  line-height: 0.9;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.competences-podium-1 .competences-podium-rang {
+  color: var(--lilas);
+  font-size: 4rem;
+}
+
+.competences-podium-pseudo {
+  overflow: hidden;
+  color: var(--blanc);
+  font-size: 1.05rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.competences-podium-xp {
+  color: var(--text-soft);
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.competences-podium-totem {
+  overflow: hidden;
+  color: var(--gris);
+  font-size: 0.85rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Le membre connecté sur le podium */
+.competences-podium-place.competences-classement-moi {
+  border-color: var(--lilas);
+  background-color: color-mix(in srgb, var(--lilas) 8%, var(--gris-fonce));
+}
+
+@media (max-width: 640px) {
+  .competences-podium {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .competences-podium-place,
+  .competences-podium-1 {
+    order: 0;
+    display: grid;
+    grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+    grid-template-areas: "rang pseudo xp" "rang totem totem";
+    align-items: center;
+    gap: 2px 12px;
+    padding: 14px 16px;
+  }
+
+  .competences-podium-rang,
+  .competences-podium-1 .competences-podium-rang {
+    grid-area: rang;
+    margin: 0;
+    font-size: 2.2rem;
+  }
+
+  .competences-podium-pseudo { grid-area: pseudo; }
+  .competences-podium-xp     { grid-area: xp; }
+  .competences-podium-totem  { grid-area: totem; }
+}
+
+/* Ligne du membre connecté : fond lilas léger, texte lilas */
+.competences-page .competences-tableau .competences-classement tbody tr.competences-classement-moi td,
+.competences-page .competences-tableau .competences-classement tbody tr.competences-classement-moi:hover td {
+  background-color: color-mix(in srgb, var(--lilas) 12%, transparent);
+  color: var(--lilas);
+}
+
+.competences-classement-moi .competences-classement-pseudo {
+  color: var(--lilas);
+  font-weight: 600;
+}
+
+/* Le totem sous le pseudo : seulement sur petit écran */
+.competences-classement-totem-mobile {
+  display: none;
+}
+
+/* Titre du tableau pour les lecteurs d'écran seulement */
+.competences-visuellement-cache {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .competences-classement .competences-col-rang { width: 3.75rem; }
+  .competences-classement .competences-col-xp   { width: 6.5rem; }
+  .competences-classement .competences-col-totem { width: 0; }
+
+  .competences-page .competences-tableau .competences-classement .competences-classement-totem {
+    display: none;
+  }
+
+  .competences-page .competences-tableau .competences-classement :is(th, td) {
+    padding-inline: 8px;
+  }
+
+  .competences-page .competences-tableau .competences-classement .competences-classement-xp {
+    padding-right: 8px;
+  }
+
+  .competences-classement-totem-mobile {
+    display: block;
+    margin-top: 2px;
+    overflow: hidden;
+    color: var(--gris);
+    font-size: 0.8rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
 
 /* ----- Tableau des totems ----- */
@@ -280,7 +683,7 @@ body {
   width: 200px;
   height: 200px;
   border-radius: 16px;
-  background: radial-gradient(circle at 50% 40%, #2a2030 0%, var(--noir) 75%);
+  background: radial-gradient(circle at 50% 40%, var(--accent-soft) 0%, var(--noir) 75%);
 }
 
 /* Bouton « Voir en 3D » : contour lilas, se remplit au survol */
@@ -438,38 +841,67 @@ body {
 }
 
 .competences-message-succes {
-  color: #9BE3B0;
-  border-color: #2F6B43;
-  background-color: #0F1F15;
+  color: var(--sage);
+  border-color: color-mix(in srgb, var(--sage) 45%, var(--noir));
+  background-color: color-mix(in srgb, var(--sage) 10%, var(--noir));
 }
 
 .competences-message-erreur {
-  color: #F2A7A7;
-  border-color: #7A2E30;
-  background-color: #221012;
+  color: var(--rose);
+  border-color: color-mix(in srgb, var(--rose) 45%, var(--noir));
+  background-color: color-mix(in srgb, var(--rose) 10%, var(--noir));
 }
 
 /* Bouton « Lancer le rituel » : doré et pulsant pour attirer l'œil */
+/* Lancer le rituel : le bouton du site (fond sombre teinté, contour, losange, se remplit au survol),
+   mais en or, la couleur des totems. Une lueur dorée lente respire autour : c'est le seul bouton qui appelle. */
 .competences-bouton-rituel {
-  display: inline-block;
-  margin-top: 8px;
-  padding: 6px 16px;
-  font-size: 0.85rem;
-  font-weight: bold;
-  color: var(--noir);
-  background-color: var(--or);
-  border-radius: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 9px 18px;
+  border: 1px solid var(--or);
+  background-color: color-mix(in srgb, var(--or) 10%, var(--noir));
+  color: var(--or);
+  font-family: var(--police-texte);
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
   text-decoration: none;
-  animation: rituel-pulsation 1.8s ease-in-out infinite;
+  animation: rituel-lueur 2.8s ease-in-out infinite;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
 }
 
-.competences-bouton-rituel:hover {
-  background-color: var(--lilas);
+.competences-bouton-rituel::before {
+  content: "◈";
+  flex: none;
+  font-size: 1rem;
+  line-height: 1;
 }
 
-@keyframes rituel-pulsation {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(215, 166, 75, 0.6); }
-  50%      { box-shadow: 0 0 14px 4px rgba(215, 166, 75, 0.35); }
+.competences-bouton-rituel:hover,
+.competences-bouton-rituel:focus-visible {
+  background-color: var(--or);
+  color: var(--noir);
+  transform: translateY(-1px);
+  animation: none;
+  box-shadow: 0 6px 22px color-mix(in srgb, var(--or) 45%, transparent);
+}
+
+.competences-bouton-rituel:focus-visible {
+  outline: 2px solid var(--or);
+  outline-offset: 3px;
+}
+
+.competences-bouton-rituel:active {
+  transform: translateY(0);
+}
+
+@keyframes rituel-lueur {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--or) 0%, transparent); }
+  50%      { box-shadow: 0 0 16px 1px color-mix(in srgb, var(--or) 38%, transparent); }
 }
 
 .competences-totem-pret {
@@ -504,8 +936,11 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* Sans animation : la lueur reste, immobile */
   .competences-bouton-rituel {
     animation: none;
+    transition: none;
+    box-shadow: 0 0 12px color-mix(in srgb, var(--or) 30%, transparent);
   }
 }
 
@@ -588,7 +1023,9 @@ body {
 }
 
 
-/* ----- Bibliothèque des totems (pages/bibliotheque-totems.php) ----- */
+/* ----- Bibliothèque des totems (pages/bibliotheque-totems.php) -----
+   Une vitrine de reliques : chaque totem debout sur un socle éclairé.
+   La lumière dit l'état : lilas = éveillé, or = prêt à s'éveiller, contour lilas pâle = silhouette verrouillée. */
 .biblio-retour {
   display: inline-block;
   margin-bottom: 12px;
@@ -596,91 +1033,767 @@ body {
   text-decoration: none;
 }
 
-.biblio-collection {
-  max-width: 420px;
-  margin: 20px 0;
+.biblio-retour:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
-.biblio-collection p {
-  margin: 0 0 8px;
+/* ----- Le totem à viser : une grande vitrine, la scène à gauche, le texte à droite ----- */
+.biblio-vedette {
+  --biblio-lumiere: color-mix(in srgb, var(--lilas) 55%, var(--gris));
+  display: grid;
+  grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
+  margin: 8px 0 24px;
+  border: 1px solid var(--bordure);
+  border-radius: 8px;
+  background-color: var(--gris-fonce);
+  overflow: hidden;
+}
+
+.biblio-vedette-pret {
+  --biblio-lumiere: var(--or);
+  border-color: color-mix(in srgb, var(--or) 45%, var(--bordure));
+}
+
+.biblio-vedette-scene {
+  position: relative;
+  height: 300px;
+  border-right: 1px solid var(--bordure);
+  background:
+    radial-gradient(ellipse 55% 75% at 50% 0%, color-mix(in srgb, var(--biblio-lumiere) 18%, transparent), transparent 70%),
+    var(--noir);
+  isolation: isolate;
+}
+
+.biblio-vedette-pret .biblio-numero { color: var(--or); }
+
+.biblio-vedette-pret .biblio-silhouette {
+  animation: biblio-respire 2.4s ease-in-out infinite;
+}
+
+.biblio-vedette-infos {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 10px;
+  padding: 28px clamp(20px, 4vw, 48px);
+  text-align: left;
+}
+
+.biblio-vedette .biblio-etat { color: var(--biblio-lumiere); }
+.biblio-vedette-verrouille .biblio-etat { color: var(--text-soft); }
+
+.biblio-vedette h2 {
+  margin: 0;
   color: var(--blanc);
+  font-family: var(--police-titre);
+  font-size: clamp(2rem, 3.6vw, 2.8rem);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.08em;
+}
+
+.biblio-vedette-competence {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.biblio-vedette-texte {
+  max-width: 44ch;
+  margin: 0;
+  color: var(--gris);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.biblio-vedette .competences-barre {
+  width: min(320px, 100%);
+}
+
+.biblio-vedette .competences-bouton-rituel {
+  margin-top: 6px;
+}
+
+/* ----- Le chemin : un rail, une étape par totem du seuil le plus bas au plus haut.
+   Chaque anneau se remplit avec l'XP de sa propre compétence. ----- */
+.biblio-chemin {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 16px 40px;
+  margin-bottom: 28px;
+  padding: 22px 28px;
+  border: 1px solid var(--bordure);
+  border-radius: 8px;
+  background-color: var(--gris-fonce);
+}
+
+.biblio-chemin-compte {
+  margin: 0;
+  text-align: left;
+  color: var(--gris);
+  font-size: 0.9rem;
+  line-height: 1.3;
+}
+
+.biblio-chemin-compte strong {
+  display: block;
+  color: var(--blanc);
+  font-family: var(--police-titre);
+  font-size: 2.2rem;
+  font-weight: 400;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.biblio-chemin-etapes {
+  position: relative;
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Le rail, qui passe au centre des anneaux */
+.biblio-chemin-etapes::before {
+  content: "";
+  position: absolute;
+  top: 13px;
+  left: 10%;
+  right: 10%;
+  height: 1px;
+  background-color: var(--bordure);
+}
+
+.biblio-etape {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+
+/* Anneau : la part remplie (conic-gradient) = l'XP de la compétence face au seuil du totem */
+.biblio-etape-noeud {
+  --couleur-etape: var(--lilas);
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-bottom: 6px;
+  border-radius: 50%;
+  background: conic-gradient(var(--couleur-etape) calc(var(--p) * 1%), var(--active) 0);
+}
+
+.biblio-etape-noeud::after {
+  content: "";
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background-color: var(--gris-fonce);
+}
+
+.biblio-etape-eveille .biblio-etape-noeud::after { background-color: var(--lilas); width: 12px; height: 12px; }
+.biblio-etape-pret .biblio-etape-noeud { --couleur-etape: var(--or); }
+.biblio-etape-pret .biblio-etape-noeud::after { background-color: var(--or); width: 12px; height: 12px; }
+.biblio-etape-verrouille .biblio-etape-noeud { --couleur-etape: color-mix(in srgb, var(--lilas) 55%, var(--gris)); }
+
+.biblio-etape-seuil {
+  color: var(--blanc);
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.biblio-etape-competence {
+  color: var(--gris);
+  font-size: 0.8rem;
+}
+
+.biblio-etape-eveille .biblio-etape-competence { color: var(--lilas); }
+.biblio-etape-pret .biblio-etape-competence    { color: var(--or); }
+
+@media (max-width: 640px) {
+  .biblio-vedette {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .biblio-vedette-scene {
+    height: 240px;
+    border-right: 0;
+    border-bottom: 1px solid var(--bordure);
+  }
+
+  .biblio-chemin {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 18px 14px;
+  }
+
+  .biblio-etape-competence {
+    font-size: 0.72rem;
+  }
 }
 
 .biblio-filtres {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 24px;
+  margin-bottom: 40px;
 }
 
-.biblio-filtres a {
-  padding: 6px 14px;
-  border: 1px solid var(--bordure);
-  border-radius: 20px;
-  color: var(--gris);
-  text-decoration: none;
-}
-
-.biblio-filtres a[aria-current] {
-  border-color: var(--lilas);
-  color: var(--lilas);
-}
-
+/* La rangée de vitrines : toutes côte à côte sur grand écran */
 .biblio-grille {
+  --biblio-lumiere: var(--lilas);
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 16px;
 }
 
 .biblio-carte {
+  --biblio-lumiere: color-mix(in srgb, var(--lilas) 55%, var(--gris));
+  position: relative;
   display: flex;
   flex-direction: column;
   border: 1px solid var(--bordure);
-  border-radius: 16px;
+  border-radius: 8px;
   background-color: var(--gris-fonce);
   overflow: hidden;
+  transition: border-color 0.3s ease, transform 0.3s var(--yq-ease), box-shadow 0.3s ease;
 }
 
-.biblio-carte-eveillee {
-  border-color: var(--lilas);
+.biblio-carte-eveille { --biblio-lumiere: var(--lilas); border-color: color-mix(in srgb, var(--lilas) 55%, var(--bordure)); }
+.biblio-carte-pret    { --biblio-lumiere: var(--or);    border-color: color-mix(in srgb, var(--or) 45%, var(--bordure)); }
+
+.biblio-carte:hover {
+  border-color: var(--biblio-lumiere);
+  transform: translateY(-4px);
+  box-shadow: 0 18px 40px -18px color-mix(in srgb, var(--biblio-lumiere) 55%, transparent);
 }
+
+/* La scène : un faisceau qui tombe d'en haut, le totem, puis le socle */
+.biblio-scene {
+  position: relative;
+  height: 260px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 55% 75% at 50% 0%, color-mix(in srgb, var(--biblio-lumiere) 22%, transparent), transparent 70%),
+    linear-gradient(to bottom, var(--noir), var(--gris-fonce));
+  isolation: isolate;
+}
+
+.biblio-carte-verrouille .biblio-scene {
+  background:
+    radial-gradient(ellipse 55% 75% at 50% 0%, color-mix(in srgb, var(--biblio-lumiere) 10%, transparent), transparent 70%),
+    linear-gradient(to bottom, var(--noir), var(--gris-fonce));
+}
+
+.biblio-numero {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  z-index: 2;
+  color: var(--gris);
+  font: 600 0.9rem/1 var(--cond);
+  letter-spacing: 0.1em;
+  font-variant-numeric: tabular-nums;
+}
+
+.biblio-carte-eveille .biblio-numero { color: var(--lilas); }
+.biblio-carte-pret .biblio-numero    { color: var(--or); }
 
 .biblio-modele {
+  position: relative;
+  z-index: 1;
   width: 100%;
-  height: 220px;
-  background-color: var(--noir);
+  height: 100%;
+  background-color: transparent;
+  --poster-color: transparent;
+  transition: transform 0.4s var(--yq-ease);
 }
 
-/* Totem pas encore éveillé : on ne montre que sa forme, en noir sur un halo */
+.biblio-carte:hover .biblio-modele {
+  transform: translateY(-6px) scale(1.04);
+}
+
+/* Socle : une ellipse de lumière sous les pieds du totem */
+.biblio-socle {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  z-index: 0;
+  width: 64%;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--biblio-lumiere) 70%, transparent), transparent);
+  opacity: 0.55;
+  transform: translateX(-50%);
+  transition: opacity 0.3s ease;
+}
+
+.biblio-carte:hover .biblio-socle {
+  opacity: 0.9;
+}
+
+/* Totem pas encore éveillé : on ne montre que sa forme, en noir, cernée de la lumière de sa vitrine */
 .biblio-silhouette {
   background-color: transparent; /* sinon le filtre noircit aussi le fond et cache la forme */
-  filter: brightness(0) drop-shadow(0 0 8px rgba(235, 193, 242, 0.7));
+  filter: brightness(0) drop-shadow(0 0 6px color-mix(in srgb, var(--biblio-lumiere) 80%, transparent));
 }
 
+/* Prêt à s'éveiller : la silhouette respire doucement en or */
+.biblio-carte-pret .biblio-silhouette {
+  animation: biblio-respire 2.4s ease-in-out infinite;
+}
+
+@keyframes biblio-respire {
+  0%, 100% { filter: brightness(0) drop-shadow(0 0 3px var(--or)); }
+  50%      { filter: brightness(0) drop-shadow(0 0 12px var(--or)); }
+}
+
+/* Infos sous la vitrine */
 .biblio-infos {
   display: flex;
+  flex: 1;
   flex-direction: column;
   align-items: flex-start;
   gap: 8px;
-  padding: 16px;
+  padding: 16px 16px 18px;
+  border-top: 1px solid var(--bordure);
 }
 
 .biblio-infos .competences-barre {
   width: 100%;
 }
 
+.biblio-etat {
+  color: var(--biblio-lumiere);
+  font: 600 0.8rem/1.2 var(--cond);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.biblio-carte-verrouille .biblio-etat { color: var(--gris); }
+
 .biblio-carte h2 {
   margin: 0;
-  font-size: 1.3rem;
+  font-family: var(--police-titre);
+  font-size: 1.45rem;
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
   color: var(--blanc);
+}
+
+.biblio-carte-verrouille h2 {
+  color: var(--gris);
+  letter-spacing: 0.12em;
 }
 
 .biblio-competence,
 .biblio-description {
   margin: 0;
+  font-size: 0.85rem;
+  color: var(--gris);
+}
+
+.biblio-carte-eveille .biblio-description {
+  color: var(--text-soft);
+}
+
+.biblio-insecable {
+  white-space: nowrap;
+}
+
+/* Date d'éveil d'un totem */
+.biblio-date {
+  margin: 0;
+  color: var(--lilas);
+  font-size: 0.8rem;
+}
+
+/* Indice d'un totem verrouillé : discret au repos, il se lit au survol (ou au clavier) */
+.biblio-indice {
+  margin: 0;
+  color: var(--gris);
+  font-size: 0.8rem;
+  font-style: italic;
+  line-height: 1.4;
+  opacity: 0.45;
+  transition: opacity 0.3s ease, color 0.3s ease;
+}
+
+.biblio-indice span {
+  font: 600 0.72rem/1 var(--cond);
+  font-style: normal;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.biblio-carte-verrouille:is(:hover, :focus-within) .biblio-indice {
+  color: var(--text-soft);
+  opacity: 1;
+}
+
+/* Écrans tactiles : pas de survol, l'indice est lisible d'emblée */
+@media (hover: none) {
+  .biblio-indice {
+    color: var(--text-soft);
+    opacity: 1;
+  }
+}
+
+/* Le lien du titre s'étend sur toute la vitrine ; les boutons (rituel) restent cliquables au-dessus */
+.biblio-lien {
+  color: inherit;
+  text-decoration: none;
+}
+
+.biblio-lien::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+}
+
+.biblio-lien:focus-visible {
+  outline: none;
+}
+
+.biblio-carte:has(.biblio-lien:focus-visible) {
+  outline: 2px solid var(--lilas);
+  outline-offset: 2px;
+}
+
+.biblio-infos .competences-bouton-rituel {
+  position: relative;
+  z-index: 4;
+}
+
+/* « Lire son histoire » : l'allure du bouton, mais c'est toute la vitrine qui est le lien */
+.biblio-carte:hover .biblio-lire {
+  background-color: var(--lilas);
+  color: var(--noir);
+}
+
+.biblio-vedette-lien {
+  color: inherit;
+  text-decoration: none;
+}
+
+.biblio-vedette-lien:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
+}
+
+/* Au survol, la silhouette verrouillée se cerne d'un fin trait lilas */
+.biblio-carte-verrouille:is(:hover, :focus-within) .biblio-silhouette {
+  filter: brightness(0) drop-shadow(0 0 1px var(--lilas)) drop-shadow(0 0 1px var(--lilas));
+}
+
+.biblio-infos .competences-bouton-3d,
+.biblio-infos .competences-bouton-rituel {
+  margin-top: auto; /* les boutons s'alignent en bas de chaque vitrine */
+}
+
+/* Les vitrines sont étroites : boutons plus fins, toujours sur une ligne, même hauteur pour l'or et le lilas */
+.biblio-infos :is(.competences-bouton-rituel, .competences-bouton-3d) {
+  padding: 7px 14px;
+  font-size: 0.85rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+  .biblio-infos :is(.competences-bouton-rituel, .competences-bouton-3d) {
+    gap: 6px;
+    padding: 6px 10px;
+    font-size: 0.8rem;
+  }
+}
+
+/* Entrée : les vitrines s'allument l'une après l'autre */
+.biblio-carte {
+  animation: biblio-apparition 0.7s var(--yq-ease) backwards;
+  animation-delay: calc(var(--i, 0) * 90ms);
+}
+
+@keyframes biblio-apparition {
+  from { opacity: 0; transform: translateY(24px); }
+  to   { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .biblio-carte,
+  .biblio-carte-pret .biblio-silhouette {
+    animation: none;
+  }
+
+  .biblio-carte,
+  .biblio-modele {
+    transition: none;
+  }
+
+  .biblio-carte:hover,
+  .biblio-carte:hover .biblio-modele {
+    transform: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .biblio-grille {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .biblio-scene {
+    height: 200px;
+  }
+
+  .biblio-infos {
+    padding: 12px;
+  }
+
+  .biblio-carte h2 {
+    font-size: 1.2rem;
+  }
+}
+
+
+/* ----- Page d'un totem (pages/totem.php) : le modèle en grand à gauche, son histoire à droite ----- */
+.totem-page {
+  --biblio-lumiere: color-mix(in srgb, var(--lilas) 55%, var(--gris));
+  text-align: left;
+}
+
+.totem-page-eveille { --biblio-lumiere: var(--lilas); }
+.totem-page-pret    { --biblio-lumiere: var(--or); }
+
+.totem-fiche {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  border: 1px solid var(--bordure);
+  border-radius: 8px;
+  background-color: var(--gris-fonce);
+  overflow: hidden;
+}
+
+.totem-page-eveille .totem-fiche { border-color: color-mix(in srgb, var(--lilas) 45%, var(--bordure)); }
+.totem-page-pret .totem-fiche    { border-color: color-mix(in srgb, var(--or) 45%, var(--bordure)); }
+
+.totem-scene {
+  position: relative;
+  min-height: min(72vh, 640px);
+  border-right: 1px solid var(--bordure);
+  background:
+    radial-gradient(ellipse 50% 70% at 50% 0%, color-mix(in srgb, var(--biblio-lumiere) 20%, transparent), transparent 70%),
+    var(--noir);
+  isolation: isolate;
+}
+
+.totem-page-eveille .biblio-numero { color: var(--lilas); }
+.totem-page-pret .biblio-numero    { color: var(--or); }
+
+.totem-modele {
+  position: absolute;
+  inset: 0 0 24px;
+  z-index: 1;
+  width: 100%;
+  height: auto;
+  background-color: transparent;
+  --poster-color: transparent;
+}
+
+.totem-scene .biblio-socle {
+  bottom: 28px;
+  width: 46%;
+  height: 30px;
+}
+
+.totem-page-pret .biblio-silhouette {
+  animation: biblio-respire 2.4s ease-in-out infinite;
+}
+
+.totem-scene-aide {
+  position: absolute;
+  right: 16px;
+  bottom: 12px;
+  z-index: 2;
+  margin: 0;
+  color: var(--gris);
+  font-size: 0.78rem;
+}
+
+.totem-recit {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: clamp(28px, 4vw, 56px);
+}
+
+.totem-recit .biblio-etat { color: var(--biblio-lumiere); }
+.totem-page-verrouille .totem-recit .biblio-etat { color: var(--gris); }
+
+.totem-recit h1 {
+  margin: 0;
+  color: var(--blanc);
+  font-family: var(--police-titre);
+  font-size: clamp(2.4rem, 4.4vw, 3.6rem);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.totem-page:not(.totem-page-eveille) .totem-recit h1 {
+  color: var(--text-soft);
+  letter-spacing: 0.1em;
+}
+
+.totem-meta {
+  margin: 0 0 8px;
+  color: var(--gris);
   font-size: 0.9rem;
 }
 
+.totem-date {
+  color: var(--lilas);
+}
+
+/* L'histoire : une colonne de lecture confortable, le premier paragraphe un peu plus grand */
+.totem-histoire {
+  max-width: 60ch;
+  padding-top: 20px;
+  border-top: 1px solid var(--bordure);
+}
+
+.totem-histoire p {
+  margin: 0 0 1em;
+  color: var(--text-soft);
+  font-size: 1rem;
+  line-height: 1.75;
+}
+
+.totem-histoire p:first-child {
+  color: var(--blanc);
+  font-family: var(--police-titre);
+  font-size: 1.25rem;
+  line-height: 1.55;
+}
+
+.totem-histoire p:last-child {
+  margin-bottom: 0;
+}
+
+/* Histoire encore cachée */
+.totem-cache {
+  width: 100%;
+  max-width: 60ch;
+  padding: 20px 0;
+  border-top: 1px solid var(--bordure);
+  border-bottom: 1px solid var(--bordure);
+}
+
+.totem-cache-titre {
+  margin: 0 0 8px;
+  color: var(--text-soft);
+  font-family: var(--police-titre);
+  font-size: 1.2rem;
+}
+
+.totem-cache .biblio-indice {
+  color: var(--text-soft);
+  opacity: 1;
+}
+
+.totem-progression-texte {
+  margin: 8px 0 0;
+  color: var(--gris);
+  font-size: 0.9rem;
+}
+
+.totem-recit .competences-barre {
+  width: min(360px, 100%);
+}
+
+/* Totem précédent / suivant */
+.totem-voisins {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.totem-voisin {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 20px;
+  border: 1px solid var(--bordure);
+  border-radius: 8px;
+  background-color: var(--gris-fonce);
+  color: var(--blanc);
+  text-decoration: none;
+  transition: border-color 0.2s ease;
+}
+
+.totem-voisin-suivant {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.totem-voisin:hover,
+.totem-voisin:focus-visible {
+  border-color: var(--lilas);
+}
+
+.totem-voisin-sens {
+  color: var(--gris);
+  font: 600 0.78rem/1.2 var(--cond);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.totem-voisin-nom {
+  font-family: var(--police-titre);
+  font-size: 1.3rem;
+  line-height: 1.1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .totem-page-pret .biblio-silhouette {
+    animation: none;
+  }
+}
+
+@media (max-width: 860px) {
+  .totem-fiche {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .totem-scene {
+    min-height: 380px;
+    border-right: 0;
+    border-bottom: 1px solid var(--bordure);
+  }
+}
+
+@media (max-width: 560px) {
+  .totem-voisin {
+    padding: 12px 14px;
+  }
+
+  .totem-voisin-nom {
+    font-size: 1.05rem;
+  }
+}
 
 /* [DARINE · ÉQUILIBRE] Part réelle comparée à l'objectif : à rattraper / dans l'objectif / au-dessus. */
 .competences-objectif {
@@ -689,249 +1802,287 @@ body {
   color: var(--gris);
 }
 
+/* Étiquette d'état : même forme que les autres étiquettes du site (police condensée, angle léger, contour) */
 .competences-badge {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
   margin-right: 6px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  color: var(--noir);
-  font-size: 0.75rem;
-  font-weight: bold;
+  padding: 3px 8px 2px;
+  border: 1px solid currentColor;
+  border-radius: var(--yq-radius);
+  background-color: color-mix(in srgb, currentColor 10%, transparent);
+  font: 600 0.8rem/1.2 var(--cond);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  vertical-align: 1px;
 }
 
-.competences-badge-retard { background-color: var(--or); }
-.competences-badge-avance { background-color: var(--lilas); }
-.competences-badge-ok     { background-color: var(--sage); }
+.competences-badge-retard { color: var(--text-soft); } /* sous l'objectif : neutre (l'or est réservé aux totems) */
+.competences-badge-avance { color: var(--lilas); }
+.competences-badge-ok     { color: var(--sage); }
 
-/* [DARINE · ÉQUILIBRE] Section « Mon équilibre » : score, palier, jauge, conseil, puis ta part face à l'objectif. */
+/* [DARINE · ÉQUILIBRE] Section « Mon équilibre » : à gauche le score (jauge à segments, palier, conseil),
+   à droite la balance : chaque compétence penche à gauche (sous l'objectif) ou à droite (au-dessus) de son objectif.
+   Les entrées (compteurs, barres, lettres) sont faites par Views/js/competences-effets.js. */
 .equilibre {
+  --equilibre-col-nom: 104px;
+  --equilibre-col-val: 112px;
   display: grid;
-  grid-template-columns: minmax(220px, 1fr) 2fr;
-  gap: 28px;
-  padding: 24px;
-  background-color: var(--gris-fonce);
+  grid-template-columns: minmax(240px, 0.85fr) 2fr;
   border: 1px solid var(--bordure);
-  border-radius: 16px;
+  border-radius: 8px;
+  background-color: var(--gris-fonce);
+  overflow: hidden;
+}
+
+/* ----- Le score ----- */
+.equilibre-score {
+  position: relative; /* repère des particules */
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 28px;
+  border-right: 1px solid var(--bordure);
 }
 
 .equilibre-chiffre {
   margin: 0;
   font-family: var(--police-titre);
-  font-size: 4.5rem;
-  line-height: 1;
+  font-size: clamp(4.5rem, 7vw, 6rem);
+  line-height: 0.9;
+  letter-spacing: -0.04em;
   color: var(--blanc);
-}
-
-.equilibre-chiffre small {
-  margin-left: 4px;
-  font-size: 1.2rem;
-  color: var(--gris);
-}
-
-.equilibre-palier {
-  margin: 8px 0 14px;
-  font-weight: bold;
-  color: var(--lilas);
-  letter-spacing: 0.02em;
-}
-
-/* Jauge : remplissage lilas, repère du palier « Aventurier équilibré » */
-.equilibre-jauge {
-  position: relative;
-  height: 8px;
-  border-radius: 4px;
-  background-color: var(--bordure);
-}
-
-.equilibre-jauge-remplissage {
-  height: 100%;
-  border-radius: 4px;
-  background-color: var(--lilas);
-}
-
-.equilibre-jauge-palier {
-  position: absolute;
-  top: -4px;
-  width: 2px;
-  height: 16px;
-  margin-left: -1px;
-  background-color: var(--blanc);
-}
-
-.equilibre-conseil {
-  margin: 14px 0 0;
-  font-size: 0.9rem;
-  color: var(--gris);
-}
-
-.equilibre-conseil strong {
-  color: var(--blanc);
-}
-
-.equilibre-detail {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.equilibre-legende {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0 0 4px;
-  font-size: 0.8rem;
-  color: var(--gris);
-}
-
-.equilibre-legende-part {
-  width: 14px;
-  height: 8px;
-  border-radius: 4px;
-  background-color: var(--lilas);
-}
-
-.equilibre-legende-cible {
-  width: 2px;
-  height: 14px;
-  margin-left: 10px;
-  background-color: var(--blanc);
-}
-
-.equilibre-ligne {
-  display: grid;
-  grid-template-columns: 100px 1fr 90px;
-  align-items: center;
-  gap: 12px;
-}
-
-.equilibre-nom {
-  font-size: 0.9rem;
-  color: var(--blanc);
-}
-
-/* Piste : barre = ta part de l'XP, trait blanc = objectif (même échelle pour toutes les lignes) */
-.equilibre-piste {
-  position: relative;
-  height: 10px;
-  border-radius: 4px;
-  background-color: var(--bordure);
-}
-
-.equilibre-part {
-  height: 100%;
-  border-radius: 4px;
-  background-color: var(--lilas);
-}
-
-.equilibre-cible {
-  position: absolute;
-  top: -4px;
-  width: 2px;
-  height: 18px;
-  margin-left: -1px;
-  background-color: var(--blanc);
-}
-
-.equilibre-valeurs {
-  font-size: 0.85rem;
-  text-align: right;
-  color: var(--blanc);
-  white-space: nowrap;
-}
-
-.equilibre-valeurs small {
-  color: var(--gris);
-}
-
-/* [DARINE · ÉQUILIBRE] Animations : survol des lignes, reflet sur la jauge, halo du palier maximal.
-   Les entrées (compteurs, barres, lettres) sont faites par Views/js/competences-effets.js. */
-.equilibre-score {
-  position: relative; /* repère des particules */
+  font-variant-numeric: tabular-nums;
 }
 
 .equilibre-chiffre span {
   display: inline-block; /* pour l'effet « pop » (scale) */
 }
 
+.equilibre-chiffre small {
+  margin-left: 6px;
+  font-size: 1.3rem;
+  letter-spacing: 0;
+  color: var(--gris);
+}
+
+.equilibre-palier {
+  margin: 14px 0 16px;
+  color: var(--lilas);
+  font: 600 1.05rem/1.2 var(--cond);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.equilibre-score-max .equilibre-palier {
+  color: var(--or);
+}
+
+/* Jauge à 20 segments : chaque segment vaut 5 points ; le trait blanc marque le palier « Aventurier équilibré » */
+.equilibre-jauge-cadre {
+  position: relative;
+}
+
+.equilibre-jauge {
+  position: relative;
+  height: 12px;
+  background-color: var(--active);
+  -webkit-mask: repeating-linear-gradient(to right, #000 0 calc(5% - 3px), transparent calc(5% - 3px) 5%);
+          mask: repeating-linear-gradient(to right, #000 0 calc(5% - 3px), transparent calc(5% - 3px) 5%);
+}
+
+.equilibre-jauge-remplissage {
+  position: relative;
+  height: 100%;
+  background-color: var(--lilas);
+}
+
+.equilibre-jauge-palier {
+  position: absolute;
+  top: -5px;
+  width: 2px;
+  height: 22px;
+  margin-left: -2px; /* posé dans l'espace entre deux segments */
+  border-radius: 1px;
+  background-color: var(--blanc);
+  transform-origin: bottom;
+}
+
+.equilibre-conseil {
+  margin: 18px 0 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--text-soft);
+}
+
+.equilibre-conseil strong {
+  color: var(--blanc);
+}
+
+/* ----- La balance ----- */
+.equilibre-detail {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  padding: 24px 28px;
+}
+
+/* Légende alignée sur la piste : « sous l'objectif » à gauche, « objectif » au centre, « au-dessus » à droite */
+.equilibre-legende {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 6px;
+  padding: 0 calc(var(--equilibre-col-val) + 16px) 0 calc(var(--equilibre-col-nom) + 16px);
+  color: var(--gris);
+  font: 600 0.78rem/1.2 var(--cond);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.equilibre-legende-sous   { color: var(--gris); }
+.equilibre-legende-cible  { color: var(--blanc); }
+.equilibre-legende-dessus { color: color-mix(in srgb, var(--lilas) 80%, var(--gris)); }
+
 .equilibre-ligne {
-  margin: 0 -8px;
-  padding: 4px 8px;
-  border-radius: 8px;
+  display: grid;
+  grid-template-columns: var(--equilibre-col-nom) 1fr var(--equilibre-col-val);
+  align-items: center;
+  gap: 16px;
+  margin: 0 -10px;
+  padding: 7px 10px;
+  border-radius: 6px;
   transition: background-color 0.2s ease;
 }
 
 .equilibre-ligne:hover {
-  background-color: rgba(235, 193, 242, 0.06);
+  background-color: color-mix(in srgb, var(--blanc) 4%, transparent);
 }
 
+.equilibre-nom {
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--blanc);
+}
+
+/* Piste : moitié gauche teintée or, moitié droite teintée lilas, quarts marqués */
+.equilibre-piste {
+  position: relative;
+  height: 16px;
+  border-radius: 4px;
+  background-color: var(--active);
+}
+
+/* La barre part du trait central : vers la gauche si la part est sous l'objectif, vers la droite si elle le dépasse */
 .equilibre-part {
-  transition: filter 0.2s ease, box-shadow 0.2s ease;
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
 }
 
-.equilibre-ligne:hover .equilibre-part {
-  filter: brightness(1.12);
-  box-shadow: 0 0 12px rgba(235, 193, 242, 0.45);
+.equilibre-part-sous {
+  right: 50%;
+  border-radius: 3px 0 0 3px;
+  background-color: var(--gris);
 }
 
+.equilibre-part-dessus {
+  left: 50%;
+  border-radius: 0 3px 3px 0;
+  background-color: var(--lilas);
+}
+
+/* Dans l'objectif : la barre passe au vert, quel que soit son sens */
+.equilibre-ligne-ok .equilibre-part { background-color: var(--sage); }
+
+/* Trait central = l'objectif */
 .equilibre-cible {
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  width: 2px;
+  height: 26px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background-color: var(--blanc);
   transition: transform 0.2s ease;
 }
 
 .equilibre-ligne:hover .equilibre-cible {
-  transform: scaleY(1.3);
+  transform: scaleY(1.2);
 }
 
-/* Reflet qui traverse la jauge une seule fois, quand elle a fini de se remplir (classe ajoutée par le JS) */
-.equilibre-jauge-remplissage {
-  position: relative;
-  overflow: hidden;
+.equilibre-valeurs {
+  font-size: 0.9rem;
+  text-align: right;
+  color: var(--blanc);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
-.equilibre-jauge-remplissage::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.55) 50%, transparent 80%);
-  transform: translateX(-100%);
+.equilibre-valeurs small {
+  color: var(--gris);
 }
 
-.equilibre-reflet-actif::after {
-  animation: equilibre-reflet 1.2s ease-in-out 1;
-}
+.equilibre-ligne-retard .equilibre-valeurs > span { color: var(--text-soft); }
+.equilibre-ligne-avance .equilibre-valeurs > span { color: var(--lilas); }
+.equilibre-ligne-ok .equilibre-valeurs > span     { color: var(--sage); }
 
-@keyframes equilibre-reflet {
-  from { transform: translateX(-100%); }
-  to   { transform: translateX(100%); }
-}
-
-.equilibre-particule {
-  position: absolute;
-  top: 2.2rem;
-  left: 2.4rem;
-  border-radius: 50%;
-  box-shadow: 0 0 8px currentColor;
-  pointer-events: none;
-  will-change: transform, opacity;
+/* Échelle sous la balance */
+.equilibre-echelle {
+  display: flex;
+  justify-content: space-between;
+  margin: 4px 0 0;
+  padding: 0 calc(var(--equilibre-col-val) + 16px) 0 calc(var(--equilibre-col-nom) + 16px);
+  color: var(--gris);
+  font: 600 0.75rem/1.2 var(--cond);
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .equilibre-reflet-actif::after {
-    animation: none;
-  }
-
   .equilibre-ligne,
-  .equilibre-part,
   .equilibre-cible {
     transition: none;
   }
 }
 
-@media (max-width: 700px) {
+@media (max-width: 760px) {
   .equilibre {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
+  .equilibre-score {
+    padding: 22px 20px;
+    border-right: 0;
+    border-bottom: 1px solid var(--bordure);
+  }
+
+  .equilibre-detail {
+    gap: 4px;
+    padding: 18px 16px 20px;
+  }
+
+  /* Sur mobile : nom et valeurs sur une ligne, la piste en dessous sur toute la largeur */
   .equilibre-ligne {
-    grid-template-columns: 80px 1fr 80px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 10px;
+    padding: 8px 10px;
+  }
+
+  .equilibre-piste {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .equilibre-legende,
+  .equilibre-echelle {
+    padding-inline: 0;
+  }
+
+  .equilibre-nom,
+  .equilibre-valeurs {
+    font-size: 0.85rem;
   }
 }

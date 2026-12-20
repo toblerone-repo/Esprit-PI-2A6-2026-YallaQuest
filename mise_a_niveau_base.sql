@@ -137,6 +137,44 @@ CREATE TABLE IF NOT EXISTS `compte_oauth` (
   CONSTRAINT `fk_oauth_utilisateur` FOREIGN KEY (`id_utilisateur`) REFERENCES `utilisateur` (`id_utilisateur`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- [DARINE · BIBLIOTHÈQUE] Histoire de chaque totem, lue sur sa page (totem.php) une fois le totem éveillé.
+-- Facultative : modifiable dans le back-office (Totems > Modifier). Les cinq textes ci-dessous (version complète
+-- dans histoires-des-totems.md) remplissent les histoires vides et remplacent les premiers brouillons ;
+-- ils n'écrasent jamais un texte modifié à la main dans le back-office.
+SET @s = IF((SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'totem' AND column_name = 'histoire') = 0,
+  'ALTER TABLE totem ADD COLUMN histoire TEXT NULL DEFAULT NULL AFTER description', 'DO 0');
+PREPARE e FROM @s; EXECUTE e; DEALLOCATE PREPARE e;
+UPDATE totem SET histoire = 'Dans sa jeunesse, l''Ours voulait être le plus fort de toutes les guildes. Il soulevait des troncs, des rochers, parfois des chariots entiers, juste pour voir les têtes se retourner. Il gagnait tous les concours. Il était aussi, de son propre aveu, d''un ennui mortel.
+
+Un hiver, une blessure au dos l''a cloué au coin du feu pendant trois mois. Il ne pouvait plus rien soulever, alors il a écouté. Les jeunes aventuriers rentraient le soir et racontaient leur journée : l''un avait fait dix pompes au lieu de huit, l''autre avait porté seul le seau d''eau jusqu''au puits. Rien d''héroïque. Et pourtant, semaine après semaine, l''Ours les voyait changer de silhouette.
+
+Quand il s''est relevé, il n''est pas retourné aux concours. Il a repris l''entraînement par petites séances, tous les jours, et il a commencé à mettre en musique ce qu''il avait entendu. Sa chanson la plus célèbre s''appelle La Ballade du Retour. Elle compte quatre cent douze couplets, un pour chaque fois qu''un membre de la guilde est revenu s''entraîner alors qu''il n''en avait pas envie. Il en ajoute un à chaque veillée.'
+  WHERE nom = 'Ours le Barde' AND (histoire IS NULL OR histoire = '' OR histoire LIKE 'Avant de chanter, l''Ours portait. Quand %');
+UPDATE totem SET histoire = 'Le Chat n''a jamais chassé de bête. Ce qu''il traque, ce sont les objectifs abandonnés. On dit qu''un objectif laissé en plan ne disparaît pas : il s''enfuit dans la forêt derrière la guilde et y erre, de plus en plus maigre, en attendant qu''on revienne le chercher. Le Chat connaît leurs empreintes par cœur. Celles de « courir trois fois par semaine » sont les plus nombreuses, et les plus fuyantes.
+
+Il ne court pas vite. C''est ce qui surprend tout le monde. Les lièvres le dépassent, les jeunes aventuriers aussi. Mais le Chat ne s''arrête jamais complètement. Il marche quand il ne peut plus courir, il trottine quand il ne peut plus marcher vite, et le soir il se trouve toujours un peu plus loin que le matin.
+
+Sur le fourreau de chacun de ses sabres, il grave une encoche par journée de piste. Il y en a tellement que le cuir ressemble à de la dentelle. Aucune encoche ne raconte une victoire éclatante. Chacune raconte un jour où il aurait pu rentrer, et où il a continué.'
+  WHERE nom = 'Chat le Chasseur' AND (histoire IS NULL OR histoire = '' OR histoire LIKE 'Le Chat n''a jamais été le plus rapide de%');
+UPDATE totem SET histoire = 'La Grenouille vit au bord de l''étang qui se trouve derrière la bibliothèque. Les jeunes aventuriers viennent la voir quand leur tête est trop pleine : trop de quêtes en cours, trop d''onglets ouverts dans l''esprit, trop de choses commencées et pas une seule finie.
+
+Elle ne leur donne jamais de réponse. Elle leur tend une pierre plate et leur demande de la lancer dans l''eau. Puis elle attend, sans rien dire, que la dernière ride disparaisse à la surface. Ça peut prendre une minute. Pour les plus agités, ça prend un après-midi entier. Ensuite seulement, elle leur demande : « Quelle est la chose, une seule, que tu vas finir aujourd''hui ? »
+
+On raconte qu''elle garde dans sa mémoire tout le savoir de la guilde. Pas parce qu''elle en sait plus que les autres, mais parce qu''elle n''oublie rien de ce qu''elle a écouté vraiment. Son bâton en spirale n''est pas un ornement : c''est, dit-elle, le dessin exact du chemin d''une pensée qui se calme.'
+  WHERE nom = 'Grenouille la Sage' AND (histoire IS NULL OR histoire = '' OR histoire LIKE 'Au fond du jardin de la guilde dort une %');
+UPDATE totem SET histoire = 'Le Manchot est né sur la banquise, là où tout le monde marche en se dandinant et où personne ne s''en plaint. Un jour, il s''est demandé ce qu''il y avait au-delà de la glace. Il a fait son sac, et il n''est jamais vraiment rentré.
+
+Chaque terrain lui a appris une façon de bouger. Le sable lui a appris à plier les genoux. La montagne, à étirer les jambes. Les ponts de cordes, à garder l''équilibre. Les petites ruelles des villes, à se tourner sans se cogner. À force, il est devenu le voyageur le plus souple des guildes, ce qui est un exploit considérable pour un oiseau qui n''a, techniquement, presque pas de genoux.
+
+Le matin, avant de reprendre la route, il déroule la corde de son cou, la pose au sol en ligne droite et s''étire tout du long, sans se presser. Il dit que c''est sa façon de « prévenir son corps du programme de la journée ». Ceux qui le regardent finissent toujours par l''imiter, et il fait semblant de ne pas l''avoir fait exprès.'
+  WHERE nom = 'Manchot le Nomade' AND (histoire IS NULL OR histoire = '' OR histoire LIKE 'Sur la terre ferme, le Manchot avance en%');
+UPDATE totem SET histoire = 'Le Rat a grandi dans les cuisines de la guilde, entre les jambes des cuisiniers. À force de les observer, il a remarqué une chose que personne ne voyait : les aventuriers qui mangeaient le mieux n''étaient pas ceux qui se privaient le plus. C''étaient ceux qui savaient choisir.
+
+Il est devenu le roi des astuces. Quel légume est de saison et coûte trois fois moins cher. Quelle herbe relève un plat sans une pincée de sel. Comment transformer les restes de la veille en déjeuner du lendemain. Comment préparer cinq repas le dimanche soir en n''utilisant que deux casseroles. Ses astuces circulent de table en table, griffonnées sur de petits bouts de papier qu''il glisse discrètement sous les assiettes.
+
+On l''appelle le Filou parce qu''il a toujours un tour d''avance, pas parce qu''il triche. C''est un filou honnête, et il y tient. Le jour où quelqu''un lui a proposé de sauter des repas pour aller plus vite, il a confisqué sa cuillère pendant une semaine.'
+  WHERE nom = 'Rat le Filou' AND (histoire IS NULL OR histoire = '' OR histoire LIKE 'Dans les cuisines de la guilde, il y a t%');
+
 -- Houssem : le PREMIER super-administrateur se désigne ici, par une personne qui a accès à la base
 -- (ensuite, un super-admin promeut un admin actif depuis la page « Administrateurs »).
 -- Remplacer l'adresse, retirer les « -- », exécuter, puis se reconnecter :

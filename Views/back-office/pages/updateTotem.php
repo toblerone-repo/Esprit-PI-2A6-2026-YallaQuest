@@ -51,7 +51,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['nom'], $_POST['seuil'
             $visuel,
             trim((string) $_POST['description']),
             (int) $_POST['seuil'],
-            (int) $_POST['id_competence']
+            (int) $_POST['id_competence'],
+            trim((string) ($_POST['histoire'] ?? '')) ?: null
         );
         $totemC->updateTotem($totem);
         if ($visuel !== $t['visuel']) {
@@ -64,8 +65,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['nom'], $_POST['seuil'
 }
 
 $valeurs = $_SERVER['REQUEST_METHOD'] === 'POST'
-    ? ['nom' => $_POST['nom'] ?? '', 'seuil' => $_POST['seuil'] ?? '', 'description' => $_POST['description'] ?? '', 'id_competence' => $_POST['id_competence'] ?? '']
-    : ['nom' => $t['nom'], 'seuil' => (string) $t['seuil'], 'description' => $t['description'], 'id_competence' => (string) $t['id_competence']];
+    ? ['nom' => $_POST['nom'] ?? '', 'seuil' => $_POST['seuil'] ?? '', 'description' => $_POST['description'] ?? '', 'histoire' => $_POST['histoire'] ?? '', 'id_competence' => $_POST['id_competence'] ?? '']
+    : ['nom' => $t['nom'], 'seuil' => (string) $t['seuil'], 'description' => $t['description'], 'histoire' => (string) ($t['histoire'] ?? ''), 'id_competence' => (string) $t['id_competence']];
 $valeur = fn(string $champ) => htmlspecialchars(is_string($valeurs[$champ]) ? $valeurs[$champ] : '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 $erreur = fn(string $champ) => isset($errors[$champ])
     ? '<p class="message-erreur">' . htmlspecialchars($errors[$champ], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</p>' : '';
@@ -125,6 +126,12 @@ require_once __DIR__ . '/../partials/head.php';
         <label for="description">Description</label>
         <textarea id="description" name="description" rows="3" maxlength="255" required><?= $valeur('description') ?></textarea>
         <?= $erreur('description') ?>
+      </div>
+
+      <div class="competences-admin-champ">
+        <label for="histoire">Histoire (facultative, affichée sur la page du totem une fois éveillé ; une ligne vide sépare les paragraphes)</label>
+        <textarea id="histoire" name="histoire" rows="8" maxlength="3000"><?= $valeur('histoire') ?></textarea>
+        <?= $erreur('histoire') ?>
       </div>
 
       <div class="competences-admin-boutons">

@@ -8,15 +8,17 @@ class Totem {
     private ?string $description;
     private ?int $seuil;              // XP de la compétence nécessaire pour débloquer le totem
     private ?int $idCompetence;       // clé étrangère vers competence
+    private ?string $histoire;        // [DARINE · BIBLIOTHÈQUE] récit affiché sur la page du totem (facultatif)
 
     //Constructor
-    public function __construct(?int $id, ?string $nom, ?string $visuel, ?string $description, ?int $seuil, ?int $idCompetence) {
+    public function __construct(?int $id, ?string $nom, ?string $visuel, ?string $description, ?int $seuil, ?int $idCompetence, ?string $histoire = null) {
         $this->id = $id;
         $this->nom = $nom;
         $this->visuel = $visuel;
         $this->description = $description;
         $this->seuil = $seuil;
         $this->idCompetence = $idCompetence;
+        $this->histoire = $histoire;
     }
 
     // Getters and Setters
@@ -66,5 +68,13 @@ class Totem {
 
     public function setIdCompetence(?int $idCompetence): void {
         $this->idCompetence = $idCompetence;
+    }
+
+    public function getHistoire(): ?string {
+        return $this->histoire;
+    }
+
+    public function setHistoire(?string $histoire): void {
+        $this->histoire = $histoire;
     }
 }

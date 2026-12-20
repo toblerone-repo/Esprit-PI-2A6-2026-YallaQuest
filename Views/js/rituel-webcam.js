@@ -140,7 +140,7 @@
     if (progres >= objectif) {
       arreterCamera();
       zone.classList.add('rituel-reussi');
-      message.textContent = '🔥 Rituel réussi ! Ton totem s’éveille…';
+      message.textContent = 'Rituel réussi ! Ton totem s’éveille…';
       setTimeout(function () { envoyerResultat('reussie'); }, 1500);
       return;
     }

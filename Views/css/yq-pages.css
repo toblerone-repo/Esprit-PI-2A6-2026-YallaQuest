@@ -102,17 +102,24 @@
 :root body:has(.objectif-assistant-launch) .title-row :is(.about, .sub) { max-width: 36em; margin-inline: auto; font-style: normal; }
 :root body .competences-bloc:has(> .biblio-retour) { padding-top: clamp(32px, 4vw, 56px); text-align: center; }
 :root body .biblio-retour ~ .competences-intro { margin: 18px auto 32px; text-align: center; }
-:root body .biblio-collection { margin-inline: auto; }
 :root body .biblio-filtres { justify-content: center; }
 :root body .biblio-grille { text-align: left; }
+:root body :is(.biblio-vedette, .biblio-chemin) { text-align: left; }
+/* Page d'un totem : lien de retour à gauche, la fiche se lit à gauche, le nom garde ses minuscules. */
+:root body .competences-bloc.totem-page:has(> .biblio-retour) { text-align: left; }
+:root body .totem-page .totem-recit h1 { margin: 0; text-transform: none; }
 
 /* Sur l'illustration, les petits textes passent au gris clair pour rester lisibles. */
 :root body :is(.journal-intro .journal-sous-titre, .competences-hero .competences-sur-titre, .entete-profil .surtitre-profil),
 :root body .title-row :is(.kicker, .about) { color: var(--text-soft); }
 
 /* ---------- sections numérotées, bandes pleine largeur ---------- */
-:root body main:is(.journal-page, .competences-page) { padding-bottom: 0; counter-reset: yq-section; }
+:root body main:is(.journal-page, .competences-page) { padding-bottom: 0; }
 :root body :is(.journal-bloc, .competences-bloc):not(:has(> .biblio-retour)) { margin-block: 0; padding-block: clamp(56px, 7vw, 104px); }
+/* Compétences : sections plus serrées (Mon totem, Mon équilibre, XP… se lisent comme un seul tableau de bord). */
+:root body main.competences-page > .competences-bloc:not(:has(> .biblio-retour)) { padding-block: clamp(24px, 3vw, 40px); }
+:root body main.competences-page > .competences-bloc:not(:has(> .biblio-retour)):last-of-type { padding-bottom: clamp(56px, 7vw, 96px); }
+:root body main.competences-page > .competences-bloc > h2 { margin-bottom: clamp(16px, 2vw, 24px); font-size: clamp(2rem, 3.6vw, 2.8rem); }
 :root body :is(.journal-resume) { padding-bottom: clamp(56px, 7vw, 96px); margin-bottom: 0; }
 /* Journal et compétences : pas de bande de couleur, l'illustration du haut se fond dans le fond noir comme sur la Communauté. */
 :root body :is(.journal-bloc, .competences-bloc) > h2,
@@ -125,16 +132,7 @@
   letter-spacing: -.03em;
   text-wrap: balance;
 }
-:root body :is(.journal-bloc, .competences-bloc) > h2::before,
-:root body .smart-entete-bilan h2::before {
-  display: block;
-  margin-bottom: 12px;
-  color: var(--text-soft);
-  counter-increment: yq-section;
-  content: "#" counter(yq-section);
-  font: 600 15px/1.3 var(--cond);
-  letter-spacing: .07em;
-}
+/* Plus de numéro « #1, #2… » au-dessus des titres de section (Journal et Compétences) : le titre suffit. */
 :root body :is(.conteneur-profil, .yq-community) h2 { letter-spacing: -.02em; }
 :root body .yq-community .section-header .section-title { font-size: clamp(2.2rem, 4.6vw, 3.6rem); line-height: 1.06; letter-spacing: -.03em; }
 
