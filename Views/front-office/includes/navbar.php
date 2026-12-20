@@ -12,8 +12,8 @@ $navbarDepot = 'https://github.com/toblerone-repo/Esprit-PI-2A6-2026-YallaQuest'
 // 'annonces' : clé du texte => lien ; 'sections' : préfixe du titre => [clé de la ligne => lien].
 $navbarRubriques = [
     'quetes' => ['lien' => 'quetes-programmation.php', 'image' => 'chat.jpg',
-        'annonces' => ['quetes.annonce1' => 'quetes-programmation.php', 'quetes.annonce2' => 'quetes-programmation.php', 'quetes.annonce3' => 'journal.php#terminer'],
-        'sections' => ['quetes' => ['quetes.jour' => 'quetes-programmation.php', 'quetes.etapes' => 'journal.php#terminer', 'quetes.equipe' => 'guildes.php#quetes']]],
+        'annonces' => ['quetes.annonce1' => 'quetes-programmation.php', 'quetes.annonce2' => 'quetes-programmation.php', 'quetes.annonce3' => 'journal.php#mes-quetes'],
+        'sections' => ['quetes' => ['quetes.jour' => 'quetes-programmation.php', 'quetes.etapes' => 'journal.php#mes-quetes', 'quetes.equipe' => 'guildes.php#quetes']]],
     'guildes' => ['lien' => 'guildes-decouvrir.php', 'image' => 'ours.jpg',
         'annonces' => ['guildes.annonce1' => 'guildes.php#proposer', 'guildes.annonce2' => 'guildes.php'],
         'sections' => ['guildes' => ['guildes.toutes' => 'guildes.php#guildes', 'guildes.quetes' => 'guildes.php#quetes', 'guildes.creer' => 'guildes.php#creer-guilde']]],

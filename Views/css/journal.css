@@ -480,3 +480,612 @@ body {
   border: 1px dashed var(--journal-bordure);
   border-radius: 16px;
 }
+
+/* =====================================================================
+   [EYA · JOURNAL] Refonte : semaine, chemin de quête, formulaires sur place, fil d'historique
+   ===================================================================== */
+.journal-visuellement-cache {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* --- La semaine (remplace les trois compteurs) --- */
+.journal-resume.journal-resume-semaine {
+  display: block;
+}
+
+.journal-semaine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px clamp(24px, 5vw, 64px);
+  padding: 20px 28px;
+  background-color: var(--surface, var(--journal-fond-carte));
+  border: 1px solid var(--border, var(--journal-bordure));
+  border-radius: 8px;
+}
+
+.journal-serie {
+  min-width: 9.5rem;
+  max-width: 15rem;
+}
+
+.journal-page .journal-serie-chiffre {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 2.4rem;
+  line-height: 1;
+  color: var(--journal-blanc);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.journal-serie-chiffre span {
+  font-size: 1.4rem;
+}
+
+.journal-page .journal-serie-libelle {
+  margin-top: 6px;
+  font-size: 0.8rem;
+  color: var(--journal-gris);
+}
+
+.journal-jours {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.journal-jour {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.journal-jour-case {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--border, var(--journal-bordure));
+  border-radius: 4px;
+}
+
+.journal-jour-actif .journal-jour-case {
+  background-color: var(--journal-lilas);
+  border-color: var(--journal-lilas);
+}
+
+.journal-jour-aujourdhui .journal-jour-case {
+  outline: 1px solid var(--journal-blanc);
+  outline-offset: 3px;
+}
+
+.journal-jour-nom {
+  font-size: 0.72rem;
+  color: var(--muted, #6a6a6a);
+}
+
+.journal-jour-actif .journal-jour-nom {
+  color: var(--journal-gris);
+}
+
+.journal-jour-aujourdhui .journal-jour-nom {
+  color: var(--journal-blanc);
+}
+
+.journal-resume-ligne {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 0 auto;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+  color: var(--journal-gris);
+}
+
+.journal-resume-ligne strong {
+  display: inline-block;
+  min-width: 1.4em;
+  color: var(--journal-blanc);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Carte de quête : en-tête plus net --- */
+.journal-carte-quete {
+  border-radius: 8px;
+  padding: 24px 28px;
+}
+
+.journal-carte-quete h3 {
+  margin: 4px 0 2px;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 1.5rem;
+  font-weight: 400;
+}
+
+.journal-entete-quete {
+  margin-bottom: 4px;
+}
+
+.journal-statut {
+  border-radius: 4px;
+}
+
+/* Une seule quête : elle prend toute la largeur au lieu d'une colonne sur deux. */
+.journal-liste-quetes > .journal-carte-quete:only-child {
+  grid-column: 1 / -1;
+}
+
+/* --- Le chemin : un point par activité, la récompense au bout --- */
+.journal-chemin {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: start;
+  gap: 16px;
+  margin: 22px 0 18px;
+}
+
+.journal-chemin-etapes {
+  display: grid;
+  grid-template-columns: repeat(var(--etapes, 1), minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.journal-etape {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+/* Le trait qui relie chaque point au suivant ; lilas quand les deux sont faits. */
+.journal-etape:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 9px;
+  left: 50%;
+  width: 100%;
+  height: 1px;
+  background-color: var(--border, var(--journal-bordure));
+}
+
+.journal-etape-faite:has(+ .journal-etape-faite)::after {
+  background-color: var(--journal-lilas);
+}
+
+.journal-etape-point {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  width: 19px;
+  height: 19px;
+  border: 1.5px solid var(--muted, #6a6a6a);
+  border-radius: 50%;
+  background-color: var(--journal-fond-carte);
+}
+
+.journal-etape-faite .journal-etape-point {
+  border-color: var(--journal-lilas);
+  background-color: var(--journal-lilas);
+}
+
+.journal-etape-prochaine .journal-etape-point {
+  border-color: var(--journal-blanc);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--journal-blanc) 10%, transparent);
+}
+
+.journal-etape-nom {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  margin-top: 8px;
+  padding: 0 4px;
+  font-size: 0.75rem;
+  line-height: 1.3;
+  color: var(--journal-gris);
+}
+
+.journal-etape-faite .journal-etape-nom {
+  color: var(--journal-lilas);
+}
+
+.journal-etape-prochaine .journal-etape-nom {
+  color: var(--journal-blanc);
+}
+
+.journal-recompense {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding-left: 8px;
+}
+
+.journal-recompense-xp {
+  padding: 1px 8px;
+  border: 1px solid var(--journal-or);
+  border-radius: 4px;
+  background-color: color-mix(in srgb, var(--journal-or) 10%, var(--journal-noir));
+  color: var(--journal-or);
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+/* Récompense à portée (toutes les activités faites) ou gagnée : l'or se remplit. */
+:is(.journal-terminee, .journal-validee-carte) .journal-recompense-xp {
+  background-color: var(--journal-or);
+  color: var(--journal-noir);
+}
+
+.journal-recompense-compte {
+  font-size: 0.75rem;
+  color: var(--journal-gris);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Activités : des lignes, plus des boîtes dans la boîte --- */
+.journal-liste-activites .journal-activite {
+  align-items: center;
+  gap: 8px 14px;
+  margin: 0;
+  padding: 12px 0;
+  border: 0;
+  border-top: 1px solid var(--border, var(--journal-bordure));
+  border-radius: 0;
+}
+
+.journal-liste-activites .journal-coche {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--muted, #6a6a6a);
+}
+
+.journal-liste-activites .journal-nom {
+  font-weight: 500;
+}
+
+.journal-nom .journal-quantite {
+  margin-left: 6px;
+  font-size: 0.8rem;
+}
+
+.journal-activite.journal-faite .journal-nom .journal-quantite {
+  color: var(--journal-gris);
+}
+
+.journal-liste-activites .journal-description {
+  margin-top: 2px;
+}
+
+.journal-pied-quete {
+  padding-top: 16px;
+}
+
+/* --- Formulaire sur place --- */
+.journal-panneau {
+  flex-basis: 100%;
+  margin: 4px 0 2px 34px;
+  padding: 16px 18px;
+  border: 1px solid var(--border, var(--journal-bordure));
+  border-radius: 6px;
+  background-color: var(--journal-noir);
+}
+
+.journal-panneau[hidden] {
+  display: none;
+}
+
+.journal-formulaire-court {
+  display: grid;
+  gap: 14px;
+}
+
+.journal-formulaire-court .journal-champ {
+  margin-bottom: 0;
+}
+
+.journal-formulaire-court .journal-champ textarea {
+  border-radius: 4px;
+  resize: vertical;
+}
+
+.journal-formulaire-court .journal-champ .journal-aide:empty {
+  display: none;
+}
+
+.journal-panneau-pied {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+:root body .journal-panneau-pied .journal-champ-case {
+  margin: 0;
+}
+
+/* Ressenti : cinq points à cliquer (boutons radio). */
+.journal-ressenti-choix {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.journal-ressenti-choix legend {
+  float: left;
+  margin-right: 4px;
+  padding: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.journal-ressenti-borne {
+  font-size: 0.75rem;
+  color: var(--journal-gris);
+}
+
+.journal-ressenti-points {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.journal-ressenti-points input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.journal-ressenti-points label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  cursor: pointer;
+}
+
+.journal-ressenti-points label::before {
+  content: "";
+  box-sizing: border-box;
+  width: 13px;
+  height: 13px;
+  border: 1.5px solid var(--muted, #6a6a6a);
+  border-radius: 50%;
+  transition: background-color 0.15s ease-out, border-color 0.15s ease-out;
+}
+
+.journal-ressenti-points input:focus-visible + label::before {
+  outline: 2px solid var(--journal-lilas);
+  outline-offset: 3px;
+}
+
+/* Au survol : aperçu jusqu'au point visé. Sinon : rempli jusqu'à la note choisie. */
+.journal-ressenti-points label:hover::before,
+.journal-ressenti-points label:has(~ label:hover)::before,
+.journal-ressenti-points:not(:hover):has(input[value="1"]:checked) label:nth-of-type(-n+1)::before,
+.journal-ressenti-points:not(:hover):has(input[value="2"]:checked) label:nth-of-type(-n+2)::before,
+.journal-ressenti-points:not(:hover):has(input[value="3"]:checked) label:nth-of-type(-n+3)::before,
+.journal-ressenti-points:not(:hover):has(input[value="4"]:checked) label:nth-of-type(-n+4)::before,
+.journal-ressenti-points:not(:hover):has(input[value="5"]:checked) label:nth-of-type(-n+5)::before {
+  border-color: var(--journal-lilas);
+  background-color: var(--journal-lilas);
+}
+
+/* --- Fil d'historique --- */
+.journal-fil {
+  padding: 4px 28px 8px;
+  background-color: var(--surface, var(--journal-fond-carte));
+  border: 1px solid var(--border, var(--journal-bordure));
+  border-radius: 8px;
+}
+
+.journal-fil-jour + .journal-fil-jour {
+  border-top: 1px solid var(--border, var(--journal-bordure));
+}
+
+:root body .journal-page .journal-fil-date {
+  margin: 20px 0 6px;
+  font-family: "Inter", Arial, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  color: var(--journal-gris);
+}
+
+.journal-fil-liste {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.journal-fil-entree {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 4px 16px;
+  padding: 10px 0;
+}
+
+.journal-fil-point {
+  width: 8px;
+  height: 8px;
+  margin-top: 8px;
+  border-radius: 50%;
+  background-color: var(--journal-lilas);
+}
+
+.journal-fil-nom {
+  font-size: 0.95rem;
+}
+
+.journal-fil-nom .journal-quantite {
+  margin-left: 6px;
+  font-size: 0.8rem;
+}
+
+.journal-page .journal-fil-quete {
+  font-size: 0.8rem;
+  color: var(--journal-gris);
+}
+
+.journal-page .journal-fil-note {
+  margin-top: 4px;
+  font-family: "Playfair Display", Georgia, serif;
+  font-style: italic;
+  font-size: 0.95rem;
+  color: var(--text-soft, #d4d4d4);
+  overflow-wrap: anywhere;
+}
+
+.journal-fil-cote {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.journal-points {
+  display: inline-flex;
+  gap: 4px;
+  padding-top: 6px;
+}
+
+.journal-point {
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--muted, #6a6a6a);
+  border-radius: 50%;
+}
+
+.journal-point-plein {
+  border-color: var(--journal-lilas);
+  background-color: var(--journal-lilas);
+}
+
+.journal-fil-cote .journal-actions-activite {
+  gap: 14px;
+}
+
+.journal-lien-action {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--journal-gris);
+  font: inherit;
+  font-size: 0.8rem;
+  text-decoration: underline;
+  text-decoration-color: var(--border, var(--journal-bordure));
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.journal-lien-action:hover,
+.journal-lien-action[aria-expanded="true"] {
+  color: var(--journal-lilas);
+  text-decoration-color: currentColor;
+}
+
+.journal-lien-action.journal-supprimer:hover {
+  color: #f2a7a7;
+}
+
+.journal-lien-action:focus-visible {
+  outline: 2px solid var(--journal-lilas);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+.journal-fil-entree .journal-panneau {
+  grid-column: 2 / -1;
+  margin: 8px 0 0;
+}
+
+.journal-page .journal-vide a {
+  color: var(--journal-lilas);
+  text-underline-offset: 3px;
+}
+
+/* --- Petits écrans --- */
+@media (max-width: 640px) {
+  .journal-semaine {
+    padding: 18px 20px;
+  }
+
+  .journal-resume-ligne {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+    margin-left: 0;
+  }
+
+  .journal-resume-ligne li {
+    white-space: nowrap;
+  }
+
+  .journal-liste-activites .journal-activite > :is(.journal-bouton, .journal-date) {
+    margin-left: 34px;
+  }
+
+  .journal-jour-case {
+    width: 28px;
+    height: 28px;
+  }
+
+  .journal-carte-quete {
+    padding: 20px 18px;
+  }
+
+  .journal-etape-nom {
+    display: none;
+  }
+
+  .journal-panneau {
+    margin-left: 0;
+  }
+
+  .journal-fil {
+    padding: 4px 18px 8px;
+  }
+
+  .journal-fil-entree {
+    grid-template-columns: 8px minmax(0, 1fr);
+  }
+
+  .journal-fil-cote {
+    grid-column: 2;
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .journal-points {
+    padding-top: 0;
+  }
+}
