@@ -290,6 +290,58 @@ $cheminModele = fn($fichier) => '../../models/totems/' . rawurlencode((string) $
                 </div>
             </div>
 
+            <?php
+            // Comptes liés : Google, GitHub, Microsoft (Controllers/OAuthController.php).
+            require_once __DIR__ . '/../../../Controllers/OAuthController.php';
+            $oauthProfil = new OAuthController();
+            $comptesLies = $oauthProfil->listerComptesLies((int) $_SESSION['user_id']);
+            $fournisseursConfigures = $oauthProfil->getConfiguredProviders();
+            $fournisseursAffiches = [
+                'google' => ['Google', 'bi-google'],
+                'github' => ['GitHub', 'bi-github'],
+                'microsoft' => ['Microsoft', 'bi-microsoft'],
+            ];
+            $messageLien = $_SESSION['oauth_link_message'] ?? null;
+            unset($_SESSION['oauth_link_message']);
+            ?>
+            <div class="securite-comptes" id="comptes-lies">
+                <h3 class="securite-comptes-titre">Comptes liés</h3>
+                <p class="texte-secondaire">Connecte-toi aussi avec ton compte Google, GitHub ou Microsoft.</p>
+
+                <?php foreach ($fournisseursAffiches as $cle => [$nomFournisseur, $icone]): ?>
+                    <?php
+                    $estLie = array_key_exists($cle, $comptesLies);
+                    $estConfigure = in_array($cle, $fournisseursConfigures, true);
+                    $emailFournisseur = $comptesLies[$cle] ?? null;
+                    ?>
+                    <div class="securite-methode">
+                        <i class="bi <?= $echapper($icone) ?> icone-accent" aria-hidden="true"></i>
+                        <div class="securite-infos">
+                            <h3><?= $echapper($nomFournisseur) ?></h3>
+                            <p class="texte-secondaire"><?= $estLie && $emailFournisseur !== null && $emailFournisseur !== ''
+                                ? $echapper($emailFournisseur)
+                                : 'Pas encore relié à ton profil.' ?></p>
+                        </div>
+                        <span class="securite-statut<?= $estLie ? ' active' : '' ?>"><?= $estLie ? 'Relié' : 'Non relié' ?></span>
+                        <div class="securite-actions">
+                            <?php if ($estLie): ?>
+                                <form method="post" action="../../../index.php?action=oauth-unlink">
+                                    <input type="hidden" name="csrf_token" value="<?= $echapper($csrfToken) ?>">
+                                    <input type="hidden" name="provider" value="<?= $echapper($cle) ?>">
+                                    <button type="submit" class="securite-desactiver">Délier</button>
+                                </form>
+                            <?php else: ?>
+                                <a class="bouton-modifier-profil securite-configurer" href="../../../index.php?action=oauth-start&amp;provider=<?= $echapper($cle) ?>&amp;mode=link">Relier</a>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+
+                <?php if (is_array($messageLien)): ?>
+                    <p class="securite-message" role="status"><?= $echapper($messageLien['message'] ?? '') ?></p>
+                <?php endif; ?>
+            </div>
+
             <!-- Fenêtre de confirmation de la désactivation (profil.js) -->
             <dialog class="securite-dialogue" aria-labelledby="titre-confirmation-securite">
                 <i class="bi bi-exclamation-triangle icone-accent" aria-hidden="true"></i>

@@ -674,3 +674,9 @@
   outline: 2px solid white;
   outline-offset: 2px;
 }
+
+/* Comptes liés (Google, GitHub, Microsoft) dans « Sécurité du compte » */
+.page-profil .securite-comptes { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--line, rgba(255, 255, 255, 0.12)); }
+.page-profil .securite-comptes-titre { margin: 0 0 0.25rem; font-size: 1.1rem; }
+.page-profil .securite-comptes form { margin: 0; }
+.page-profil .securite-comptes a.bouton-modifier-profil { text-decoration: none; display: inline-block; }

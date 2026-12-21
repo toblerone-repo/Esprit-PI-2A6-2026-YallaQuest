@@ -10,10 +10,9 @@ declare(strict_types=1);
  * complet sur PKCE (S256), state, nonce, la validation RS256 des id_token via
  * JWKS et la récupération des e-mails vérifiés GitHub (/user/emails).
  *
- * Création de compte sans mot de passe connu : mot_de_passe_hash reçoit le
- * hachage bcrypt/argon2 d'une chaîne aléatoire de 256 bits encodée en hexadécimal
- * (`bin2hex(random_bytes(32))`) — l'encodage hexadécimal évite la troncature
- * bcrypt sur un octet nul (\0) tout en conservant une entropie maximale.
+ * Création de compte sans mot de passe connu : mot_de_passe_hash reçoit la valeur
+ * « oauth:<256 bits aléatoires en hexadécimal> », qui n'est pas un hachage reconnu :
+ * password_verify() échoue donc toujours, et possedeMotDePasse() le détecte.
  *
  * Intégration : identifiants lus hors du dépôt (ConfigPrivee : yallaquest-oauth.php dans
  * C:/xampp, ~/.yallaquest ou YQ_CONFIG_DIR), puis oauth.config.php à la racine (ignoré par Git).
@@ -75,8 +74,14 @@ class OAuthController
     private function getEnvValue(string $name): string
     {
         $valeur = $this->lireValeur($name);
-        // Intégration : un gabarit (majuscules et « _ » seulement, ex. VOTRE_CLIENT_ID) n'est pas un identifiant.
-        return preg_match('/^[A-Z_]+$/', $valeur) === 1 ? '' : $valeur;
+        // Intégration : un gabarit (majuscules et « _ » seulement, ex. VOTRE_CLIENT_ID,
+        // PLACEHOLDER_..., ou <...>) n'est pas un identifiant.
+        if (preg_match('/^[A-Z_]+$/', $valeur) === 1
+            || stripos($valeur, 'PLACEHOLDER_') === 0
+            || preg_match('/^<[^>]+>$/', $valeur) === 1) {
+            return '';
+        }
+        return $valeur;
     }
 
     private function lireValeur(string $name): string
@@ -133,7 +138,10 @@ class OAuthController
         }
 
         // Liste blanche stricte des redirect_uri calculée uniquement côté serveur.
-        $redirectUri = $baseUrl . '/index.php?action=oauth-callback&provider=' . $provider;
+        // Microsoft refuse les paramètres « ? » dans l'URI : son retour passe par oauth-microsoft.php.
+        $redirectUri = $provider === 'microsoft'
+            ? $baseUrl . '/oauth-microsoft.php'
+            : $baseUrl . '/index.php?action=oauth-callback&provider=' . $provider;
 
         return match ($provider) {
             'google' => [
@@ -198,7 +206,7 @@ class OAuthController
     // Flux OAuth : démarrage & callback
     // ------------------------------------------------------------------
 
-    public function buildAuthorizationUrl(string $provider): ?string
+    public function buildAuthorizationUrl(string $provider, string $mode = 'login'): ?string
     {
         $config = $this->getProviderConfig($provider);
         if ($config === null) {
@@ -216,6 +224,8 @@ class OAuthController
             'code_verifier' => $codeVerifier,
             'nonce' => $nonce,
             'redirect_uri' => $config['redirect_uri'],
+            'mode' => $mode,
+            'user_id' => $mode === 'link' ? (int) ($_SESSION['user_id'] ?? 0) : 0,
             'created_at' => time(),
         ];
 
@@ -239,17 +249,26 @@ class OAuthController
         return $config['auth_url'] . '?' . http_build_query($params, '', '&', PHP_QUERY_RFC3986);
     }
 
-    public function start(string $provider): void
+    public function start(string $provider, string $mode = 'login'): void
     {
-        if (AuthController::isAuthenticated()) {
+        if ($mode === 'link') {
+            // Liaison depuis le profil : il faut être connecté, et le retour revient sur le profil.
+            if (!AuthController::isAuthenticated()) {
+                $this->setFlashError('Connecte-toi pour relier un compte.');
+                $this->redirect('index.php?action=login');
+            }
+        } elseif (AuthController::isAuthenticated()) {
             $this->redirectAuthenticatedUser();
         }
-        $url = $this->buildAuthorizationUrl($provider);
+        $url = $this->buildAuthorizationUrl($provider, $mode);
         if ($url === null) {
-            $noms = ['google' => 'Google', 'github' => 'GitHub', 'microsoft' => 'Microsoft'];
-            $this->setFlashError(isset($noms[$provider])
-                ? 'La connexion avec ' . $noms[$provider] . ' n\'est pas encore configurée sur ce site.'
-                : 'Ce fournisseur de connexion n\'est pas disponible.');
+            $message = isset(self::NOMS_FOURNISSEURS[$provider])
+                ? 'La connexion avec ' . self::NOMS_FOURNISSEURS[$provider] . ' n\'est pas encore configurée sur ce site.'
+                : 'Ce fournisseur de connexion n\'est pas disponible.';
+            if ($mode === 'link') {
+                $this->echecLien($message);
+            }
+            $this->setFlashError($message);
             $this->redirect('index.php?action=login');
         }
         header('Location: ' . $url, true, 302);
@@ -258,13 +277,18 @@ class OAuthController
 
     public function callback(string $provider, array $query): void
     {
-        if (AuthController::isAuthenticated()) {
-            $this->redirectAuthenticatedUser();
-        }
-
         $savedState = $_SESSION['oauth_state'] ?? null;
         // Usage unique : on invalide immédiatement le state en session.
         unset($_SESSION['oauth_state']);
+
+        // Liaison depuis le profil : traitée à part, la session reste celle de l'utilisateur connecté.
+        if (is_array($savedState) && ($savedState['mode'] ?? '') === 'link') {
+            $this->callbackLien($provider, $query, $savedState);
+        }
+
+        if (AuthController::isAuthenticated()) {
+            $this->redirectAuthenticatedUser();
+        }
 
         if (!$this->isValidProvider($provider)) {
             $this->setFlashError('Fournisseur de connexion invalide.');
@@ -860,6 +884,134 @@ class OAuthController
     }
 
     // ------------------------------------------------------------------
+    // Comptes liés depuis le profil (« Sécurité du compte »)
+    // ------------------------------------------------------------------
+
+    private const RETOUR_COMPTES_LIES = 'Views/front-office/pages/page-profil.php#comptes-lies';
+    private const NOMS_FOURNISSEURS = ['google' => 'Google', 'github' => 'GitHub', 'microsoft' => 'Microsoft'];
+
+    /** Fournisseurs reliés au compte : [fournisseur => e-mail chez le fournisseur ou null]. */
+    public function listerComptesLies(int $userId): array
+    {
+        $stmt = $this->db->prepare('SELECT fournisseur, email_fournisseur FROM compte_oauth WHERE id_utilisateur = :id');
+        $stmt->execute(['id' => $userId]);
+        $liste = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $ligne) {
+            $liste[(string) $ligne['fournisseur']] = $ligne['email_fournisseur'] !== null ? (string) $ligne['email_fournisseur'] : null;
+        }
+        return $liste;
+    }
+
+    /** Vrai si le compte possède un mot de passe utilisable (hachage reconnu par password_get_info). */
+    public function possedeMotDePasse(int $userId): bool
+    {
+        $stmt = $this->db->prepare('SELECT mot_de_passe_hash FROM utilisateur WHERE id_utilisateur = :id LIMIT 1');
+        $stmt->execute(['id' => $userId]);
+        $hachage = $stmt->fetchColumn();
+        return is_string($hachage) && password_get_info($hachage)['algo'] !== null;
+    }
+
+    /** Délie un fournisseur. Refuse si c'est le dernier moyen de connexion du compte. @return array{ok: bool, message: string} */
+    public function delierCompte(int $userId, string $provider): array
+    {
+        if (!$this->isValidProvider($provider)) {
+            return ['ok' => false, 'message' => 'Fournisseur inconnu.'];
+        }
+        $comptes = $this->listerComptesLies($userId);
+        if (!array_key_exists($provider, $comptes)) {
+            return ['ok' => false, 'message' => 'Ce compte n\'est pas relié à ton profil.'];
+        }
+        if (count($comptes) <= 1 && !$this->possedeMotDePasse($userId)) {
+            return ['ok' => false, 'message' => 'Impossible de délier : c\'est ton seul moyen de connexion.'];
+        }
+        $stmt = $this->db->prepare('DELETE FROM compte_oauth WHERE id_utilisateur = :id AND fournisseur = :fournisseur');
+        $stmt->execute(['id' => $userId, 'fournisseur' => $provider]);
+        return ['ok' => true, 'message' => self::NOMS_FOURNISSEURS[$provider] . ' a été délié de ton profil.'];
+    }
+
+    /** Traite le retour OAuth d'une demande de liaison. Se termine toujours par une redirection. */
+    private function callbackLien(string $provider, array $query, array $savedState): never
+    {
+        if (!AuthController::isAuthenticated()) {
+            $this->setFlashError('Connecte-toi pour relier un compte.');
+            $this->redirect('index.php?action=login');
+        }
+        $userId = (int) ($_SESSION['user_id'] ?? 0);
+        if ((int) ($savedState['user_id'] ?? 0) !== $userId || ($savedState['provider'] ?? '') !== $provider) {
+            $this->echecLien('La demande de liaison a expiré. Réessaie.');
+        }
+        if (isset($query['error']) && is_string($query['error'])) {
+            $this->echecLien('Liaison annulée auprès du fournisseur.');
+        }
+
+        $code = is_string($query['code'] ?? null) ? trim($query['code']) : '';
+        $state = is_string($query['state'] ?? null) ? trim($query['state']) : '';
+        if (!$this->validateState($savedState, $provider, $state) || $code === '') {
+            $this->echecLien('La demande de liaison a expiré ou est invalide. Réessaie.');
+        }
+
+        $config = $this->getProviderConfig($provider);
+        if ($config === null || !hash_equals($config['redirect_uri'], (string) ($savedState['redirect_uri'] ?? ''))) {
+            $this->echecLien('Configuration OAuth invalide.');
+        }
+
+        try {
+            $tokens = $this->exchangeCodeForTokens($config, $code, (string) $savedState['code_verifier']);
+            $identity = $provider === 'github'
+                ? $this->fetchGitHubIdentity($config, $tokens)
+                : $this->fetchOidcIdentity($config, $tokens, (string) ($savedState['nonce'] ?? ''));
+        } catch (\Throwable $e) {
+            error_log('YallaQuest OAuth liaison (' . $provider . ') : échec de l\'authentification.');
+            $this->echecLien('Impossible de relier le compte ' . self::NOMS_FOURNISSEURS[$provider] . '. Réessaie.');
+        }
+
+        $providerUserId = (string) ($identity['provider_user_id'] ?? '');
+        $email = is_string($identity['email'] ?? null) && filter_var($identity['email'], FILTER_VALIDATE_EMAIL)
+            ? strtolower(trim($identity['email']))
+            : null;
+        if ($providerUserId === '') {
+            $this->echecLien('Identité du fournisseur invalide.');
+        }
+
+        $resultat = $this->lierAuCompteConnecte($userId, $provider, $providerUserId, $email);
+        $this->setLinkMessage($resultat['message'], $resultat['ok']);
+        $this->redirect(self::RETOUR_COMPTES_LIES);
+    }
+
+    /** @return array{ok: bool, message: string} */
+    private function lierAuCompteConnecte(int $userId, string $provider, string $providerUserId, ?string $email): array
+    {
+        $nom = self::NOMS_FOURNISSEURS[$provider];
+        $existant = $this->findLinkedUser($provider, $providerUserId);
+        if ($existant !== null) {
+            return $existant->getId() === $userId
+                ? ['ok' => true, 'message' => $nom . ' est déjà relié à ton profil.']
+                : ['ok' => false, 'message' => 'Ce compte ' . $nom . ' est déjà relié à un autre compte YallaQuest.'];
+        }
+        if (array_key_exists($provider, $this->listerComptesLies($userId))) {
+            return ['ok' => false, 'message' => 'Un compte ' . $nom . ' est déjà relié à ton profil. Délie-le d\'abord.'];
+        }
+        try {
+            $this->linkOAuthAccount($userId, $provider, $providerUserId, $email);
+        } catch (\PDOException $e) {
+            // Course entre deux requêtes : la contrainte d'unicité de compte_oauth fait foi.
+            return ['ok' => false, 'message' => 'Ce compte ' . $nom . ' vient d\'être relié ailleurs. Réessaie.'];
+        }
+        return ['ok' => true, 'message' => $nom . ' est maintenant relié à ton profil.'];
+    }
+
+    private function echecLien(string $message): never
+    {
+        $this->setLinkMessage($message, false);
+        $this->redirect(self::RETOUR_COMPTES_LIES);
+    }
+
+    private function setLinkMessage(string $message, bool $ok): void
+    {
+        $_SESSION['oauth_link_message'] = ['ok' => $ok, 'message' => $message];
+    }
+
+    // ------------------------------------------------------------------
     // Requêtes PDO préparées
     // ------------------------------------------------------------------
 
@@ -916,8 +1068,9 @@ class OAuthController
         string $prenom,
         string $nom
     ): Utilisateur {
-        // Règle 4 & 8 : rôle toujours 'user', statut 'actif', mot de passe aléatoire inutilisable.
-        $randomPasswordHash = password_hash(bin2hex(random_bytes(32)), PASSWORD_DEFAULT);
+        // Règle 4 & 8 : rôle toujours 'user', statut 'actif'. Aucun mot de passe connu : la valeur n'est
+        // pas un hachage reconnu, donc password_verify() échoue toujours.
+        $randomPasswordHash = 'oauth:' . bin2hex(random_bytes(32));
 
         $this->db->beginTransaction();
         try {

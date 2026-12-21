@@ -10,3 +10,4 @@ __pycache__/
 /vendor/
 # Identifiants OAuth locaux (modèle : oauth.config.example.php)
 /oauth.config.php
+/yallaquest-oauth.php

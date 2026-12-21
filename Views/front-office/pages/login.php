@@ -96,8 +96,8 @@ $oauthBoutons = [
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><circle cx="12" cy="10" r="3"/><path d="M7 18c.8-2.3 2.7-3.5 5-3.5s4.2 1.2 5 3.5"/></svg>
                         <span>Se connecter par reconnaissance faciale</span>
                     </a>
-                    <?php // Les trois boutons restent visibles ; un fournisseur sans clés renvoie ici avec un message clair.
-                    $oauthAffiches = array_keys($oauthBoutons); ?>
+                    <?php // Seuls les fournisseurs configurés sont affichés.
+                    $oauthAffiches = array_values(array_intersect(array_keys($oauthBoutons), $oauthProviders)); ?>
                     <?php if ($oauthAffiches !== []): ?>
                     <!-- Connexion Google / GitHub / Microsoft (OAuth 2.0 / OpenID Connect). -->
                     <p class="yq-p-oauth-titre">ou continuer avec</p>

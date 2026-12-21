@@ -92,7 +92,9 @@ switch ($action) {
     case 'oauth-start':
         require_once __DIR__ . '/Controllers/OAuthController.php';
         $provider = is_string($_GET['provider'] ?? null) ? strtolower(trim($_GET['provider'])) : '';
-        (new OAuthController())->start($provider);
+        // mode=link : relier un compte depuis le profil (utilisateur connecté requis).
+        $mode = ($_GET['mode'] ?? '') === 'link' ? 'link' : 'login';
+        (new OAuthController())->start($provider, $mode);
         break;
 
     case 'oauth-callback':
@@ -107,6 +109,16 @@ switch ($action) {
         $oauthComplete = (new OAuthController())->handleCompleteAction();
         require __DIR__ . '/Views/front-office/pages/oauth-complete.php';
         break;
+
+    // Profil « Comptes liés » : délier Google, GitHub ou Microsoft (POST, CSRF vérifié plus haut).
+    case 'oauth-unlink':
+        yqExigerPost();
+        AuthController::requireAuth();
+        require_once __DIR__ . '/Controllers/OAuthController.php';
+        $provider = is_string($_POST['provider'] ?? null) ? strtolower(trim($_POST['provider'])) : '';
+        $_SESSION['oauth_link_message'] = (new OAuthController())->delierCompte((int) $_SESSION['user_id'], $provider);
+        header('Location: Views/front-office/pages/page-profil.php#comptes-lies', true, 303);
+        exit;
 
     // ---------------- DEUXIÈME VÉRIFICATION (Dorra) ----------------
     // Microsoft Authenticator : code à 6 chiffres pendant la connexion.
