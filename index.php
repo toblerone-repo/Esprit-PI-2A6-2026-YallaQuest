@@ -110,6 +110,18 @@ switch ($action) {
         require __DIR__ . '/Views/front-office/pages/oauth-complete.php';
         break;
 
+    // Langue du site (Mon profil, et bouton FR / EN du back-office) : cookie yq_langue, voir Controllers/langue.php.
+    case 'changer-langue':
+        yqExigerPost();
+        yqChangerLangue(is_string($_POST['langue'] ?? null) ? $_POST['langue'] : 'fr');
+        $retour = is_string($_POST['retour'] ?? null) ? $_POST['retour'] : '';
+        // Retour seulement vers une page du site (chemin relatif, sans « // » ni schéma).
+        if ($retour === '' || !preg_match('#^(Views/[\w\-/]+\.php|index\.php)(\?[\w\-=&%.]*)?(\#[\w\-]*)?$#', $retour)) {
+            $retour = 'Views/front-office/pages/page-profil.php#langue-site';
+        }
+        header('Location: ' . $retour, true, 303);
+        exit;
+
     // Profil « Comptes liés » : délier Google, GitHub ou Microsoft (POST, CSRF vérifié plus haut).
     case 'oauth-unlink':
         yqExigerPost();

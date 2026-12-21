@@ -88,3 +88,13 @@
     scrollbar-width: none;
   }
 }
+
+/* Langue du site (FR / EN) */
+.bo-header-langue { display: flex; gap: 4px; margin: 0 0 0 auto; }
+.bo-header-langue button {
+  min-width: 40px; min-height: 32px; padding: 4px 10px; border: 1px solid #3a2a3e; border-radius: 8px;
+  background: transparent; color: #b7afc0; font: 600 12px/1 "Inter", system-ui, sans-serif; letter-spacing: 0.08em; cursor: pointer;
+}
+.bo-header-langue button:hover { color: #ffffff; border-color: #ebc1f2; }
+.bo-header-langue button[aria-pressed="true"] { color: #15131f; background: #ebc1f2; border-color: #ebc1f2; }
+.bo-header-langue button:focus-visible { outline: 2px solid #ebc1f2; outline-offset: 2px; }

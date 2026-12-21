@@ -64,6 +64,7 @@ declare(strict_types=1);
    Utilisé par le routeur index.php (actions login, logout, dashboard). */
 
 require_once __DIR__ . '/securite.php';
+require_once __DIR__ . '/langue.php';   // Langue du site (français / anglais), choisie dans « Mon profil »
 include_once __DIR__ . '/../config.php';
 include_once __DIR__ . '/../Models/utilisateur.php';
 // Intégration : fichiers privés de Dorra (voir configPrivee.php) et envoi d'e-mails de Darine (mailer.php).

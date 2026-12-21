@@ -360,6 +360,29 @@ $cheminModele = fn($fichier) => '../../models/totems/' . rawurlencode((string) $
             <p class="securite-message" data-securite-message role="status"<?= $messageSecurite === '' ? ' hidden' : '' ?>><?= htmlspecialchars($messageSecurite, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p>
         </section>
 
+        <?php $langueSite = function_exists('yqLangue') ? yqLangue() : 'fr'; ?>
+        <!-- Langue du site : tout le site (front-office et back-office) en français ou en anglais (Controllers/langue.php). -->
+        <section id="langue-site" class="carte-profil langue-site">
+            <div class="ligne-titre">
+                <h2 class="titre-carte">Langue du site</h2>
+                <i class="bi bi-translate icone-accent" aria-hidden="true"></i>
+            </div>
+            <p class="texte-secondaire">Choisis la langue dans laquelle YallaQuest s'affiche. Le choix est gardé sur cet appareil.</p>
+            <form method="post" action="../../../index.php?action=changer-langue" class="langue-site-choix">
+                <input type="hidden" name="csrf_token" value="<?= $echapper($csrfToken) ?>">
+                <input type="hidden" name="retour" value="Views/front-office/pages/page-profil.php#langue-site">
+                <?php foreach (['fr' => ['Français', 'FR'], 'en' => ['English', 'EN']] as $codeLangue => [$nomLangue, $abrege]): ?>
+                    <button type="submit" name="langue" value="<?= $codeLangue ?>" translate="no"
+                            class="langue-site-option<?= $langueSite === $codeLangue ? ' active' : '' ?>"
+                            aria-pressed="<?= $langueSite === $codeLangue ? 'true' : 'false' ?>">
+                        <span class="langue-site-code"><?= $abrege ?></span>
+                        <span><?= $nomLangue ?></span>
+                        <?php if ($langueSite === $codeLangue): ?><i class="bi bi-check2" aria-hidden="true"></i><?php endif; ?>
+                    </button>
+                <?php endforeach; ?>
+            </form>
+        </section>
+
     </main>
 
 <?php include_once __DIR__ . '/../includes/footer.php'; ?>

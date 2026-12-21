@@ -7,7 +7,8 @@
   function dessiner() {
     if (cal || location.hash !== '#evenements' || !window.FullCalendar) return;
     cal = new window.FullCalendar.Calendar(zone, {
-      locale: 'fr', height: 'auto', events: JSON.parse(source.textContent),
+      locale: document.documentElement.lang === 'en' ? 'en' : 'fr',   // langue du site (Controllers/langue.php)
+      height: 'auto', events: JSON.parse(source.textContent),
       initialView: innerWidth < 700 ? 'listMonth' : 'dayGridMonth',
       headerToolbar: { left: 'prev,next today', center: 'title', right: 'dayGridMonth,listMonth' },
       eventClick: function (info) {

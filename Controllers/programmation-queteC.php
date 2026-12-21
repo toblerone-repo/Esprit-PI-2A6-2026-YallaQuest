@@ -131,7 +131,10 @@ class ProgrammationQueteC
     Ne choisis jamais un identifiant absent de « candidats ».
     PROMPT;
 
-        
+        // Langue du site (Controllers/langue.php) : la justification affichée suit la langue choisie.
+        if (function_exists('yqLangue') && yqLangue() === 'en') {
+            $instructions = str_replace('Rédige « justification » en français simple', 'Rédige « justification » en anglais simple (English)', $instructions);
+        }
 
 
         try {

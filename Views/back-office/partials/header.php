@@ -14,4 +14,18 @@
     <div class="bo-header-brand">
         <strong>Yalla Quest</strong><span class="bo-header-tag">ADMINISTRATION</span>
     </div>
+    <?php
+    // Langue du site (Controllers/langue.php) : même choix que dans « Mon profil ».
+    if (function_exists('yqLangue') && class_exists('AuthController')):
+        $boLangue = yqLangue();
+        $boRetour = 'Views/back-office/pages/' . basename((string) ($_SERVER['SCRIPT_NAME'] ?? 'liste_utilisateurs.php'))
+            . (($_SERVER['QUERY_STRING'] ?? '') !== '' ? '?' . $_SERVER['QUERY_STRING'] : '');
+    ?>
+    <form class="bo-header-langue" method="post" action="../../../index.php?action=changer-langue" translate="no">
+        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(AuthController::getCsrfToken(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+        <input type="hidden" name="retour" value="<?= htmlspecialchars($boRetour, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+        <button type="submit" name="langue" value="fr" aria-pressed="<?= $boLangue === 'fr' ? 'true' : 'false' ?>" title="Français">FR</button>
+        <button type="submit" name="langue" value="en" aria-pressed="<?= $boLangue === 'en' ? 'true' : 'false' ?>" title="English">EN</button>
+    </form>
+    <?php endif; ?>
 </header>

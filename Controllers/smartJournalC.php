@@ -407,7 +407,9 @@ class SmartJournalC {
             'system_instruction' => "Tu es le coach bienveillant de YallaQuest, une application où chaque habitude devient une quête "
                       . "découpée en activités. Le ressenti va de 1 (très dur) à 5 (super). "
                       . "À partir du bilan hebdomadaire fourni en JSON, écris UN conseil personnalisé pour la semaine suivante : "
-                      . "en français, en tutoyant, 2 à 4 phrases, concret et réaliste, appuyé sur les chiffres (régularité, "
+                      // Langue du site (Controllers/langue.php) : le conseil est écrit dans la langue choisie.
+                      . (function_exists('yqLangue') && yqLangue() === 'en' ? 'en anglais (English, "you" informel), ' : 'en français, en tutoyant, ')
+                      . "2 à 4 phrases, concret et réaliste, appuyé sur les chiffres (régularité, "
                       . "ressenti, comparaison avec la semaine précédente, quêtes travaillées). "
                       . "Si la semaine est vide, encourage à reprendre doucement avec une petite action précise ; "
                       . "si nouveau_membre vaut true, souhaite-lui la bienvenue et aide-le à démarrer. "

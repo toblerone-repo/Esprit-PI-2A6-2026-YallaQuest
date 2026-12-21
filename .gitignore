@@ -11,3 +11,6 @@ __pycache__/
 # Identifiants OAuth locaux (modèle : oauth.config.example.php)
 /oauth.config.php
 /yallaquest-oauth.php
+
+# Journal des textes non traduits (Controllers/langue.php)
+/lang/manquants.txt
