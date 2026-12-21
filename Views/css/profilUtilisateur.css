@@ -245,6 +245,18 @@
   background: #1b1b1b;
 }
 
+/* Totem porté en 3D (même modèle que la page Compétences) */
+.page-profil .totem-3d-profil {
+  display: block;
+  flex-shrink: 0;
+  width: 140px;
+  height: 140px;
+  border-radius: 16px;
+  background: radial-gradient(circle at 50% 40%, #2a2030 0%, #111 75%);
+  --poster-color: transparent;
+}
+
+
 .nom-totem {
   margin-bottom: 0.5rem;
   color: var(--texte-principal);
@@ -662,3 +674,9 @@
   outline: 2px solid white;
   outline-offset: 2px;
 }
+
+/* Comptes liés (Google, GitHub, Microsoft) dans « Sécurité du compte » */
+.page-profil .securite-comptes { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--line, rgba(255, 255, 255, 0.12)); }
+.page-profil .securite-comptes-titre { margin: 0 0 0.25rem; font-size: 1.1rem; }
+.page-profil .securite-comptes form { margin: 0; }
+.page-profil .securite-comptes a.bouton-modifier-profil { text-decoration: none; display: inline-block; }

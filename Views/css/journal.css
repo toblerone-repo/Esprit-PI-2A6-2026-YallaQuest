@@ -62,6 +62,10 @@ body {
   color: var(--journal-gris);
 }
 
+.journal-intro .journal-acces-smart {
+  margin-top: 20px;
+}
+
 .journal-sous-titre {
   font-size: 0.75rem;
   letter-spacing: 0.15em;

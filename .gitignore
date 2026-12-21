@@ -1,2 +1,13 @@
 .DS_Store
 compte-test.md
+.venv/
+
+# YallaBot
+bot-moderation/.venv/
+__pycache__/
+
+# Dorra : bibliothèques Composer (composer install)
+/vendor/
+# Identifiants OAuth locaux (modèle : oauth.config.example.php)
+/oauth.config.php
+/yallaquest-oauth.php

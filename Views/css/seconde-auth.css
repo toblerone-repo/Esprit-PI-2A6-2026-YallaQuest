@@ -1,0 +1,188 @@
+/* Dorra : deuxième vérification (e-mail, Microsoft Authenticator) et reconnaissance faciale.
+   Intégration : mêmes écrans que le portail (portail-auth.css, chargée avant) ; ce fichier n'ajoute que
+   les pièces propres à ces pages : choix de la méthode, six cases du code, caméra, QR code,
+   et la carte « Sécurité du compte » du profil (mêmes cartes que le reste de la page).
+   Couleurs : jetons de yq-tokens.css uniquement, nuances par color-mix(). */
+
+/* ---------- Connexion : liens sous le formulaire ---------- */
+:root body.yq-portail .yq-p-lien-oubli { justify-self: end; color: var(--text-dim); font-size: 13px; text-decoration: underline; text-decoration-color: var(--lilac-muted); text-underline-offset: 3px; }
+:root body.yq-portail .yq-p-lien-oubli:hover { color: var(--lilac); }
+:root body.yq-portail .yq-p-lien-visage {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 48px; margin-top: 14px; padding: 0 16px;
+  border: 1px solid var(--line); border-radius: 10px;
+  color: var(--text-portail); font-size: 14px; font-weight: 600; text-decoration: none;
+  transition: border-color .15s ease, color .15s ease;
+}
+:root body.yq-portail .yq-p-lien-visage:hover { border-color: var(--lilac-muted); color: var(--lilac); }
+:root body.yq-portail .yq-p-lien-visage svg { width: 20px; height: 20px; flex: none; }
+
+/* ---------- Connexion Google / GitHub / Microsoft : même cadre que le lien du visage ---------- */
+:root body.yq-portail .yq-p-oauth-titre {
+  display: flex; align-items: center; gap: 12px; margin: 18px 0 10px;
+  color: var(--text-dim); font: 600 11px/1.3 var(--cond); letter-spacing: .14em; text-transform: uppercase;
+}
+:root body.yq-portail .yq-p-oauth-titre::before,
+:root body.yq-portail .yq-p-oauth-titre::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+:root body.yq-portail .yq-p-oauth { display: flex; flex-wrap: wrap; gap: 8px; }
+:root body.yq-portail .yq-p-oauth-bouton {
+  flex: 1 1 104px;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 0 10px;
+  border: 1px solid var(--line); border-radius: 10px;
+  color: var(--text-portail); font-size: 13px; font-weight: 600; text-decoration: none;
+  transition: border-color .15s ease, color .15s ease;
+}
+:root body.yq-portail .yq-p-oauth-bouton:hover { border-color: var(--lilac-muted); color: var(--lilac); }
+:root body.yq-portail .yq-p-oauth-bouton:focus-visible { outline: 2px solid var(--lilac); outline-offset: 2px; }
+:root body.yq-portail .yq-p-oauth-bouton svg { width: 18px; height: 18px; flex: none; }
+
+/* Annonce seule dans un panneau (pas de marge haute) */
+:root body.yq-portail .yq-p-annonce--seule { margin-top: 0; }
+
+/* ---------- Retour (« Changer de méthode », « Retour au profil ») ---------- */
+:root body.yq-portail .yq-p-retour {
+  display: inline-flex; align-items: center; gap: 8px; margin: 0 0 18px; padding: 0;
+  border: 0; background: none; color: var(--text-dim); font: 600 12px/1.3 var(--cond); letter-spacing: .12em; text-transform: uppercase; text-decoration: none; cursor: pointer;
+}
+:root body.yq-portail .yq-p-retour:hover { color: var(--lilac); }
+:root body.yq-portail .yq-p-retour svg { width: 16px; height: 16px; }
+
+/* Bouton-lien (déconnexion, renvoi du code) : même allure que les liens du bas */
+:root body.yq-portail .yq-p-lien-bouton {
+  margin: 0; padding: 0; border: 0; background: none; color: var(--text-portail); font: 600 14px/1.4 var(--font);
+  text-decoration: underline; text-decoration-color: var(--lilac); text-underline-offset: 4px; cursor: pointer;
+}
+:root body.yq-portail .yq-p-lien-bouton:hover { color: var(--lilac); }
+:root body.yq-portail .yq-p-lien-bouton:disabled { color: var(--text-dim); text-decoration-color: var(--line); cursor: default; }
+:root body.yq-portail .yq-p-lien-bouton:focus-visible { outline: 2px solid var(--lilac); outline-offset: 3px; }
+:root body.yq-portail .yq-p-bas form { display: inline; margin: 0; }
+
+/* ---------- Choix de la méthode (seconde-auth.php) ---------- */
+:root body.yq-portail .yq-p-methodes { display: grid; gap: 12px; }
+:root body.yq-portail .yq-p-methodes form { margin: 0; }
+:root body.yq-portail .yq-p-methode {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px;
+  width: 100%; min-height: 68px; padding: 12px 16px;
+  border: 1px solid var(--line); border-radius: 12px;
+  background: color-mix(in srgb, var(--ink-2) 60%, transparent);
+  color: var(--text-portail); font: inherit; text-align: left; cursor: pointer;
+  transition: border-color .15s ease, background-color .15s ease;
+}
+:root body.yq-portail .yq-p-methode:hover:not(:disabled) { border-color: var(--lilac-muted); background: color-mix(in srgb, var(--ink-2) 85%, transparent); }
+:root body.yq-portail .yq-p-methode:focus-visible { outline: 2px solid var(--lilac); outline-offset: 3px; }
+:root body.yq-portail .yq-p-methode:disabled { cursor: not-allowed; opacity: .55; }
+:root body.yq-portail .yq-p-methode-icone {
+  display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
+  background: color-mix(in srgb, var(--lilac) 14%, transparent); color: var(--lilac);
+}
+:root body.yq-portail .yq-p-methode-icone svg { width: 20px; height: 20px; }
+:root body.yq-portail .yq-p-methode-texte { display: grid; gap: 3px; min-width: 0; }
+:root body.yq-portail .yq-p-methode-titre { font-size: 15px; font-weight: 600; }
+:root body.yq-portail .yq-p-methode-statut { color: var(--text-dim); font: 600 11px/1.2 var(--cond); letter-spacing: .12em; text-transform: uppercase; }
+:root body.yq-portail .yq-p-methode-fleche { color: var(--text-dim); font-size: 18px; }
+
+/* ---------- Six cases du code ---------- */
+:root body.yq-portail .yq-p-code { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+:root body.yq-portail .yq-p-code .code-input {
+  width: 100%; height: 58px; padding: 0;
+  border: 1px solid var(--line); border-radius: 10px;
+  background: color-mix(in srgb, var(--ink) 70%, transparent);
+  color: var(--text-portail); font: 400 28px/1 var(--display); text-align: center; caret-color: var(--lilac);
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+:root body.yq-portail .yq-p-code .code-input:focus { border-color: var(--lilac-muted); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--lilac) 15%, transparent); }
+:root body.yq-portail .yq-p-bouton:disabled { cursor: not-allowed; filter: none; opacity: .5; }
+:root body.yq-portail .yq-p-bouton:disabled .yq-p-fleche { translate: 0 0; }
+
+/* Message renvoyé par le serveur (succès ou erreur, texte d'origine) */
+:root body.yq-portail .yq-p-message { margin: 18px 0 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: color-mix(in srgb, var(--ink-2) 70%, transparent); color: var(--text-portail); font-size: 14px; line-height: 1.45; }
+:root body.yq-portail .yq-p-message[hidden] { display: none; }
+
+/* ---------- Microsoft Authenticator : étapes et QR code ---------- */
+:root body.yq-portail .yq-p-etapes { display: grid; gap: 8px; margin: 0 0 22px; padding-left: 20px; color: var(--text-dim); font-size: 14px; line-height: 1.5; }
+:root body.yq-portail .yq-p-etapes li::marker { color: var(--lilac); font-weight: 600; }
+:root body.yq-portail .yq-p-qr { display: grid; place-items: center; margin: 0 0 22px; }
+/* Fond clair indispensable à la lecture du QR code par le téléphone */
+:root body.yq-portail .yq-p-qr img { width: 200px; height: 200px; padding: 10px; border-radius: 12px; background: var(--text-portail); }
+
+/* ---------- Reconnaissance faciale : consentement et caméra ---------- */
+:root body.yq-portail .yq-p-note { margin: 0; color: var(--text-dim); font-size: 13px; line-height: 1.55; }
+:root body.yq-portail .yq-p-consentement { display: grid; grid-template-columns: auto 1fr; align-items: start; gap: 10px; color: var(--text-portail); font-size: 14px; line-height: 1.45; cursor: pointer; }
+:root body.yq-portail .yq-p-consentement input { width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--lilac); cursor: pointer; }
+
+:root body.yq-portail .camera-container { display: grid; justify-items: center; gap: 10px; text-align: center; }
+:root body.yq-portail .camera-cadre,
+:root body.yq-portail .camera-apercu {
+  width: 100%; aspect-ratio: 4 / 3; border: 1px solid var(--line); border-radius: 14px;
+  background: color-mix(in srgb, var(--ink) 75%, transparent);
+}
+:root body.yq-portail .camera-cadre { display: grid; place-items: center; color: var(--lilac-muted); }
+:root body.yq-portail .camera-cadre svg { width: 72px; height: 72px; }
+:root body.yq-portail .camera-apercu { display: block; height: auto; object-fit: cover; transform: scaleX(-1); }
+:root body.yq-portail .camera-cadre[hidden],
+:root body.yq-portail .camera-apercu[hidden] { display: none; }
+:root body.yq-portail .camera-container p { margin: 4px 0 0; color: var(--text-dim); font-size: 13px; }
+:root body.yq-portail [data-camera-statut] { color: var(--text-portail); font: 600 11px/1.3 var(--cond); letter-spacing: .12em; text-transform: uppercase; }
+:root body.yq-portail .camera-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+:root body.yq-portail .camera-btn {
+  min-height: 42px; padding: 0 18px; border: 1px solid var(--lilac-muted); border-radius: 10px;
+  background: transparent; color: var(--text-portail); font: 600 14px/1 var(--font); cursor: pointer;
+  transition: border-color .15s ease, color .15s ease;
+}
+:root body.yq-portail .camera-btn:hover:not(:disabled) { border-color: var(--lilac); color: var(--lilac); }
+:root body.yq-portail .camera-btn:disabled { cursor: not-allowed; opacity: .5; }
+:root body.yq-portail .camera-btn[hidden] { display: none; }
+:root body.yq-portail .camera-btn:focus-visible { outline: 2px solid var(--lilac); outline-offset: 3px; }
+
+@media (max-width: 640px) {
+  :root body.yq-portail .yq-p-code { gap: 6px; }
+  :root body.yq-portail .yq-p-code .code-input { height: 50px; font-size: 24px; }
+}
+
+/* ---------- Profil : carte « Sécurité du compte » (mêmes cartes que la page) ---------- */
+.page-profil .securite-intro { margin: 0 0 1.25rem; }
+.page-profil .securite-methode { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 1rem; padding: 1.1rem 0; border-top: 1px solid var(--line); }
+.page-profil .securite-methode .icone-accent { font-size: 1.4rem; }
+.page-profil .securite-infos h3 { margin: 0 0 .2rem; color: var(--text); font-size: 1rem; font-weight: 600; }
+.page-profil .securite-infos p { margin: 0; }
+.page-profil .securite-statut { justify-self: end; color: var(--muted); font: 600 11px/1.2 var(--cond); letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; }
+.page-profil .securite-statut.active { color: var(--accent); }
+.page-profil .securite-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .6rem; grid-column: 2 / -1; }
+.page-profil .securite-actions form { margin: 0; }
+.page-profil .securite-actions .bouton-modifier-profil:disabled { cursor: not-allowed; opacity: .45; }
+.page-profil .securite-desactiver {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 22px;
+  border: 1px solid var(--line); border-radius: var(--yq-radius); background: transparent;
+  color: var(--text); font-size: .9rem; font-weight: 600; cursor: pointer; transition: border-color 150ms ease, color 150ms ease;
+}
+.page-profil .securite-desactiver:hover:not(:disabled) { border-color: var(--erreur-douce); color: var(--erreur-douce); }
+.page-profil .securite-desactiver:disabled { cursor: not-allowed; opacity: .45; }
+.page-profil .securite-desactiver:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.page-profil .securite-message { margin: 1rem 0 0; padding: .75rem 1rem; border: 1px solid var(--line); border-radius: var(--yq-radius); color: var(--text); font-size: .9rem; }
+.page-profil .securite-message[hidden] { display: none; }
+
+/* Fenêtre de confirmation de la désactivation */
+.page-profil .securite-dialogue {
+  width: min(440px, calc(100% - 32px)); padding: 1.75rem; border: 1px solid var(--line); border-radius: 16px;
+  background: var(--surface); color: var(--text); text-align: center;
+}
+.page-profil .securite-dialogue::backdrop { background: color-mix(in srgb, var(--ground) 75%, transparent); }
+.page-profil .securite-dialogue .icone-accent { display: block; margin-bottom: .5rem; font-size: 1.8rem; }
+.page-profil .securite-dialogue h3 { margin: 0 0 .5rem; font-size: 1.15rem; font-weight: 600; }
+.page-profil .securite-dialogue p { margin: 0 0 1.25rem; color: var(--muted); }
+.page-profil .securite-dialogue .securite-actions { justify-content: center; }
+.page-profil .securite-dialogue [data-totp-confirmation] { display: grid; gap: .4rem; width: 100%; margin-bottom: .75rem; text-align: left; }
+.page-profil .securite-dialogue [data-totp-confirmation][hidden] { display: none; }
+.page-profil .securite-dialogue label { color: var(--muted); font: 600 11px/1.2 var(--cond); letter-spacing: .12em; text-transform: uppercase; }
+.page-profil .securite-dialogue input {
+  height: 48px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--ground); color: var(--text); font-size: 1.1rem; letter-spacing: .3em; text-align: center;
+}
+.page-profil .securite-dialogue input:focus { border-color: var(--accent); outline: none; }
+
+@media (max-width: 640px) {
+  .page-profil .securite-methode { grid-template-columns: auto 1fr; }
+  .page-profil .securite-statut { grid-column: 2; justify-self: start; }
+  .page-profil .securite-actions { grid-column: 1 / -1; justify-content: flex-start; }
+}

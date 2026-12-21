@@ -55,7 +55,7 @@ try {
     if (!$utilisateur || $utilisateur->getStatut() === 'bloque') {
         repondreJson(['error' => 'Cette session ne permet plus d’utiliser l’assistant.'], 401);
     }
-    if (!in_array($utilisateur->getRole(), ['user', 'admin'], true)) {
+    if (!in_array($utilisateur->getRole(), Utilisateur::ROLES, true)) {
         repondreJson(['error' => 'Ce compte n’a pas accès à l’assistant.'], 403);
     }
 

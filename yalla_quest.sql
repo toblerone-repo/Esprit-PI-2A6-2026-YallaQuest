@@ -125,6 +125,23 @@ CREATE TABLE `images` (
   `chemin` varchar(2048) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+--
+-- Avatars proposés (Views/img/avatars) : choisis à l'inscription ou dans « Modifier le profil ».
+-- Le chemin part d'une page de Views/front-office/pages ou Views/back-office/pages.
+--
+
+INSERT INTO `images` (`id_image`, `chemin`) VALUES
+('belier', '../../img/avatars/belier.jpg'),
+('chat', '../../img/avatars/chat.jpg'),
+('grenouille', '../../img/avatars/grenouille.jpg'),
+('herisson', '../../img/avatars/herisson.jpg'),
+('heron', '../../img/avatars/heron.jpg'),
+('hibou', '../../img/avatars/hibou.jpg'),
+('lapin', '../../img/avatars/lapin.jpg'),
+('ours', '../../img/avatars/ours.jpg'),
+('renard', '../../img/avatars/renard.jpg'),
+('souris', '../../img/avatars/souris.jpg');
+
 -- --------------------------------------------------------
 
 --
@@ -158,7 +175,8 @@ CREATE TABLE `programmation` (
   `id_quete` int(10) UNSIGNED NOT NULL,
   `date_debut` date NOT NULL,
   `date_fin` date NOT NULL,
-  `statut` varchar(30) NOT NULL DEFAULT 'programmee'
+  `statut` varchar(30) NOT NULL DEFAULT 'programmee',
+  `surprise` tinyint(1) NOT NULL DEFAULT 0
 ) ;
 
 -- --------------------------------------------------------
@@ -279,7 +297,7 @@ CREATE TABLE `utilisateur` (
   `prenom` varchar(100) NOT NULL,
   `pseudo` varchar(50) DEFAULT NULL,
   `mail` varchar(254) NOT NULL,
-  `role` enum('admin','user') NOT NULL DEFAULT 'user',
+  `role` enum('admin','user','super_admin') NOT NULL DEFAULT 'user',
   `statut` enum('actif','bloque') NOT NULL DEFAULT 'actif',
   `mot_de_passe_hash` varchar(255) NOT NULL,
   `total_xp` int(10) UNSIGNED NOT NULL DEFAULT 0,
@@ -288,7 +306,10 @@ CREATE TABLE `utilisateur` (
   `id_totem` int(10) UNSIGNED DEFAULT NULL,
   `date_obtention_totem` date DEFAULT NULL,
   `img_profil` varchar(100) DEFAULT NULL,
-  `id_guilde` int(10) UNSIGNED DEFAULT NULL
+  `id_guilde` int(10) UNSIGNED DEFAULT NULL,
+  `totp_secret` text DEFAULT NULL,
+  `totp_last_step` bigint DEFAULT NULL,
+  `face_id` varchar(191) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
@@ -438,6 +459,7 @@ ALTER TABLE `utilisateur`
   ADD PRIMARY KEY (`id_utilisateur`),
   ADD UNIQUE KEY `uq_utilisateur_mail` (`mail`),
   ADD UNIQUE KEY `uq_utilisateur_pseudo` (`pseudo`),
+  ADD UNIQUE KEY `uq_utilisateur_face_id` (`face_id`),
   ADD KEY `fk_utilisateur_img_profil` (`img_profil`),
   ADD KEY `fk_utilisateur_guilde` (`id_guilde`),
   ADD KEY `fk_utilisateur_totem` (`id_totem`);
@@ -545,7 +567,7 @@ ALTER TABLE `utilisateur`
 -- Constraints for table `activite_quete`
 --
 ALTER TABLE `activite_quete`
-  ADD CONSTRAINT `fk_activite_quete` FOREIGN KEY (`id_quete`) REFERENCES `quete` (`id_quete`),
+  ADD CONSTRAINT `fk_activite_quete` FOREIGN KEY (`id_quete`) REFERENCES `quete` (`id_quete`) ON DELETE CASCADE,
   ADD CONSTRAINT `fk_activite_type_act` FOREIGN KEY (`id_type_act`) REFERENCES `type_act` (`id_type_act`);
 
 --
@@ -586,7 +608,7 @@ ALTER TABLE `objectif`
 -- Constraints for table `programmation`
 --
 ALTER TABLE `programmation`
-  ADD CONSTRAINT `fk_programmation_quete` FOREIGN KEY (`id_quete`) REFERENCES `quete` (`id_quete`),
+  ADD CONSTRAINT `fk_programmation_quete` FOREIGN KEY (`id_quete`) REFERENCES `quete` (`id_quete`) ON DELETE CASCADE,
   ADD CONSTRAINT `fk_programmation_utilisateur` FOREIGN KEY (`id_utilisateur`) REFERENCES `utilisateur` (`id_utilisateur`);
 
 --
@@ -594,7 +616,7 @@ ALTER TABLE `programmation`
 --
 ALTER TABLE `proposition`
   ADD CONSTRAINT `fk_proposition_guilde` FOREIGN KEY (`id_guilde`) REFERENCES `guilde` (`id_guilde`),
-  ADD CONSTRAINT `fk_proposition_quete` FOREIGN KEY (`id_quete`) REFERENCES `quete` (`id_quete`);
+  ADD CONSTRAINT `fk_proposition_quete` FOREIGN KEY (`id_quete`) REFERENCES `quete` (`id_quete`) ON DELETE CASCADE;
 
 --
 -- Constraints for table `publication`
@@ -606,14 +628,14 @@ ALTER TABLE `publication`
 -- Constraints for table `quete`
 --
 ALTER TABLE `quete`
-  ADD CONSTRAINT `fk_quete_categorie` FOREIGN KEY (`id_categorie`) REFERENCES `categorie` (`id_categorie`),
+  ADD CONSTRAINT `fk_quete_categorie` FOREIGN KEY (`id_categorie`) REFERENCES `categorie` (`id_categorie`) ON DELETE CASCADE,
   ADD CONSTRAINT `fk_quete_competence` FOREIGN KEY (`id_competence`) REFERENCES `competence` (`id_competence`);
 
 --
 -- Constraints for table `realiser`
 --
 ALTER TABLE `realiser`
-  ADD CONSTRAINT `fk_realiser_activite` FOREIGN KEY (`id_activite`) REFERENCES `activite_quete` (`id_activite`),
+  ADD CONSTRAINT `fk_realiser_activite` FOREIGN KEY (`id_activite`) REFERENCES `activite_quete` (`id_activite`) ON DELETE CASCADE,
   ADD CONSTRAINT `fk_realiser_utilisateur` FOREIGN KEY (`id_utilisateur`) REFERENCES `utilisateur` (`id_utilisateur`);
 
 --
@@ -641,7 +663,7 @@ ALTER TABLE `utilisateur`
 -- Constraints for table `voter`
 --
 ALTER TABLE `voter`
-  ADD CONSTRAINT `fk_voter_proposition` FOREIGN KEY (`id_proposition`) REFERENCES `proposition` (`id_proposition`),
+  ADD CONSTRAINT `fk_voter_proposition` FOREIGN KEY (`id_proposition`) REFERENCES `proposition` (`id_proposition`) ON DELETE CASCADE,
   ADD CONSTRAINT `fk_voter_utilisateur` FOREIGN KEY (`id_utilisateur`) REFERENCES `utilisateur` (`id_utilisateur`);
 
 -- --------------------------------------------------------
@@ -736,6 +758,169 @@ INSERT INTO competence (nom, description, visuel, pourcentage)
 SELECT 'Nutrition', 'Recettes locales, hydratation', 'nutrition.jpg', 10.00
 WHERE NOT EXISTS (SELECT 1 FROM competence WHERE nom = 'Nutrition')
   AND EXISTS (SELECT 1 FROM utilisateur WHERE role = 'admin');
+
+
+-- --------------------------------------------------------
+-- Darine : Rituels d'éveil des totems (module 3, métier avancé).
+-- Tables créées avec le reste de la base (plus de fichier rituels.sql séparé).
+--
+-- rituel           : l'épreuve webcam à réussir pour éveiller un totem (une par totem) :
+--                    exercice + objectif (répétitions ou secondes), vérifié par MoveNet dans le navigateur.
+-- tentative_rituel : chaque essai d'un membre : réussi ou échoué, avec son score (0 à 100).
+--                    La vidéo n'est jamais envoyée : seul le résultat est gardé.
+
+CREATE TABLE IF NOT EXISTS `rituel` (
+  `id_rituel` int(10) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_totem` int(10) UNSIGNED NOT NULL,
+  `consigne` varchar(255) NOT NULL,
+  `exercice` varchar(30) NOT NULL,
+  `objectif` smallint(5) UNSIGNED NOT NULL,
+  PRIMARY KEY (`id_rituel`),
+  UNIQUE KEY `uq_rituel_totem` (`id_totem`),
+  CONSTRAINT `fk_rituel_totem` FOREIGN KEY (`id_totem`) REFERENCES `totem` (`id_totem`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `tentative_rituel` (
+  `id_tentative` int(10) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_utilisateur` int(10) UNSIGNED NOT NULL,
+  `id_rituel` int(10) UNSIGNED NOT NULL,
+  `date_tentative` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `statut` enum('reussie','echouee') NOT NULL,
+  `score` tinyint(3) UNSIGNED DEFAULT NULL,
+  PRIMARY KEY (`id_tentative`),
+  KEY `fk_tentative_utilisateur` (`id_utilisateur`),
+  KEY `fk_tentative_rituel` (`id_rituel`),
+  CONSTRAINT `fk_tentative_utilisateur` FOREIGN KEY (`id_utilisateur`) REFERENCES `utilisateur` (`id_utilisateur`) ON DELETE CASCADE,
+  CONSTRAINT `fk_tentative_rituel` FOREIGN KEY (`id_rituel`) REFERENCES `rituel` (`id_rituel`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Interactions de la communauté.
+CREATE TABLE commentaire (
+  id_commentaire INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  id_publication INT UNSIGNED NOT NULL,
+  id_utilisateur INT UNSIGNED DEFAULT NULL,
+  id_commentaire_parent INT UNSIGNED DEFAULT NULL,
+  contenu TEXT NOT NULL,
+  date_creation DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  date_suppression DATETIME DEFAULT NULL,
+  date_masquage DATETIME DEFAULT NULL,
+  PRIMARY KEY (id_commentaire),
+  UNIQUE KEY uq_commentaire_publication (id_commentaire, id_publication),
+  KEY idx_commentaire_fil (id_publication, id_commentaire_parent, date_creation),
+  CONSTRAINT fk_commentaire_publication FOREIGN KEY (id_publication)
+    REFERENCES publication (id_publication) ON DELETE CASCADE,
+  CONSTRAINT fk_commentaire_utilisateur FOREIGN KEY (id_utilisateur)
+    REFERENCES utilisateur (id_utilisateur) ON DELETE SET NULL,
+  CONSTRAINT fk_commentaire_parent FOREIGN KEY (id_commentaire_parent, id_publication)
+    REFERENCES commentaire (id_commentaire, id_publication) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE publication_like (
+  id_publication INT UNSIGNED NOT NULL,
+  id_utilisateur INT UNSIGNED NOT NULL,
+  date_creation DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id_publication, id_utilisateur),
+  CONSTRAINT fk_publication_like_publication FOREIGN KEY (id_publication)
+    REFERENCES publication (id_publication) ON DELETE CASCADE,
+  CONSTRAINT fk_publication_like_utilisateur FOREIGN KEY (id_utilisateur)
+    REFERENCES utilisateur (id_utilisateur) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+ALTER TABLE signalement
+  ADD COLUMN id_commentaire INT UNSIGNED DEFAULT NULL,
+  ADD CONSTRAINT fk_signalement_commentaire FOREIGN KEY (id_commentaire, id_publication)
+    REFERENCES commentaire (id_commentaire, id_publication) ON DELETE CASCADE;
+
+-- Début du bloc « Mise à jour For You »
+-- Sur une base qui possède déjà les likes et les commentaires, exécuter uniquement ce bloc une fois.
+-- Les likes existants gardent une catégorie d’intérêt NULL car ils n’ont pas crédité de points.
+ALTER TABLE publication_like
+  ADD COLUMN categorie_interet ENUM('Petite victoire', 'Discussion', 'Conseil') DEFAULT NULL;
+
+ALTER TABLE commentaire
+  ADD COLUMN jeton_creation CHAR(32) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
+  ADD UNIQUE KEY uq_commentaire_creation (id_publication, id_utilisateur, jeton_creation);
+
+CREATE TABLE preference_publication (
+  id_preference INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  id_utilisateur INT UNSIGNED NOT NULL,
+  categorie ENUM('Petite victoire', 'Discussion', 'Conseil') NOT NULL,
+  score INT UNSIGNED NOT NULL DEFAULT 0,
+  PRIMARY KEY (id_preference),
+  UNIQUE KEY uq_preference_publication_utilisateur_categorie (id_utilisateur, categorie)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- Fin du bloc « Mise à jour For You »
+
+
+-- --------------------------------------------------------
+-- Eya : Smart Journal. Bilans hebdomadaires générés chaque lundi
+-- (créée aussi automatiquement par Controllers/smartJournalC.php si elle manque).
+-- --------------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS `bilan_hebdo` (
+  `id_bilan` int(10) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_utilisateur` int(10) UNSIGNED NOT NULL,
+  `semaine_debut` date NOT NULL,
+  `donnees` text NOT NULL,
+  `conseil` text NOT NULL,
+  `source_conseil` varchar(10) NOT NULL DEFAULT 'local',
+  `date_generation` datetime NOT NULL,
+  PRIMARY KEY (`id_bilan`),
+  UNIQUE KEY `uk_bilan_semaine` (`id_utilisateur`, `semaine_debut`),
+  CONSTRAINT `fk_bilan_utilisateur` FOREIGN KEY (`id_utilisateur`)
+    REFERENCES `utilisateur` (`id_utilisateur`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Darine : mot de passe oublié. Un lien de réinitialisation = une ligne ; seul le SHA-256 du jeton est stocké.
+CREATE TABLE IF NOT EXISTS `reinitialisation_mdp` (
+  `id_reinitialisation` int(10) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_utilisateur` int(10) UNSIGNED NOT NULL,
+  `token_hash` char(64) NOT NULL,
+  `expire_at` datetime NOT NULL,
+  `utilise_at` datetime DEFAULT NULL,
+  `cree_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id_reinitialisation`),
+  UNIQUE KEY `uq_reinitialisation_token` (`token_hash`),
+  KEY `idx_reinitialisation_utilisateur` (`id_utilisateur`, `cree_at`),
+  CONSTRAINT `fk_reinitialisation_utilisateur` FOREIGN KEY (`id_utilisateur`)
+    REFERENCES `utilisateur` (`id_utilisateur`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Houssem : journal des actions d'administration (page « Administrateurs », fiche d'un admin).
+-- Une ligne par action faite depuis le back-office : qui, sur quel compte, quoi, quand.
+-- Le nom du compte visé est copié : l'action reste lisible même après la suppression du compte.
+CREATE TABLE IF NOT EXISTS `journal_admin` (
+  `id_journal` int(10) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_admin` int(10) UNSIGNED DEFAULT NULL,
+  `id_cible` int(10) UNSIGNED DEFAULT NULL,
+  `nom_cible` varchar(201) NOT NULL,
+  `action` enum('creation','promotion_admin','promotion_super_admin','retrogradation','blocage','deblocage','suppression') NOT NULL,
+  `date_action` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id_journal`),
+  KEY `idx_journal_admin` (`id_admin`, `date_action`),
+  CONSTRAINT `fk_journal_admin_admin` FOREIGN KEY (`id_admin`) REFERENCES `utilisateur` (`id_utilisateur`) ON DELETE SET NULL,
+  CONSTRAINT `fk_journal_admin_cible` FOREIGN KEY (`id_cible`) REFERENCES `utilisateur` (`id_utilisateur`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Connexion Google / GitHub / Microsoft (OAuth 2.0 / OpenID Connect) : comptes externes liés à un utilisateur.
+-- Un compte YallaQuest a au plus une liaison par fournisseur ; la suppression du compte supprime ses liaisons.
+CREATE TABLE IF NOT EXISTS `compte_oauth` (
+  `id_compte_oauth` int(10) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id_utilisateur` int(10) UNSIGNED NOT NULL,
+  `fournisseur` enum('google','github','microsoft') NOT NULL,
+  `id_fournisseur` varchar(255) NOT NULL,
+  `email_fournisseur` varchar(254) DEFAULT NULL,
+  `date_liaison` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id_compte_oauth`),
+  UNIQUE KEY `uq_oauth_fournisseur` (`fournisseur`, `id_fournisseur`),
+  UNIQUE KEY `uq_oauth_utilisateur_fournisseur` (`id_utilisateur`, `fournisseur`),
+  CONSTRAINT `fk_oauth_utilisateur` FOREIGN KEY (`id_utilisateur`) REFERENCES `utilisateur` (`id_utilisateur`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Houssem : le PREMIER super-administrateur se désigne ici, par une personne qui a accès à la base
+-- (ensuite, un super-admin promeut un admin actif depuis la page « Administrateurs »).
+-- Remplacer l'adresse, retirer les « -- », exécuter, puis se reconnecter :
+-- UPDATE utilisateur SET role = 'super_admin' WHERE mail = 'adresse.du.responsable@exemple.tn' AND statut = 'actif';
 
 COMMIT;
 

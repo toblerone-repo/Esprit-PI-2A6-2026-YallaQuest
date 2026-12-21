@@ -1,6 +1,25 @@
 <?php
 class Utilisateur
 {
+    // Houssem : rôles. Le super-admin a tous les droits d'un admin, et gère en plus les administrateurs.
+    public const ROLES = ['user', 'admin', 'super_admin'];
+    public const ROLES_ADMINISTRATION = ['admin', 'super_admin'];
+    private const LIBELLES_ROLES = ['user' => 'User', 'admin' => 'Admin', 'super_admin' => 'Super-admin'];
+
+    // Vrai si un compte de rôle $roleDetenu a les droits du rôle $roleRequis.
+    public static function roleInclut(string $roleDetenu, string $roleRequis): bool
+    {
+        if ($roleRequis === 'admin') {
+            return in_array($roleDetenu, self::ROLES_ADMINISTRATION, true);
+        }
+        return $roleDetenu === $roleRequis;
+    }
+
+    public static function libelleRole(string $role): string
+    {
+        return self::LIBELLES_ROLES[$role] ?? 'User';
+    }
+
     private int $id = 0;
     private string $nom = '';
     private string $prenom = '';
@@ -62,6 +81,12 @@ class Utilisateur
         return $this->role;
     }
 
+    // Houssem : admin ou super-admin.
+    public function estAdministrateur(): bool
+    {
+        return in_array($this->role, self::ROLES_ADMINISTRATION, true);
+    }
+
     public function getStatut(): string
     {
         return $this->statut;
@@ -75,6 +100,47 @@ class Utilisateur
     public function getNiveau(): int
     {
         return $this->niveau;
+    }
+
+    /* Niveau calculé à partir de l'XP total (la colonne utilisateur.niveau n'est jamais mise à jour).
+       Même règle que les guildes : passer du niveau n au suivant coûte 100 × n^1,5 XP
+       (100, 283, 520, 800…), niveau 100 au plus. Utilisé aussi par GuildeMetierC::niveauJoueur(). */
+    public static function niveauPourXp(int $xp): int
+    {
+        for ($n = 1; $n < 100 && $xp >= round(100 * $n ** 1.5); $n++) {
+            $xp -= (int) round(100 * $n ** 1.5);
+        }
+        return $n;
+    }
+
+    /* Progression dans le niveau atteint (même règle que niveauPourXp) : XP déjà gagnés dans ce niveau,
+       XP que coûte ce niveau, pourcentage et XP restants. Au niveau 100, la barre est pleine. */
+    public static function progressionPourXp(int $xp): array
+    {
+        $xp = max(0, $xp);
+        $niveau = 1;
+        $reste = $xp;
+        while ($niveau < 100 && $reste >= (int) round(100 * $niveau ** 1.5)) {
+            $reste -= (int) round(100 * $niveau ** 1.5);
+            $niveau++;
+        }
+        if ($niveau >= 100) {
+            return ['niveau' => 100, 'xp_niveau' => 0, 'xp_requis' => 0, 'pourcentage' => 100, 'restant' => 0, 'max' => true];
+        }
+        $requis = (int) round(100 * $niveau ** 1.5);
+        return [
+            'niveau' => $niveau,
+            'xp_niveau' => $reste,
+            'xp_requis' => $requis,
+            'pourcentage' => (int) floor($reste * 100 / $requis),
+            'restant' => $requis - $reste,
+            'max' => false,
+        ];
+    }
+
+    public function getNiveauSelonXp(): int
+    {
+        return self::niveauPourXp($this->totalXp);
     }
 
     public function getDerniereProlongationAt(): string

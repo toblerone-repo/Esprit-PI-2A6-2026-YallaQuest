@@ -81,6 +81,17 @@ for (const id of ['community-publication-form', 'community-admin-publication-for
   if (formulaire) preparerPublication(formulaire);
 }
 
+for (const formulaire of document.querySelectorAll('.comment-form')) {
+  const commentaire = formulaire.elements.comment_content;
+  const maximum = Number(commentaire.dataset.maxLength);
+  preparerFormulaire(formulaire, [commentaire], function () {
+    const taille = longueur(commentaire.value.trim());
+    return afficherErreur(commentaire, taille >= 1 && taille <= maximum
+      ? ''
+      : 'Le commentaire doit contenir entre 1 et ' + maximum + ' caractères.');
+  });
+}
+
 const formulairesSignalement = document.getElementsByClassName('community-report-form');
 for (const element of formulairesSignalement) {
   const identifiant = element.id.replace('community-report-form-', '');

@@ -10,6 +10,10 @@ if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELE
 }
 AuthController::requireAuth();
 
+// Dorra : retour des actions de sécurité (Authenticator, reconnaissance faciale).
+$messageSecurite = $_SESSION['face_security_message'] ?? $_SESSION['totp_security_message'] ?? '';
+unset($_SESSION['face_security_message'], $_SESSION['totp_security_message']);
+
 if (session_status() === PHP_SESSION_NONE) {
     require_once __DIR__ . '/../../../session.php';
 }
@@ -23,10 +27,18 @@ if ($id === null) {
 include_once __DIR__ . '/../../../Controllers/utilisateurC.php';
 $utilisateurC = new UtilisateurC();
 $utilisateur = $utilisateurC->getProfilUtilisateur((int) $id);
-if (!$utilisateur) { 
-    http_response_code(404); 
-    exit('Compte introuvable.'); 
+if (!$utilisateur) {
+    http_response_code(404);
+    exit('Compte introuvable.');
 }
+
+// Mon totem : le même que sur la page Compétences (nom, description, modèle 3D, compétence).
+require_once __DIR__ . '/../../../Controllers/totemC.php';
+$totemC = new TotemC();
+$totemC->actualiserTotemUtilisateur((int) $id);   // même mise à jour que la page Compétences
+$monTotem = $totemC->getTotemUtilisateur((int) $id);
+$echapper = fn($texte) => htmlspecialchars((string) $texte, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+$cheminModele = fn($fichier) => '../../models/totems/' . rawurlencode((string) $fichier);
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -74,7 +86,7 @@ if (!$utilisateur) {
 
                     <p class="niveau-profil">
                         <i class="bi bi-stars"></i>
-                        AVENTURIER · NIVEAU <?= htmlspecialchars((string) ($utilisateur['niveau']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
+                        AVENTURIER · NIVEAU <?= htmlspecialchars((string) Utilisateur::niveauPourXp((int) $utilisateur['total_xp']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
                     </p>
                 </div>
 
@@ -105,7 +117,7 @@ if (!$utilisateur) {
                 <p class="etiquette-carte">NIVEAU ACTUEL</p>
 
                 <p class="valeur-statistique">
-                    <?= htmlspecialchars((string) ($utilisateur['niveau']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
+                    <?= htmlspecialchars((string) Utilisateur::niveauPourXp((int) $utilisateur['total_xp']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
                 </p>
 
                 <p class="texte-accent">Progression</p>
@@ -118,36 +130,42 @@ if (!$utilisateur) {
             <div class="ligne-titre">
                 <h2 class="titre-carte">Mon totem</h2>
 
+                <?php if ($monTotem): ?>
                 <span class="statut-totem">
                     <i class="bi bi-stars"></i>
                     Totem obtenu
                 </span>
+                <?php endif; ?>
             </div>
 
             <div class="ligne-totem">
 
+                <?php if ($monTotem): ?>
+                <!-- Le totem porté, en 3D comme sur la page Compétences -->
+                <model-viewer class="totem-3d-profil" src="<?= $echapper($cheminModele($monTotem['visuel'])) ?>"
+                              alt="<?= $echapper($monTotem['nom']) ?>" auto-rotate camera-controls disable-zoom shadow-intensity="1"></model-viewer>
+
+                <div class="infos-totem">
+                    <h3 class="nom-totem"><?= $echapper($monTotem['nom']) ?></h3>
+                    <p class="texte-secondaire"><?= $echapper($monTotem['description']) ?></p>
+                    <p class="date-totem">
+                        <i class="bi bi-calendar3"></i>
+                        <?php if (!empty($monTotem['date_obtention_totem'])): ?>
+                            Obtenu le <?= $echapper(date('d/m/Y', strtotime($monTotem['date_obtention_totem']))) ?> ·
+                        <?php endif; ?>
+                        compétence <?= $echapper($monTotem['nom_competence'] ?? '') ?>
+                    </p>
+                </div>
+                <?php else: ?>
                 <div class="illustration-totem">
                     <i class="bi bi-shield-shaded"></i>
                 </div>
 
                 <div class="infos-totem">
-                    <?php if (isset($utilisateur['id_totem'])) {?>
-                    <h3 class="nom-totem">
-                        Totem n°<?= htmlspecialchars((string) ($utilisateur['id_totem']), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
-                    </h3>
-
-                    <p class="texte-secondaire">
-                        Votre totem actuel
-                    </p>
-
-                    <p class="date-totem">
-                        <i class="bi bi-calendar3"></i>
-                        Obtenu le <?= htmlspecialchars($utilisateur['date_obtention_totem'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
-                    </p>
-                    <?php } else {?>
-                    <p class="texte-secondaire">Aucun totem obtenu pour le moment.</p>
-                    <?php } ?>
+                    <h3 class="nom-totem">Aucun totem pour l'instant</h3>
+                    <p class="texte-secondaire">Valide des quêtes pour gagner de l'XP et atteindre le seuil d'un totem.</p>
                 </div>
+                <?php endif; ?>
 
             </div>
 
@@ -225,8 +243,130 @@ if (!$utilisateur) {
 
         </section>
 
+        <?php
+        // Dorra : méthodes de connexion et de vérification du compte.
+        $authSecurite = new AuthController();
+        $authenticatorConfigure = $authSecurite->isAuthenticatorEnabled((int) $_SESSION['user_id']);
+        $reconnaissanceFacialeConfiguree = $authSecurite->isFaceEnabled((int) $_SESSION['user_id']);
+        $faceAutorisee = in_array($_SESSION['role'] ?? '', Utilisateur::ROLES, true);
+        ?>
+        <section id="securite-compte" class="carte-profil securite-compte">
+
+            <div class="ligne-titre">
+                <h2 class="titre-carte">Sécurité du compte</h2>
+                <i class="bi bi-shield-lock icone-accent"></i>
+            </div>
+            <p class="texte-secondaire securite-intro">
+                À chaque connexion, un code est demandé après le mot de passe : par e-mail, ou par Microsoft Authenticator s'il est activé.
+            </p>
+
+            <div class="securite-methode">
+                <i class="bi bi-phone icone-accent" aria-hidden="true"></i>
+                <div class="securite-infos">
+                    <h3>Microsoft Authenticator</h3>
+                    <p class="texte-secondaire">Vérifie ta connexion avec un code à 6 chiffres.</p>
+                </div>
+                <span class="securite-statut<?= $authenticatorConfigure ? ' active' : '' ?>"><?= $authenticatorConfigure ? 'Activé' : 'Non configuré' ?></span>
+                <div class="securite-actions">
+                    <form action="configuration-authenticator.php" method="get">
+                        <button type="submit" class="bouton-modifier-profil securite-configurer"<?= $authenticatorConfigure ? ' disabled' : '' ?>>Configurer</button>
+                    </form>
+                    <button type="button" class="securite-desactiver" data-methode="authenticator"<?= !$authenticatorConfigure ? ' disabled' : '' ?>>Désactiver</button>
+                </div>
+            </div>
+
+            <div class="securite-methode">
+                <i class="bi bi-person-bounding-box icone-accent" aria-hidden="true"></i>
+                <div class="securite-infos">
+                    <h3>Reconnaissance faciale</h3>
+                    <p class="texte-secondaire">Connecte-toi à ton compte avec ton visage.</p>
+                </div>
+                <span class="securite-statut<?= $reconnaissanceFacialeConfiguree ? ' active' : '' ?>"><?= $reconnaissanceFacialeConfiguree ? 'Activée' : 'Non configurée' ?></span>
+                <div class="securite-actions">
+                    <form action="configuration-faciale.php" method="get">
+                        <button type="submit" class="bouton-modifier-profil securite-configurer"<?= ($reconnaissanceFacialeConfiguree || !$faceAutorisee) ? ' disabled' : '' ?>>Configurer</button>
+                    </form>
+                    <button type="button" class="securite-desactiver" data-methode="faciale"<?= !$reconnaissanceFacialeConfiguree ? ' disabled' : '' ?>>Désactiver</button>
+                </div>
+            </div>
+
+            <?php
+            // Comptes liés : Google, GitHub, Microsoft (Controllers/OAuthController.php).
+            require_once __DIR__ . '/../../../Controllers/OAuthController.php';
+            $oauthProfil = new OAuthController();
+            $comptesLies = $oauthProfil->listerComptesLies((int) $_SESSION['user_id']);
+            $fournisseursConfigures = $oauthProfil->getConfiguredProviders();
+            $fournisseursAffiches = [
+                'google' => ['Google', 'bi-google'],
+                'github' => ['GitHub', 'bi-github'],
+                'microsoft' => ['Microsoft', 'bi-microsoft'],
+            ];
+            $messageLien = $_SESSION['oauth_link_message'] ?? null;
+            unset($_SESSION['oauth_link_message']);
+            ?>
+            <div class="securite-comptes" id="comptes-lies">
+                <h3 class="securite-comptes-titre">Comptes liés</h3>
+                <p class="texte-secondaire">Connecte-toi aussi avec ton compte Google, GitHub ou Microsoft.</p>
+
+                <?php foreach ($fournisseursAffiches as $cle => [$nomFournisseur, $icone]): ?>
+                    <?php
+                    $estLie = array_key_exists($cle, $comptesLies);
+                    $estConfigure = in_array($cle, $fournisseursConfigures, true);
+                    $emailFournisseur = $comptesLies[$cle] ?? null;
+                    ?>
+                    <div class="securite-methode">
+                        <i class="bi <?= $echapper($icone) ?> icone-accent" aria-hidden="true"></i>
+                        <div class="securite-infos">
+                            <h3><?= $echapper($nomFournisseur) ?></h3>
+                            <p class="texte-secondaire"><?= $estLie && $emailFournisseur !== null && $emailFournisseur !== ''
+                                ? $echapper($emailFournisseur)
+                                : 'Pas encore relié à ton profil.' ?></p>
+                        </div>
+                        <span class="securite-statut<?= $estLie ? ' active' : '' ?>"><?= $estLie ? 'Relié' : 'Non relié' ?></span>
+                        <div class="securite-actions">
+                            <?php if ($estLie): ?>
+                                <form method="post" action="../../../index.php?action=oauth-unlink">
+                                    <input type="hidden" name="csrf_token" value="<?= $echapper($csrfToken) ?>">
+                                    <input type="hidden" name="provider" value="<?= $echapper($cle) ?>">
+                                    <button type="submit" class="securite-desactiver">Délier</button>
+                                </form>
+                            <?php else: ?>
+                                <a class="bouton-modifier-profil securite-configurer" href="../../../index.php?action=oauth-start&amp;provider=<?= $echapper($cle) ?>&amp;mode=link">Relier</a>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+
+                <?php if (is_array($messageLien)): ?>
+                    <p class="securite-message" role="status"><?= $echapper($messageLien['message'] ?? '') ?></p>
+                <?php endif; ?>
+            </div>
+
+            <!-- Fenêtre de confirmation de la désactivation (profil.js) -->
+            <dialog class="securite-dialogue" aria-labelledby="titre-confirmation-securite">
+                <i class="bi bi-exclamation-triangle icone-accent" aria-hidden="true"></i>
+                <h3 id="titre-confirmation-securite"></h3>
+                <p data-confirmation-texte></p>
+                <form method="dialog" action="../../../index.php?action=disable-authenticator" class="securite-actions" id="securite-desactivation-form">
+                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+                    <div data-totp-confirmation hidden>
+                        <label for="totp-desactivation-code">Code Microsoft Authenticator</label>
+                        <input type="text" id="totp-desactivation-code" name="totp_code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" disabled>
+                    </div>
+                    <button type="submit" value="annuler" formmethod="dialog" formnovalidate class="bouton-modifier-profil securite-configurer" autofocus>Annuler</button>
+                    <button type="submit" value="confirmer" class="securite-desactiver">Désactiver</button>
+                </form>
+            </dialog>
+            <p class="securite-message" data-securite-message role="status"<?= $messageSecurite === '' ? ' hidden' : '' ?>><?= htmlspecialchars($messageSecurite, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p>
+        </section>
+
     </main>
 
 <?php include_once __DIR__ . '/../includes/footer.php'; ?>
+<script nonce="<?= htmlspecialchars($cspNonce ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" src="../../js/profil.js?v=<?= (int) @filemtime(__DIR__ . '/../../js/profil.js') ?>"></script>
+<?php if ($monTotem): ?>
+<!-- Modèle 3D du totem : même bibliothèque que la page Compétences -->
+<script type="module" nonce="<?= $echapper($cspNonce) ?>" src="../../lib/model-viewer/model-viewer.min.js"></script>
+<?php endif; ?>
 </body>
 </html>

@@ -1,11 +1,6 @@
 <?php
 // Darine : modèle Totem (table `totem`).
-/* =====================================================================
-   [DARINE · MVC TOTEM] Même forme que Produit du cours : attributs privés,
-   constructeur, getters et setters. Comme `categorie` dans produit,
-   idCompetence est une clé étrangère (un seul totem par compétence).
-   Les requêtes SQL sont dans Controllers/totemC.php.
-   ===================================================================== */
+
 class Totem {
     private ?int $id;
     private ?string $nom;

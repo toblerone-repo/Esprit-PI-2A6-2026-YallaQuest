@@ -10,7 +10,7 @@ if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELE
     exit('Jeton de sécurité invalide. Rechargez la page.');
 }
 AuthController::requireAuth();
-if (!in_array($_SESSION['role'] ?? '', ['user', 'admin'], true)) {
+if (!in_array($_SESSION['role'] ?? '', ['user', 'admin', 'super_admin'], true)) {
     http_response_code(403);
     exit('Accès refusé : permissions insuffisantes.');
 }
@@ -99,10 +99,22 @@ if ($nomAventurier === '') {
     $nomAventurier = trim((string) ($_SESSION['username'] ?? ''));
 }
 $salutationAssistant = $nomAventurier !== '' ? "Salut, $nomAventurier !" : 'Salut !';
-// Aucune lecture ni écriture d'XP depuis le module Objectifs : barre laissée à 0.
-$niveau = 1;
-$xpTotal = 0;
-$xpDansNiveau = 0;
+// Carte du profil : vraies données du compte, mêmes règles que la page Profil (lecture seule,
+// le module Objectifs ne donne pas d'XP). Totem : même mise à jour que les pages Profil et Compétences.
+require_once __DIR__ . '/../../../Controllers/utilisateurC.php';
+require_once __DIR__ . '/../../../Controllers/totemC.php';
+$profilCarte = (new UtilisateurC())->getProfilUtilisateur($idUser) ?? [];
+$totemC = new TotemC();
+$totemC->actualiserTotemUtilisateur($idUser);
+$totemCarte = $totemC->getTotemUtilisateur($idUser);
+$nomCarte = trim((string) ($profilCarte['prenom'] ?? '') . ' ' . (string) ($profilCarte['nom'] ?? ''));
+if ($nomCarte === '') {
+    $nomCarte = trim((string) ($profilCarte['pseudo'] ?? '')) ?: 'Aventurier';
+}
+$avatarCarte = (string) ($profilCarte['chemin'] ?? '') ?: '../../img/logo.jpeg';
+$xpTotal = max(0, (int) ($profilCarte['total_xp'] ?? 0));
+$progression = Utilisateur::progressionPourXp($xpTotal);
+$niveau = $progression['niveau'];
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -135,21 +147,21 @@ $xpDansNiveau = 0;
     <!-- Carte Profil Aventurier & Progression XP -->
     <section class="profile" aria-label="Profil aventurier">
         <div class="panel profile-card">
-            <img src="../../img/logo.jpeg" alt="Logo" style="width:56px;height:56px;border-radius:14px;object-fit:cover;">
+            <img src="<?= htmlspecialchars($avatarCarte, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" alt="" style="width:56px;height:56px;border-radius:14px;object-fit:cover;">
             <div class="who">
-                <h2>Aventurier</h2>
+                <h2><?= htmlspecialchars($nomCarte, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></h2>
                 <div class="pills">
-                    <span class="pill lilac">Niveau <?= (int) ($niveau ?? 1) ?></span>
-                    <span class="pill">Félin Géométrique</span>
+                    <span class="pill lilac">Niveau <?= (int) $niveau ?></span>
+                    <span class="pill"><?= htmlspecialchars($totemCarte ? (string) $totemCarte['nom'] : 'Aucun totem', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
                 </div>
                 <div class="xp">
                     <div class="xp-line">
-                        <div class="capbar" role="progressbar" aria-valuenow="<?= max(0, min(100, (float) ($xpDansNiveau ?? 0))) ?>" aria-valuemin="0" aria-valuemax="100">
-                            <i style="width: <?= max(0, min(100, (float) ($xpDansNiveau ?? 0))) ?>%;"></i>
+                        <div class="capbar" role="progressbar" aria-label="Progression vers le niveau suivant" aria-valuenow="<?= (int) $progression['pourcentage'] ?>" aria-valuemin="0" aria-valuemax="100">
+                            <i style="width: <?= (int) $progression['pourcentage'] ?>%;"></i>
                         </div>
-                        <strong><?= (int) ($xpTotal ?? 0) ?> XP</strong>
+                        <strong><?= htmlspecialchars(number_format($xpTotal, 0, ',', ' '), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?> XP</strong>
                     </div>
-                    <small>Plus que <?= htmlspecialchars((string) ((100 - ($xpDansNiveau ?? 0))), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?> XP pour atteindre le niveau <?= htmlspecialchars((string) ((($niveau ?? 1) + 1)), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></small>
+                    <small><?php if ($progression['max']): ?>Niveau maximal atteint<?php else: ?>Plus que <?= htmlspecialchars(number_format($progression['restant'], 0, ',', ' '), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?> XP pour atteindre le niveau <?= (int) $niveau + 1 ?><?php endif; ?></small>
                 </div>
             </div>
         </div>
@@ -181,6 +193,10 @@ $xpDansNiveau = 0;
                 <p>Clique sur « Nouveau but » ci-dessus pour planifier ton premier objectif avec ses étapes !</p>
             </div>
         <?php else: ?>
+            <div class="panel empty" id="filtreVide" style="grid-column: 1 / -1; text-align: center; padding: 48px 24px;" hidden>
+                <h3>Aucun objectif dans cette catégorie</h3>
+                <p>Choisis un autre filtre ou clique sur « Nouveau but » pour en planifier un.</p>
+            </div>
             <?php foreach ($listeObjectifs as $obj):
                 $id = (int) $obj['id_objectif'];
                 $cat = $obj['categorie_nom'] ?? 'Activité physique';
@@ -197,7 +213,7 @@ $xpDansNiveau = 0;
                 $dateFinStr = !empty($obj['date_fin']) ? date('d M', strtotime($obj['date_fin'])) : '';
             ?>
             <article class="obj-card ivory on-ivory" data-statut="<?= htmlspecialchars($obj['statut'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
-                <img class="art" src="../../img/piliers/<?= htmlspecialchars((string) ($img), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>.jpg" alt="" loading="lazy">
+                <img class="art" src="../../img/piliers/<?= htmlspecialchars((string) ($img), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>.jpg?v=<?= (int) @filemtime(__DIR__ . '/../../img/piliers/' . basename((string) $img) . '.jpg') ?>" alt="" loading="lazy">
                 <div class="body">
                     <!-- En-tête de la carte -->
                     <p class="meta">

@@ -11,7 +11,7 @@ if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELE
 }
 AuthController::requireRole('admin');
 
-/* [DARINE · CRUD TOTEM] Create (comme addproduit.php du cours) :
+/* [DARINE · CRUD TOTEM] Create :
    la liste déroulante des compétences vient de la base, comme celle des catégories. */
 
 require_once __DIR__ . '/../../../Controllers/totemC.php';
@@ -62,7 +62,6 @@ require_once __DIR__ . '/../partials/head.php';
 
   <div class="competences-admin-entete">
     <div>
-      <p class="competences-admin-sur-titre">Compétences et XP</p>
       <h1>Nouveau totem</h1>
     </div>
     <a class="competences-admin-bouton" href="totems.php">← Retour à la liste</a>
