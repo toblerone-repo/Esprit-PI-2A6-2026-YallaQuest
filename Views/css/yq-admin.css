@@ -338,6 +338,23 @@ html:has(.bo-sidebar) :is(dialog, .table-wrap, .competences-admin-tableau, .jour
 :root body:has(.bo-sidebar) .admins-page .row-actions form { margin: 0; }
 :root body:has(.bo-sidebar) .admins-page .btn-icone { display: inline-grid; place-items: center; width: 32px; padding: 0; }
 :root body:has(.bo-sidebar) .admins-page .btn-icone svg { width: 16px; min-width: 16px; height: 16px; }
+/* Boutons alignés : chaque action garde sa colonne, même si « Super-admin » manque (compte bloqué).
+   Écran moyen : deux lignes. À partir de 1240px : une seule ligne. */
+:root body:has(.bo-sidebar) .admins-page .filter-actions .btn { height: 44px; min-height: 44px; }
+@media (min-width: 861px) {
+  :root body:has(.bo-sidebar) .admins-page .row-actions { display: grid; grid-template-columns: 34px 108px 108px; align-items: center; width: max-content; max-width: none; }
+  :root body:has(.bo-sidebar) .admins-page .row-actions :is(form, .btn) { width: 100%; }
+  :root body:has(.bo-sidebar) .admins-page .row-actions .btn { padding: 0; white-space: nowrap; }
+  :root body:has(.bo-sidebar) .admins-page .row-actions form:has([value="retrograder"]) { grid-area: 1 / 3; }
+  :root body:has(.bo-sidebar) .admins-page .row-actions form:has([value="bloquer"], [value="debloquer"]) { grid-area: 2 / 2; }
+  :root body:has(.bo-sidebar) .admins-page .row-actions form:has([value="supprimer"]) { grid-area: 2 / 1; }
+  :root body:has(.bo-sidebar) .admins-page .row-actions .is-locked { grid-column: 2 / -1; justify-self: start; }
+}
+@media (min-width: 1240px) {
+  :root body:has(.bo-sidebar) .admins-page .row-actions { grid-template-columns: 34px 108px 108px 100px 34px; }
+  :root body:has(.bo-sidebar) .admins-page .row-actions form:has([value="bloquer"], [value="debloquer"]) { grid-area: 1 / 4; }
+  :root body:has(.bo-sidebar) .admins-page .row-actions form:has([value="supprimer"]) { grid-area: 1 / 5; }
+}
 :root body:has(.bo-sidebar) .admin-fiche { margin-bottom: 24px; }
 :root body:has(.bo-sidebar) .admin-fiche-entete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
 :root body:has(.bo-sidebar) .admin-fiche-entete .desc { display: block; color: var(--muted); font-size: 13px; }
