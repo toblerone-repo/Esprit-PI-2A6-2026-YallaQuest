@@ -14,30 +14,6 @@ AuthController::requireRole('admin');
 /* =====================================================================
    [DARINE · LISTE UTILISATEURS] Back-office : liste des aventuriers
    ---------------------------------------------------------------------
-   Vue = affichage uniquement (workshop 1.3) : aucune requête SQL ici,
-   les données viennent de Controllers/utilisateurC.php.
-   Design repris de YallaQuest1 (page Aventuriers), style dans
-   Views/css/utilisateurs-admin.css (CSS externe, aucun style inline).
-
-   ---------------------------------------------------------------------
-   [DARINE · GUIDE] POUR LES AUTRES MEMBRES QUI AJOUTENT LEUR PARTIE ICI
-   ---------------------------------------------------------------------
-   Repérez les commentaires [À COMPLÉTER · partie ...] plus bas :
-     - Ajout       : bouton dans <div class="actions"> (classe "btn primary")
-     - Recherche   : formulaire juste au-dessus du tableau ; remplacez
-                     $liste par le résultat de votre méthode de recherche
-                     (elle doit renvoyer des objets Utilisateur).
-     - Modifier / Rôle / Bloquer / Supprimer : dans la cellule Actions,
-       bloc <?php else: ?> (lignes des AUTRES comptes uniquement ;
-       la ligne de l'admin connecté affiche le cadenas).
-       Classes prêtes : "btn sm" (Modifier), "btn danger sm" (Supprimer).
-     - Avant de supprimer / changer un rôle, appelez côté serveur
-       verifierSuppression() / verifierChangementRole() (voir le guide
-       en haut de Controllers/utilisateurC.php).
-   Variables disponibles dans cette page :
-     $utilisateurC, $liste (Utilisateur[]), $totalUsers, $totalAdmins,
-     $totalRegular, et dans la boucle : $u (objet Utilisateur), $soiMeme.
-     Recherche : $recherche (nom/e-mail), $roleFiltre, $idRecherche, $error.
    ===================================================================== */
 
 if (session_status() !== PHP_SESSION_ACTIVE) {
@@ -70,6 +46,8 @@ if (($_GET['success'] ?? null) === 'user_added') {
     $notificationSuccess = "Le rôle de l'aventurier a été mis à jour avec succès !";
 }
 $totalUsers = $utilisateurC->countAllUtilisateurs();
+// Avatars proposés : id => chemin de l'image, pour afficher l'avatar de chaque aventurier.
+$cheminsAvatars = array_column($utilisateurC->listerImagesProfil(), 'chemin', 'id');
 $totalAdmins = $utilisateurC->countByRole('admin');
 $totalRegular = $utilisateurC->countByRole('user');
 
@@ -79,7 +57,7 @@ $roleFiltre = is_string($_GET['role'] ?? null) ? $_GET['role'] : '';
 $idSaisi = is_string($_GET['id'] ?? null) ? trim($_GET['id']) : '';
 $idRecherche = null;
 
-if (!in_array($roleFiltre, ['', 'admin', 'user'], true)) {
+if (!in_array($roleFiltre, array_merge([''], Utilisateur::ROLES), true)) {   // Houssem : super_admin aussi
     $roleFiltre = '';
     $error = 'Choisissez un rôle valide.';
 }
@@ -106,7 +84,6 @@ require_once __DIR__ . '/../partials/head.php';
     <!-- En-tête de la page -->
     <header class="title-row">
         <div>
-            <p class="kicker">Administration · aventuriers</p>
             <h1>Aventuriers</h1>
             <p class="about">Consulter les comptes, les rôles (user / admin) et les statuts.</p>
             <p class="sub">
@@ -146,6 +123,7 @@ require_once __DIR__ . '/../partials/head.php';
                 <option value=""<?= $roleFiltre === '' ? ' selected' : '' ?>>Tous les rôles</option>
                 <option value="user"<?= $roleFiltre === 'user' ? ' selected' : '' ?>>Utilisateur</option>
                 <option value="admin"<?= $roleFiltre === 'admin' ? ' selected' : '' ?>>Administrateur</option>
+                <option value="super_admin"<?= $roleFiltre === 'super_admin' ? ' selected' : '' ?>>Super-administrateur</option>
             </select>
         </div>
         <div class="filter-field id-field">
@@ -204,7 +182,11 @@ require_once __DIR__ . '/../partials/head.php';
                     <tr<?= $soiMeme ? ' class="is-me"' : '' ?>>
                         <td>
                             <span class="gcell">
-                                <span class="avatar" aria-hidden="true"><?= htmlspecialchars(mb_substr($u->getPrenom(), 0, 1) . mb_substr($u->getNom(), 0, 1), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
+                                <?php if (isset($cheminsAvatars[$u->getImgProfil()])): // avatar choisi, sinon les initiales ?>
+                                    <span class="avatar avatar-image" aria-hidden="true"><img src="<?= htmlspecialchars($cheminsAvatars[$u->getImgProfil()], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" alt="" width="40" height="40" loading="lazy"></span>
+                                <?php else: ?>
+                                    <span class="avatar" aria-hidden="true"><?= htmlspecialchars(mb_substr($u->getPrenom(), 0, 1) . mb_substr($u->getNom(), 0, 1), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
+                                <?php endif; ?>
                                 <span>
                                     <strong><?= htmlspecialchars($u->getPrenom(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?> <?= htmlspecialchars($u->getNom(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></strong>
                                     <?php if ($soiMeme): ?><span class="you">(vous)</span><?php endif; ?>
@@ -214,11 +196,11 @@ require_once __DIR__ . '/../partials/head.php';
                         </td>
                         <td class="hide-md"><?= htmlspecialchars($u->getEmail(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></td>
                         <td>
-                            Niveau <?= htmlspecialchars((string) ($u->getNiveau()), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
+                            Niveau <?= htmlspecialchars((string) ($u->getNiveauSelonXp()), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
                             <span class="desc"><?= htmlspecialchars((string) ($u->getXp()), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?> XP</span>
                         </td>
                         <td>
-                            <span class="pill <?= $u->getRole() === 'admin' ? 'role-admin' : 'role-user' ?>"><?= $u->getRole() === 'admin' ? 'Admin' : 'User' ?></span>
+                            <span class="pill <?= $u->getRole() === 'super_admin' ? 'role-super' : ($u->estAdministrateur() ? 'role-admin' : 'role-user') ?>"><?= htmlspecialchars(Utilisateur::libelleRole($u->getRole()), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
                         </td>
                         <td>
                             <span class="pill <?= $u->getStatut() === 'bloque' ? 'st-bloque' : 'st-actif' ?>"><?= $u->getStatut() === 'bloque' ? 'Bloqué' : 'Actif' ?></span>
@@ -233,20 +215,14 @@ require_once __DIR__ . '/../partials/head.php';
                                     <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M4 6V4a4 4 0 1 1 8 0v2h1a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h2zm2-2a2 2 0 1 1 4 0v2H6V4z"/></svg>
                                     Votre compte
                                 </span>
-                            <?php elseif ($u->getRole() === 'admin'): ?>
+                            <?php elseif ($u->estAdministrateur()): ?>
                                 <!-- Compte administrateur : aucune action depuis la liste, seulement le cadenas. -->
                                 <span class="pill is-locked" title="Compte administrateur : aucune action possible depuis la liste">
                                     <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M4 6V4a4 4 0 1 1 8 0v2h1a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h2zm2-2a2 2 0 1 1 4 0v2H6V4z"/></svg>
                                     Admin
                                 </span>
                             <?php else: ?>
-                                <!-- Eya : bloquer/débloquer, avec token de Houssem. -->
-                                <form method="post" action="changerStatut.php" class="form-supprimer">
-<input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
-                                    <input type="hidden" name="id" value="<?= (int) $u->getId() ?>">
-                                    <button type="submit" class="btn sm" name="action" value="<?= $u->getStatut() === 'bloque' ? 'debloquer' : 'bloquer' ?>"><?= $u->getStatut() === 'bloque' ? 'Débloquer' : 'Bloquer' ?></button>
-                                </form>
-
+                                <!-- Bloquer/débloquer : seulement sur la page Suppression des comptes (liste_utilisateurs.php). -->
                                 <!-- Mohamed : promotion (changeRole.php, confirmation par formulaire). -->
                                 <a href="changeRole.php?email=<?= htmlspecialchars(urlencode($u->getEmail()), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" class="btn sm btn-role-admin" title="Promouvoir cet aventurier en administrateur">Promouvoir Admin</a>
 

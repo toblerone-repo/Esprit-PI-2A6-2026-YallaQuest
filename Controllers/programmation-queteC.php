@@ -131,7 +131,10 @@ class ProgrammationQueteC
     Ne choisis jamais un identifiant absent de « candidats ».
     PROMPT;
 
-        
+        // Langue du site (Controllers/langue.php) : la justification affichée suit la langue choisie.
+        if (function_exists('yqLangue') && yqLangue() === 'en') {
+            $instructions = str_replace('Rédige « justification » en français simple', 'Rédige « justification » en anglais simple (English)', $instructions);
+        }
 
 
         try {
@@ -372,7 +375,7 @@ class ProgrammationQueteC
                     $quetesCandidats = [];
 
                     if ($strategie === Strategie::ALEATOIRE) {
-                        $quetesCandidats = $queteC->listquetes();
+                        $quetesCandidats = $queteC->listquetes(true);
                         foreach ($quetesCandidats as $index => $quete) {
                             if (in_array($quete['id_quete'], $id_quetes_programmees)) {
                                 unset($quetesCandidats[$index]);
@@ -392,7 +395,7 @@ class ProgrammationQueteC
                         FROM quete AS q
                         JOIN categorie AS c ON q.id_categorie = c.id_categorie
                         JOIN competence AS co ON q.id_competence = co.id_competence
-                        WHERE q.id_competence = :id_competence
+                        WHERE q.id_competence = :id_competence AND " . QueteC::DISPONIBLE . "
                         ";
                         try {
                             $query = $db->prepare($sql);
@@ -439,7 +442,7 @@ class ProgrammationQueteC
                         LEFT JOIN programmation AS p 
                         ON q.id_quete = p.id_quete AND p.id_utilisateur = :id_utilisateur
                         WHERE c.id_competence = :id_competence
-                        GROUP  BY q.difficulte
+                        GROUP  BY c.id_competence, q.difficulte
                         ORDER BY nb_quetes_programmees DESC
                     ";
 
@@ -628,7 +631,7 @@ class ProgrammationQueteC
 
 
         $sql = "SELECT q.id_quete FROM quete AS q
-                    WHERE q.id_competence = :id_comp AND q.difficulte = :difficulte";
+                    WHERE q.id_competence = :id_comp AND q.difficulte = :difficulte AND " . QueteC::DISPONIBLE;
 
 
         try {
@@ -698,7 +701,7 @@ class ProgrammationQueteC
 
         for ($i = 1; $i < (count($donnees) / 2) + 1; $i++) {
             $sql = "SELECT q.id_quete FROM quete AS q
-                    WHERE q.id_competence = :id_comp AND q.difficulte = :difficulte";
+                    WHERE q.id_competence = :id_comp AND q.difficulte = :difficulte AND " . QueteC::DISPONIBLE;
 
 
             try {

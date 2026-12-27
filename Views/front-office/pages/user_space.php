@@ -21,7 +21,7 @@ if (!defined('YQ_ROUTEUR')) {
 }
 
 $e = fn($valeur): string => htmlspecialchars((string) $valeur, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-$roleLibelle = $user->getRole() === 'admin' ? 'Administrateur' : 'Utilisateur';
+$roleLibelle = ['super_admin' => 'Super-administrateur', 'admin' => 'Administrateur'][$user->getRole()] ?? 'Utilisateur';
 
 ob_start();
 ?>

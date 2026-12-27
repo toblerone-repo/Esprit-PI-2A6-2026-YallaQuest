@@ -104,7 +104,6 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
     <!-- En-tête de la page -->
     <header class="title-row">
         <div>
-            <p class="kicker">Administration · aventuriers</p>
             <h1>Inscrire un aventurier</h1>
             <p class="about">Créer un nouveau compte utilisateur ou administrateur.</p>
         </div>
@@ -214,18 +213,17 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                     <?php endif; ?>
                 </div>
 
-                <!-- Image de profil par défaut : renard -->
-                <div class="field full">
-                    <label for="img_profil">Image de profil par défaut</label>
-                    <div class="avatar-preview-box">
-                        <span class="avatar" aria-hidden="true">🦊</span>
-                        <div class="avatar-preview-info">
-                            <strong>Avatar Renard (par défaut)</strong>
-                            <span>Attribué automatiquement aux nouveaux aventuriers.</span>
-                        </div>
-                        <input type="hidden" id="img_profil" name="img_profil" value="renard">
-                    </div>
-                </div>
+                <!-- Avatar choisi parmi les avatars proposés (même choix qu'à l'inscription) ; Renard par défaut -->
+                <?php
+                $avatarsProposes = $utilisateurC->listerImagesProfil();
+                $avatarChoisi = $imgProfil ?? UtilisateurC::AVATAR_PAR_DEFAUT;
+                $legendeAvatar = "Avatar de l'aventurier";
+                $aideAvatar = "L'aventurier pourra le changer dans « Modifier le profil ».";
+                require __DIR__ . '/../../front-office/includes/choix-avatar.php';
+                ?>
+                <?php if (!empty($errors['img_profil'])): ?>
+                    <span class="field-error full"><?= htmlspecialchars($errors['img_profil'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
+                <?php endif; ?>
 
                 <!-- Boutons d'action -->
                 <div class="form-actions full">
@@ -241,7 +239,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
 
 <?php include_once __DIR__ . '/../partials/footer.php'; ?>
 
-<script>
+<script nonce="<?= htmlspecialchars($cspNonce, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
 // Contrôle de validation côté client pour améliorer l'expérience utilisateur
 document.addEventListener('DOMContentLoaded', function () {
     const form = document.getElementById('addUserForm');

@@ -1,16 +1,20 @@
 /* Eya : présentation des activités et types. */
 
 
-/*  Couleurs et polices  */
+/*  Couleurs et polices : palette Yalla Quest (Views/css/yq-tokens.css), la même dans tout le back-office  */
 :root {
-  --journal-noir: #0b0b0b;
-  --journal-fond-carte: #121212;
-  --journal-bordure: #262626;
-  --journal-lilas: #EBC1F2;
-  --journal-gris: #A8A8A8;
-  --journal-blanc: #F6F4F8;
-  --journal-or: #D7A64B;
-  --journal-rouge: #e5484d;
+  --journal-noir: #000000;          /* --ground */
+  --journal-fond-carte: #111111;    /* --surface */
+  --journal-bordure: #3d3d3d;       /* --control */
+  --journal-filet: #232323;         /* --border */
+  --journal-lilas: #EBC1F2;         /* --accent */
+  --journal-lilas-survol: #F3D7F7;  /* --accent-hover */
+  --journal-lilas-doux: #241A27;    /* --accent-soft */
+  --journal-gris: #A8A8A8;          /* --muted */
+  --journal-blanc: #FFFFFF;         /* --text */
+  --journal-or: #D7A64B;            /* --gold : états */
+  --journal-sauge: #7BAE8C;         /* --sage : succès */
+  --journal-rouge: #F2A7A7;         /* --rose : suppressions, erreurs */
 }
 
 * {
@@ -74,8 +78,8 @@ body {
 /*  Panneaux  */
 .journal-panneau {
   background-color: var(--journal-fond-carte);
-  border: 1px solid var(--journal-bordure);
-  border-radius: 16px;
+  border: 1px solid var(--journal-filet);
+  border-radius: 8px;
   padding: 20px;
   margin-bottom: 24px;
 }
@@ -94,24 +98,31 @@ body {
   display: inline-block;
   padding: 8px 18px;
   border: 1px solid var(--journal-bordure);
-  border-radius: 20px;
+  border-radius: 4px;
   background-color: transparent;
   color: var(--journal-blanc);
   font-family: inherit;
   font-size: 0.85rem;
+  font-weight: 600;
   text-decoration: none;
   cursor: pointer;
 }
 
 .journal-bouton:hover {
-  border-color: var(--journal-gris);
+  border-color: var(--journal-lilas);
+  color: var(--journal-lilas);
 }
 
 .journal-bouton.journal-principal {
   background-color: var(--journal-lilas);
   border-color: var(--journal-lilas);
   color: #000000;
-  font-weight: 600;
+}
+
+.journal-bouton.journal-principal:hover {
+  background-color: var(--journal-lilas-survol);
+  border-color: var(--journal-lilas-survol);
+  color: #000000;
 }
 
 .journal-bouton.journal-petit {
@@ -178,15 +189,16 @@ body {
 
 .journal-nombre {
   padding: 2px 10px;
-  border-radius: 20px;
-  background-color: var(--journal-bordure);
+  border-radius: 2px;
+  background-color: var(--journal-lilas-doux);
+  color: var(--journal-lilas);
   font-size: 0.8rem;
 }
 
 /*  Statut d'une quête  */
 .journal-statut {
   padding: 2px 10px;
-  border-radius: 20px;
+  border-radius: 2px;
   font-size: 0.8rem;
 }
 
@@ -252,7 +264,7 @@ body {
 .journal-champ textarea {
   padding: 10px 12px;
   border: 1px solid var(--journal-bordure);
-  border-radius: 10px;
+  border-radius: 4px;
   background-color: var(--journal-noir);
   color: var(--journal-blanc);
   font-family: inherit;
@@ -286,24 +298,26 @@ body {
 .journal-message {
   margin-bottom: 16px;
   padding: 12px 16px;
-  border-radius: 12px;
+  border-radius: 4px;
   border: 1px solid var(--journal-bordure);
   font-size: 0.9rem;
 }
 
 .journal-message.journal-succes {
-  border-color: var(--journal-lilas);
-  color: var(--journal-lilas);
+  border-color: rgba(123, 174, 140, 0.45);
+  background-color: rgba(123, 174, 140, 0.10);
+  color: var(--journal-sauge);
 }
 
 .journal-message.journal-erreur {
-  border-color: var(--journal-rouge);
-  color: #f2a7a7;
+  border-color: rgba(242, 167, 167, 0.45);
+  background-color: rgba(242, 167, 167, 0.10);
+  color: var(--journal-rouge);
 }
 
 .journal-erreur-champ {
   font-size: 0.8rem;
-  color: #f2a7a7;
+  color: var(--journal-rouge);
 }
 
 .journal-statut.journal-a-valider {
@@ -313,7 +327,7 @@ body {
 
 .journal-statut.journal-expiree {
   border: 1px solid var(--journal-rouge);
-  color: #f2a7a7;
+  color: var(--journal-rouge);
 }
 
 .journal-filtres {

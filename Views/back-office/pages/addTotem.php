@@ -11,7 +11,7 @@ if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELE
 }
 AuthController::requireRole('admin');
 
-/* [DARINE · CRUD TOTEM] Create (comme addproduit.php du cours) :
+/* [DARINE · CRUD TOTEM] Create :
    la liste déroulante des compétences vient de la base, comme celle des catégories. */
 
 require_once __DIR__ . '/../../../Controllers/totemC.php';
@@ -41,7 +41,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['nom'], $_POST['seuil'
             $envoi['fichier'],
             trim((string) $_POST['description']),
             (int) $_POST['seuil'],
-            (int) $_POST['id_competence']
+            (int) $_POST['id_competence'],
+            trim((string) ($_POST['histoire'] ?? '')) ?: null
         );
         $totemC->addTotem($totem);
         $_SESSION['flash_totems'] = ['type' => 'succes', 'texte' => 'Le totem a été ajouté.'];
@@ -62,7 +63,6 @@ require_once __DIR__ . '/../partials/head.php';
 
   <div class="competences-admin-entete">
     <div>
-      <p class="competences-admin-sur-titre">Compétences et XP</p>
       <h1>Nouveau totem</h1>
     </div>
     <a class="competences-admin-bouton" href="totems.php">← Retour à la liste</a>
@@ -113,6 +113,12 @@ require_once __DIR__ . '/../partials/head.php';
         <label for="description">Description</label>
         <textarea id="description" name="description" rows="3" maxlength="255" required placeholder="Ex : Symbole de puissance et de détermination"><?= $valeur('description') ?></textarea>
         <?= $erreur('description') ?>
+      </div>
+
+      <div class="competences-admin-champ">
+        <label for="histoire">Histoire (facultative, affichée sur la page du totem une fois éveillé ; une ligne vide sépare les paragraphes)</label>
+        <textarea id="histoire" name="histoire" rows="8" maxlength="3000"><?= $valeur('histoire') ?></textarea>
+        <?= $erreur('histoire') ?>
       </div>
 
       <div class="competences-admin-boutons">

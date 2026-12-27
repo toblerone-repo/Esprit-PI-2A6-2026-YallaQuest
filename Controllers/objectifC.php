@@ -25,7 +25,8 @@ class ObjectifC
      */
     public function listerCategories(): array
     {
-        $stmt = $this->db->query('SELECT id_categorie, nom, description FROM categorie ORDER BY id_categorie ASC');
+        $stmt = $this->db->prepare('SELECT id_categorie, nom, description FROM categorie ORDER BY id_categorie ASC');
+        $stmt->execute();
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
@@ -34,7 +35,8 @@ class ObjectifC
      */
     public function listerCompetences(): array
     {
-        $stmt = $this->db->query('SELECT id_competence, nom, description FROM competence ORDER BY id_competence ASC');
+        $stmt = $this->db->prepare('SELECT id_competence, nom, description FROM competence ORDER BY id_competence ASC');
+        $stmt->execute();
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 

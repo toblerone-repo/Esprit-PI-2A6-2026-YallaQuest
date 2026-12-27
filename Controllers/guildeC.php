@@ -14,7 +14,7 @@
    $guildeC->verifierProposition($post, $idUser)-> tableau d'erreurs (vide = valide)
    $guildeC->proposerQuete($quete, $prop)       -> true si la quête et sa proposition sont créées
    $guildeC->verifierAdhesion($idG, $idUser)    -> tableau d'erreurs ; rejoindreGuilde($idG, $idUser) -> bool
-   $guildeC->verifierVote($idP, $rep, $idUser)  -> tableau d'erreurs ; voter($idP, $idUser, $rep) -> bool
+   $guildeC->verifierVote($idP, $rep, $idUser)  -> tableau d'erreurs ; voter(GuildeVote) -> bool
    $guildeC->listVotes()                        -> votes regroupés par proposition
 
    Règles : une seule guilde par membre ; une proposition se vote jusqu'à
@@ -25,6 +25,9 @@ require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../Models/guilde.php';
 require_once __DIR__ . '/../Models/quete.php';
 require_once __DIR__ . '/../Models/proposition.php';
+require_once __DIR__ . '/../Models/guildeMembre.php';
+require_once __DIR__ . '/../Models/guildeVote.php';
+require_once __DIR__ . '/guildeMetiers.php';   // métiers : places selon le niveau, guildes sur candidature
 
 class GuildeC
 {
@@ -32,7 +35,7 @@ class GuildeC
     public const XP_MIN = 10;
     public const XP_MAX = 1000;
     public const VOTE_JOURS_MAX = 30;      // durée maximale d'un vote, en jours
-    public const MEMBRES_MAX = 10;
+    public const MEMBRES_MAX = 10;         // places de départ ; le niveau de la guilde en ajoute (GuildeNiveauXpC::capacite)
 
     private const IMAGES = ['endurance.jpg', 'focus.jpg', 'force.jpg', 'mobilite.jpg', 'nutrition.jpg'];
     private const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
@@ -47,11 +50,33 @@ class GuildeC
         $this->db = config::getConnexion();
     }
 
+    // Lecture préparée : l'erreur est journalisée, puis relancée vers GuildePageC qui affiche un message générique.
+    private function executer(string $sql, array $params = []): PDOStatement
+    {
+        try {
+            $query = $this->db->prepare($sql);
+            $query->execute($params);
+            return $query;
+        } catch (PDOException $e) {
+            error_log('SQL guilde : ' . $e->getMessage());
+            throw $e;
+        }
+    }
+
+    // Create : ajoute un membre (table adherer) et tient à jour utilisateur.id_guilde. À appeler dans une transaction.
+    private function addMembre(GuildeMembre $membre): void
+    {
+        $this->db->prepare('INSERT INTO adherer (id_utilisateur, id_guilde, date_adhesion) VALUES (:u, :g, :d)')
+            ->execute(['u' => $membre->getIdUtilisateur(), 'g' => $membre->getIdGuilde(), 'd' => $membre->getDateAdhesion()]);
+        $this->db->prepare('UPDATE utilisateur SET id_guilde = :g WHERE id_utilisateur = :u')
+            ->execute(['g' => $membre->getIdGuilde(), 'u' => $membre->getIdUtilisateur()]);
+    }
+
     // Date du jour lue dans MySQL : la même horloge que CURDATE() dans les requêtes.
     public function aujourdhui(): string
     {
         if ($this->aujourdhui === null) {
-            $this->aujourdhui = (string) $this->db->query('SELECT CURDATE()')->fetchColumn();
+            $this->aujourdhui = (string) $this->executer('SELECT CURDATE()')->fetchColumn();
         }
         return $this->aujourdhui;
     }
@@ -70,8 +95,9 @@ class GuildeC
                 FROM guilde g
                 LEFT JOIN utilisateur u ON u.id_utilisateur = g.id_utilisateur_createur
                 ORDER BY g.date_creation DESC, g.id_guilde DESC";
-        $rows = $this->db->query($sql)->fetchAll();
+        $rows = $this->executer($sql)->fetchAll();
         foreach ($rows as &$row) {
+            $row['capacite'] = GuildeNiveauXpC::capacite((int) $row['id_guilde']);
             $row['createur'] = self::nomAffiche($row['createur_pseudo'], $row['createur_prenom'], $row['createur_nom']);
         }
         return $rows;
@@ -79,28 +105,24 @@ class GuildeC
 
     public function getIdGuildeDuMembre(int $idUtilisateur): ?int
     {
-        $stmt = $this->db->prepare(
+        $stmt = $this->executer(
             'SELECT g.id_guilde FROM guilde g
              WHERE g.id_guilde IN (SELECT a.id_guilde FROM adherer a WHERE a.id_utilisateur = :id1)
                 OR g.id_guilde = (SELECT u.id_guilde FROM utilisateur u WHERE u.id_utilisateur = :id2)
-             ORDER BY g.id_guilde LIMIT 1'
-        );
-        $stmt->execute(['id1' => $idUtilisateur, 'id2' => $idUtilisateur]);
+             ORDER BY g.id_guilde LIMIT 1', ['id1' => $idUtilisateur, 'id2' => $idUtilisateur]);
         $id = $stmt->fetchColumn();
         return $id === false ? null : (int) $id;
     }
 
     public function getMembres(int $idGuilde): array
     {
-        $stmt = $this->db->prepare(
+        $stmt = $this->executer(
             'SELECT u.id_utilisateur, u.pseudo, u.prenom, u.nom, a.date_adhesion
              FROM adherer a
              JOIN utilisateur u ON u.id_utilisateur = a.id_utilisateur
              JOIN guilde g ON g.id_guilde = a.id_guilde
              WHERE a.id_guilde = :g
-             ORDER BY (a.id_utilisateur = g.id_utilisateur_createur) DESC, a.date_adhesion, u.id_utilisateur'
-        );
-        $stmt->execute(['g' => $idGuilde]);
+             ORDER BY (a.id_utilisateur = g.id_utilisateur_createur) DESC, a.date_adhesion, u.id_utilisateur', ['g' => $idGuilde]);
         $rows = $stmt->fetchAll();
         foreach ($rows as &$row) {
             $row['nom_affiche'] = self::nomAffiche($row['pseudo'], $row['prenom'], $row['nom']);
@@ -126,8 +148,7 @@ class GuildeC
             $params['g'] = $idGuilde;
         }
         $sql .= ' ORDER BY p.date_proposition DESC, p.id_proposition DESC';
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute($params);
+        $stmt = $this->executer($sql, $params);
         $rows = $stmt->fetchAll();
         foreach ($rows as &$row) {
             $row['pour'] = (int) $row['pour'];
@@ -148,27 +169,25 @@ class GuildeC
 
     public function listCompetences(): array
     {
-        return $this->db->query('SELECT id_competence, nom FROM competence ORDER BY nom')->fetchAll();
+        return $this->executer('SELECT id_competence, nom FROM competence ORDER BY nom')->fetchAll();
     }
 
     public function listCategories(): array
     {
-        return $this->db->query('SELECT id_categorie, nom FROM categorie ORDER BY nom')->fetchAll();
+        return $this->executer('SELECT id_categorie, nom FROM categorie ORDER BY nom')->fetchAll();
     }
 
     private function existeId(string $table, string $colonne, int $id): bool
     {
         // $table et $colonne viennent du code (jamais de l'utilisateur).
-        $stmt = $this->db->prepare("SELECT 1 FROM $table WHERE $colonne = :id LIMIT 1");
-        $stmt->execute(['id' => $id]);
+        $stmt = $this->executer("SELECT 1 FROM $table WHERE $colonne = :id LIMIT 1", ['id' => $id]);
         return (bool) $stmt->fetchColumn();
     }
 
     public function nomGuildeExiste(string $nom): bool
     {
         // Comparaison selon la collation utf8mb4_unicode_ci : sans tenir compte de la casse ni des accents.
-        $stmt = $this->db->prepare('SELECT 1 FROM guilde WHERE nom = :nom LIMIT 1');
-        $stmt->execute(['nom' => $nom]);
+        $stmt = $this->executer('SELECT 1 FROM guilde WHERE nom = :nom LIMIT 1', ['nom' => $nom]);
         return (bool) $stmt->fetchColumn();
     }
 
@@ -218,11 +237,9 @@ class GuildeC
                 return false;
             }
 
-            $stmt = $this->db->prepare(
+            $stmt = $this->executer(
                 'INSERT INTO guilde (nom, description, date_creation, id_utilisateur_createur)
-                 VALUES (:nom, :description, :date_creation, :createur)'
-            );
-            $stmt->execute([
+                 VALUES (:nom, :description, :date_creation, :createur)', [
                 'nom' => $guilde->getNom(),
                 'description' => $guilde->getDescription() !== '' ? $guilde->getDescription() : null,
                 'date_creation' => $date,
@@ -230,10 +247,7 @@ class GuildeC
             ]);
             $idGuilde = (int) $this->db->lastInsertId();
 
-            $this->db->prepare('INSERT INTO adherer (id_utilisateur, id_guilde, date_adhesion) VALUES (:u, :g, :d)')
-                ->execute(['u' => $idUser, 'g' => $idGuilde, 'd' => $date]);
-            $this->db->prepare('UPDATE utilisateur SET id_guilde = :g WHERE id_utilisateur = :u')
-                ->execute(['g' => $idGuilde, 'u' => $idUser]);
+            $this->addMembre(new GuildeMembre($idUser, $idGuilde, $date));
 
             $this->db->commit();
             $guilde->setId($idGuilde);
@@ -307,11 +321,9 @@ class GuildeC
 
     private function titreEnVote(int $idGuilde, string $titre): bool
     {
-        $stmt = $this->db->prepare(
+        $stmt = $this->executer(
             'SELECT 1 FROM proposition p JOIN quete q ON q.id_quete = p.id_quete
-             WHERE p.id_guilde = :g AND q.titre = :t AND p.date_limite_vote >= CURDATE() LIMIT 1'
-        );
-        $stmt->execute(['g' => $idGuilde, 't' => $titre]);
+             WHERE p.id_guilde = :g AND q.titre = :t AND p.date_limite_vote >= CURDATE() LIMIT 1', ['g' => $idGuilde, 't' => $titre]);
         return (bool) $stmt->fetchColumn();
     }
 
@@ -319,11 +331,9 @@ class GuildeC
     {
         try {
             $this->db->beginTransaction();
-            $stmt = $this->db->prepare(
+            $stmt = $this->executer(
                 'INSERT INTO quete (titre, difficulte, xp, id_categorie, id_competence)
-                 VALUES (:titre, :difficulte, :xp, :cat, :comp)'
-            );
-            $stmt->execute([
+                 VALUES (:titre, :difficulte, :xp, :cat, :comp)', [
                 'titre' => $quete->getTitre(),
                 'difficulte' => $quete->getDifficulte(),
                 'xp' => $quete->getXp(),
@@ -333,11 +343,9 @@ class GuildeC
             $idQuete = (int) $this->db->lastInsertId();
 
             $dateProp = $proposition->getDateProposition() !== '' ? $proposition->getDateProposition() : $this->aujourdhui();
-            $stmt = $this->db->prepare(
+            $stmt = $this->executer(
                 'INSERT INTO proposition (date_proposition, date_limite_vote, id_guilde, id_quete)
-                 VALUES (:dp, :dl, :g, :q)'
-            );
-            $stmt->execute([
+                 VALUES (:dp, :dl, :g, :q)', [
                 'dp' => $dateProp,
                 'dl' => $proposition->getDateLimiteVote(),
                 'g' => $proposition->getIdGuilde(),
@@ -366,8 +374,7 @@ class GuildeC
 
     private function nbMembres(int $idGuilde): int
     {
-        $stmt = $this->db->prepare('SELECT COUNT(*) FROM adherer WHERE id_guilde = :g');
-        $stmt->execute(['g' => $idGuilde]);
+        $stmt = $this->executer('SELECT COUNT(*) FROM adherer WHERE id_guilde = :g', ['g' => $idGuilde]);
         return (int) $stmt->fetchColumn();
     }
 
@@ -379,8 +386,12 @@ class GuildeC
         if ($this->getIdGuildeDuMembre($idUtilisateur) !== null) {
             return ['general' => 'Vous êtes déjà membre d’une guilde : un membre ne peut appartenir qu’à une seule guilde.'];
         }
-        if ($this->nbMembres($idGuilde) >= self::MEMBRES_MAX) {
-            return ['general' => 'Cette guilde est complète (' . self::MEMBRES_MAX . ' membres au plus).'];
+        if (GuildeCandidatureC::surCandidature($idGuilde)) {
+            return ['general' => 'Cette guilde recrute sur candidature : envoyez d’abord une candidature.'];
+        }
+        $places = GuildeNiveauXpC::capacite($idGuilde);
+        if ($this->nbMembres($idGuilde) >= $places) {
+            return ['general' => 'Cette guilde est complète (' . $places . ' membres au plus).'];
         }
         return [];
     }
@@ -400,16 +411,13 @@ class GuildeC
             $dejaMembre->execute(['u' => $idUtilisateur]);
 
             if ($lockG->fetch() === false || $user === false || $user['id_guilde'] !== null
-                || $dejaMembre->fetchColumn() || $this->nbMembres($idGuilde) >= self::MEMBRES_MAX) {
+                || $dejaMembre->fetchColumn() || $this->nbMembres($idGuilde) >= GuildeNiveauXpC::capacite($idGuilde)) {
                 $this->db->rollBack();
                 return false;
             }
 
             $date = $this->aujourdhui();
-            $this->db->prepare('INSERT INTO adherer (id_utilisateur, id_guilde, date_adhesion) VALUES (:u, :g, :d)')
-                ->execute(['u' => $idUtilisateur, 'g' => $idGuilde, 'd' => $date]);
-            $this->db->prepare('UPDATE utilisateur SET id_guilde = :g WHERE id_utilisateur = :u')
-                ->execute(['g' => $idGuilde, 'u' => $idUtilisateur]);
+            $this->addMembre(new GuildeMembre($idUtilisateur, $idGuilde, $date));
 
             $this->db->commit();
             return true;
@@ -430,8 +438,7 @@ class GuildeC
 
     public function getProposition(int $idProposition): ?array
     {
-        $stmt = $this->db->prepare('SELECT id_proposition, id_guilde, date_limite_vote FROM proposition WHERE id_proposition = :p');
-        $stmt->execute(['p' => $idProposition]);
+        $stmt = $this->executer('SELECT id_proposition, id_guilde, date_limite_vote FROM proposition WHERE id_proposition = :p', ['p' => $idProposition]);
         $row = $stmt->fetch();
         return $row ?: null;
     }
@@ -455,7 +462,7 @@ class GuildeC
     }
 
     // Premier vote ou changement d'avis : une seule ligne par membre et par proposition.
-    public function voter(int $idProposition, int $idUtilisateur, string $reponse): bool
+    public function voter(GuildeVote $vote): bool
     {
         try {
             $stmt = $this->db->prepare(
@@ -463,10 +470,167 @@ class GuildeC
                  VALUES (:u, :p, :d, :r)
                  ON DUPLICATE KEY UPDATE reponse_vote = :r2, date_vote = :d2'
             );
-            $date = $this->aujourdhui();
-            return $stmt->execute(['u' => $idUtilisateur, 'p' => $idProposition, 'd' => $date, 'r' => $reponse, 'r2' => $reponse, 'd2' => $date]);
+            return $stmt->execute([
+                'u' => $vote->getIdUtilisateur(), 'p' => $vote->getIdProposition(), 'd' => $vote->getDateVote(),
+                'r' => $vote->getReponse(), 'r2' => $vote->getReponse(), 'd2' => $vote->getDateVote(),
+            ]);
         } catch (PDOException $e) {
             error_log('Vote proposition : ' . $e->getMessage());
+            return false;
+        }
+    }
+
+    // ==============================================================
+    // ADMINISTRATION (Back Office) : MODIFIER / SUPPRIMER UNE GUILDE
+    // ==============================================================
+
+    public function getGuilde(int $idGuilde): ?array
+    {
+        $row = $this->executer('SELECT id_guilde, nom, description FROM guilde WHERE id_guilde = :g', ['g' => $idGuilde])->fetch();
+        return $row ?: null;
+    }
+
+    // Mêmes règles que la création ; la guilde peut garder son propre nom.
+    public function verifierModificationGuilde(int $idGuilde, array $data): array
+    {
+        if ($this->getGuilde($idGuilde) === null) {
+            return ['general' => 'Cette guilde n’existe pas.'];
+        }
+        $errors = [];
+        $nom = self::espaces((string) ($data['nom'] ?? ''));
+        $description = trim((string) ($data['description'] ?? ''));
+        if ($nom === '') {
+            $errors['nom'] = 'Le nom de la guilde est obligatoire.';
+        } elseif (mb_strlen($nom) < 3 || mb_strlen($nom) > 100) {
+            $errors['nom'] = 'Le nom doit contenir de 3 à 100 caractères.';
+        } elseif (!preg_match("/^[\p{L}\p{N}][\p{L}\p{N} '’\-]*$/u", $nom)) {
+            $errors['nom'] = 'Le nom ne peut contenir que des lettres, des chiffres, des espaces, des apostrophes et des tirets.';
+        } elseif ($this->executer('SELECT 1 FROM guilde WHERE nom = :nom AND id_guilde <> :g LIMIT 1', ['nom' => $nom, 'g' => $idGuilde])->fetchColumn()) {
+            $errors['nom'] = 'Une autre guilde porte déjà ce nom.';
+        }
+        if (mb_strlen($description) > 300) {
+            $errors['description'] = 'La description ne doit pas dépasser 300 caractères.';
+        }
+        return $errors;
+    }
+
+    // Update : l'objet Guilde est lu par ses getters et envoyé dans une requête préparée.
+    public function modifierGuilde(Guilde $guilde): bool
+    {
+        try {
+            $this->executer('UPDATE guilde SET nom = :nom, description = :description WHERE id_guilde = :id', [
+                'nom' => $guilde->getNom(),
+                'description' => $guilde->getDescription() !== '' ? $guilde->getDescription() : null,
+                'id' => $guilde->getId(),
+            ]);
+            return true;
+        } catch (PDOException $e) {
+            return false;
+        }
+    }
+
+    // Delete : dans une transaction, on détache d'abord les membres et on supprime les propositions (et leurs votes,
+    // par ON DELETE CASCADE) ; candidatures, événements et journal de la guilde partent en cascade avec la guilde.
+    // Les quêtes restent dans le catalogue (elles relèvent du module Quêtes).
+    public function supprimerGuilde(int $idGuilde): bool
+    {
+        try {
+            $this->db->beginTransaction();
+            if ($this->executer('SELECT id_guilde FROM guilde WHERE id_guilde = :g FOR UPDATE', ['g' => $idGuilde])->fetch() === false) {
+                $this->db->rollBack();
+                return false;
+            }
+            $this->executer('UPDATE utilisateur SET id_guilde = NULL WHERE id_guilde = :g', ['g' => $idGuilde]);
+            $this->executer('DELETE FROM adherer WHERE id_guilde = :g', ['g' => $idGuilde]);
+            $this->executer('DELETE FROM proposition WHERE id_guilde = :g', ['g' => $idGuilde]);
+            $stmt = $this->executer('DELETE FROM guilde WHERE id_guilde = :g', ['g' => $idGuilde]);
+            $this->db->commit();
+            return $stmt->rowCount() === 1;
+        } catch (PDOException $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            return false;
+        }
+    }
+
+    // ==============================================================
+    // ADMINISTRATION (Back Office) : MODIFIER / SUPPRIMER UNE PROPOSITION
+    // ==============================================================
+
+    // Proposition + sa quête (jointure), pour construire les objets à modifier.
+    public function getPropositionAdmin(int $idProposition): ?array
+    {
+        $row = $this->executer(
+            'SELECT p.id_proposition, p.id_guilde, p.id_quete, p.date_proposition, p.date_limite_vote,
+                    q.titre, q.difficulte, q.xp, q.id_categorie, q.id_competence
+             FROM proposition p JOIN quete q ON q.id_quete = p.id_quete
+             WHERE p.id_proposition = :p', ['p' => $idProposition])->fetch();
+        return $row ?: null;
+    }
+
+    // Titre, difficulté, XP de la quête et date de fin du vote. Une date passée clôt le vote tout de suite.
+    public function verifierModificationProposition(int $idProposition, array $data): array
+    {
+        $p = $this->getPropositionAdmin($idProposition);
+        if ($p === null) {
+            return ['general' => 'Cette proposition n’existe pas.'];
+        }
+        $errors = [];
+        $titre = self::espaces((string) ($data['titre'] ?? ''));
+        $xp = trim((string) ($data['xp'] ?? ''));
+        $dateLimite = trim((string) ($data['date_limite_vote'] ?? ''));
+        if (mb_strlen($titre) < 3 || mb_strlen($titre) > 150) {
+            $errors['titre'] = 'Le titre doit contenir de 3 à 150 caractères.';
+        }
+        if (!in_array((string) ($data['difficulte'] ?? ''), self::DIFFICULTES, true)) {
+            $errors['difficulte'] = 'Choisissez une difficulté.';
+        }
+        if (!preg_match('/^\d{1,4}$/', $xp) || (int) $xp < self::XP_MIN || (int) $xp > self::XP_MAX) {
+            $errors['xp'] = 'Les XP doivent être un nombre entier entre ' . self::XP_MIN . ' et ' . self::XP_MAX . '.';
+        }
+        $d = DateTimeImmutable::createFromFormat('!Y-m-d', $dateLimite);
+        if ($d === false || $d->format('Y-m-d') !== $dateLimite) {
+            $errors['date_limite_vote'] = 'Indiquez une date de fin de vote valide.';
+        } elseif ($dateLimite < (string) $p['date_proposition']) {
+            $errors['date_limite_vote'] = 'La fin du vote ne peut pas précéder la date de la proposition.';
+        } elseif ($d > (new DateTimeImmutable($this->aujourdhui()))->modify('+' . self::VOTE_JOURS_MAX . ' days')) {
+            $errors['date_limite_vote'] = 'Le vote ne peut pas durer plus de ' . self::VOTE_JOURS_MAX . ' jours.';
+        }
+        return $errors;
+    }
+
+    // Update sur les deux tables liées (quete et proposition), dans une transaction.
+    public function modifierProposition(Quete $quete, Proposition $proposition): bool
+    {
+        try {
+            $this->db->beginTransaction();
+            $this->executer('UPDATE quete SET titre = :titre, difficulte = :difficulte, xp = :xp WHERE id_quete = :q', [
+                'titre' => $quete->getTitre(),
+                'difficulte' => $quete->getDifficulte(),
+                'xp' => $quete->getXp(),
+                'q' => $quete->getId(),
+            ]);
+            $this->executer('UPDATE proposition SET date_limite_vote = :dl WHERE id_proposition = :p', [
+                'dl' => $proposition->getDateLimiteVote(),
+                'p' => $proposition->getId(),
+            ]);
+            $this->db->commit();
+            return true;
+        } catch (PDOException $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            return false;
+        }
+    }
+
+    // Delete : les votes partent avec la proposition (ON DELETE CASCADE sur voter) ; la quête reste au catalogue.
+    public function supprimerProposition(int $idProposition): bool
+    {
+        try {
+            return $this->executer('DELETE FROM proposition WHERE id_proposition = :p', ['p' => $idProposition])->rowCount() === 1;
+        } catch (PDOException $e) {
             return false;
         }
     }
@@ -474,7 +638,7 @@ class GuildeC
     // Votes par proposition : [id_proposition => [['id_utilisateur', 'nom_affiche', 'reponse_vote', 'date_vote'], ...]]
     public function listVotes(): array
     {
-        $rows = $this->db->query(
+        $rows = $this->executer(
             'SELECT v.id_proposition, v.id_utilisateur, v.reponse_vote, v.date_vote, u.pseudo, u.prenom, u.nom
              FROM voter v JOIN utilisateur u ON u.id_utilisateur = v.id_utilisateur
              ORDER BY v.date_vote, v.id_utilisateur'
@@ -499,6 +663,36 @@ class GuildeC
         }
         $complet = trim(trim((string) $prenom) . ' ' . trim((string) $nom));
         return $complet !== '' ? $complet : 'membre';
+    }
+
+    /**
+     * Pastille d'un membre : sa photo de profil (table images) ou, sans photo, ses initiales.
+     * $ligne doit contenir id_utilisateur et nom_affiche ; $classe garde les classes de la pastille (avatar, avatar sm).
+     */
+    public static function avatar(array $ligne, string $classe = 'avatar'): string
+    {
+        static $photos = null;
+        if ($photos === null) {
+            $photos = [];
+            try {
+                $res = config::getConnexion()->query(
+                    'SELECT u.id_utilisateur, i.chemin FROM utilisateur u JOIN images i ON i.id_image = u.img_profil'
+                );
+                foreach ($res->fetchAll(PDO::FETCH_NUM) as [$id, $chemin]) {
+                    $photos[(int) $id] = (string) $chemin;
+                }
+            } catch (PDOException $e) {
+                error_log('Photos des membres : ' . $e->getMessage());
+            }
+        }
+        $classe = htmlspecialchars($classe, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $photo = $photos[(int) ($ligne['id_utilisateur'] ?? 0)] ?? '';
+        if ($photo !== '') {
+            return '<img class="' . $classe . ' avatar-photo" src="' . htmlspecialchars($photo, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+                . '" alt="" width="40" height="40" loading="lazy">';
+        }
+        return '<span class="' . $classe . '" aria-hidden="true">'
+            . htmlspecialchars(self::initiales((string) ($ligne['nom_affiche'] ?? '')), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</span>';
     }
 
     public static function initiales(string $texte): string

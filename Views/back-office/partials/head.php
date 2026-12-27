@@ -29,7 +29,7 @@ $currentPage = $currentPage ?? '';
     <title><?= htmlspecialchars($pageTitle ?? $title ?? 'YallaQuest', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></title>
 
     <!-- ========== All CSS files linkup ========= -->
-    <?php if ($currentPage === 'competences' || $currentPage === 'totems'): ?>
+    <?php if ($currentPage === 'competences' || $currentPage === 'totems' || $currentPage === 'rituels'): ?>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Playfair+Display&display=swap">
     <link rel="stylesheet" href="../../css/competences-admin.css?v=<?= (int) @filemtime(__DIR__ . '/../../css/competences-admin.css') ?>">
     <?php endif; ?>
@@ -50,8 +50,13 @@ $currentPage = $currentPage ?? '';
     <link rel="stylesheet" href="../../css/back-objectifs-styles.css">
     <?php endif; ?>
 
-    <?php if ($currentPage === 'guildes'): ?>
+    <?php if (in_array($currentPage, ['guildes', 'publications', 'signalements', 'statistiques-communaute'], true)): ?>
     <link rel="stylesheet" href="../../css/guilde.css">
+    <?php endif; ?>
+
+    <?php if ($currentPage === 'administrateurs'): ?>
+    <!-- Houssem : gestion des administrateurs (mêmes styles que la liste des aventuriers) -->
+    <link rel="stylesheet" href="../../css/utilisateurs-admin.css">
     <?php endif; ?>
 
     <?php if ($currentPage === 'utilisateurs'): ?>
@@ -70,17 +75,12 @@ $currentPage = $currentPage ?? '';
     <link rel="stylesheet" href="../../css/quetes.css">
     <?php endif; ?>
 
-    <?php if ($currentPage === 'publications' || $currentPage === 'signalements'): ?>
-    <link rel="stylesheet" href="../../css/communaute-base.css">
+    <?php if (in_array($currentPage, ['publications', 'signalements', 'statistiques-communaute'], true)): ?>
     <link rel="stylesheet" href="../../css/communaute-admin.css">
     <?php endif; ?>
   </head>
 
-  <?php if ($currentPage === 'publications' || $currentPage === 'signalements'): ?>
-  <body class="yq-community-page">
-  <?php else: ?>
   <body>
-  <?php endif; ?>
     <!-- ======== Preloader =========== -->
     <div id="preloader">
       <div class="spinner"></div>

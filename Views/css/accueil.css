@@ -1,0 +1,241 @@
+/* Accueil public (Views/front-office/pages/accueil.php).
+   Couleurs, polices et mesures : yq-tokens.css. Nuances par color-mix() uniquement. */
+
+.yq-ac { margin: 0; background: var(--ground); color: var(--text); font: 400 16px/1.5 var(--font); -webkit-font-smoothing: antialiased; }
+.yq-ac *, .yq-ac *::before, .yq-ac *::after { box-sizing: border-box; }
+.yq-ac main { overflow-x: clip; outline: 0; }
+:where(.yq-ac main) :where(h1, h2, h3, p, ul, ol, table) { margin: 0; }
+:where(.yq-ac) img { display: block; max-width: 100%; height: auto; }
+.yq-ac ::selection { background: var(--accent); color: var(--ground); }
+
+.yq-ac-cadre { width: min(var(--yq-shell), 100% - 2 * var(--yq-gutter)); margin-inline: auto; }
+.yq-ac-centre { text-align: center; }
+.yq-ac-masque { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.yq-ac-evitement { position: fixed; top: -80px; left: 16px; z-index: 950; padding: 12px 16px; border-radius: var(--yq-radius); background: var(--accent); color: var(--ground); font-weight: 600; }
+.yq-ac-evitement:focus { top: 14px; outline: 2px solid var(--accent); outline-offset: 3px; }
+.yq-ac main :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 2px; }
+
+/* Barre : transparente sur le héros, pleine dès le défilement. */
+.yq-ac .yq-community-navbar { margin-bottom: calc(-1 * var(--yq-nav-h)); }
+.yq-ac .yq-community-navbar:not([data-scrolled], [data-panneau], :has([open])) { background: transparent; }
+
+/* ---------- typographie ---------- */
+.yq-ac h1, .yq-ac h2, .yq-ac main h3 { font-family: var(--display); font-weight: 400; text-wrap: balance; }
+.yq-ac h1 { font-size: clamp(2.9rem, 8.4vw, 7.25rem); line-height: 1.04; letter-spacing: -.035em; }
+.yq-ac main h2 { font-size: clamp(2.6rem, 5.6vw, 4.75rem); line-height: 1.06; letter-spacing: -.035em; }
+.yq-ac main h3 { font-size: clamp(1.9rem, 2.8vw, 2.35rem); line-height: 1.12; letter-spacing: -.025em; }
+.yq-ac-etiquette { color: var(--text-soft); font: 600 15px/1.3 var(--cond); letter-spacing: .07em; text-transform: uppercase; }
+.yq-ac-intro { margin-top: 20px; color: var(--text-soft); font-size: 17px; }
+
+/* ---------- boutons, badges ---------- */
+.yq-ac-bouton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--accent);
+  border-radius: var(--yq-radius);
+  background: var(--accent);
+  color: var(--ground);
+  font: 600 15px/1.2 var(--font);
+  text-decoration: none;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+.yq-ac-bouton:hover { border-color: var(--pink); background: var(--pink); }
+.yq-ac-bouton:active { transform: translateY(1px); }
+.yq-ac-bouton-grand { min-height: 48px; padding: 0 24px; border-radius: 6px; font-size: 17px; }
+.yq-ac-bouton-contour { border-color: var(--muted); background: transparent; color: var(--text); }
+.yq-ac-bouton-contour:hover { border-color: var(--accent); background: transparent; color: var(--accent); }
+.yq-ac-lien { display: inline-flex; align-items: center; min-height: 44px; color: var(--text); font-weight: 500; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent) 60%, transparent); text-decoration-thickness: 1px; text-underline-offset: 6px; transition: color .15s ease; }
+.yq-ac-lien:hover { color: var(--accent); }
+.yq-ac-badge { display: inline-block; padding: 3px 6px; border: 1px solid var(--gold); border-radius: 2px; background: var(--gold); color: var(--ground); font: 600 14px/1 var(--cond); letter-spacing: .04em; text-transform: uppercase; }
+.yq-ac-badge-contour { background: transparent; color: var(--gold); }
+
+/* ---------- héros ---------- */
+.yq-ac-heros { position: relative; isolation: isolate; overflow: hidden; background: var(--ground); }
+.yq-ac-heros-fond {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: -2;
+  /* Illustration déjà sombre : pleine opacité, pleine largeur pour garder les deux mains dans le cadre. */
+  width: max(1100px, 100%);
+  max-width: none;
+  translate: -50% 0;
+  -webkit-mask-image: linear-gradient(to bottom, var(--ground) 72%, transparent 99%);
+  mask-image: linear-gradient(to bottom, var(--ground) 72%, transparent 99%);
+}
+.yq-ac-heros::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(40% 260px at 50% 330px, color-mix(in srgb, var(--ground) 55%, transparent), transparent),
+    linear-gradient(to bottom, color-mix(in srgb, var(--ground) 70%, transparent), transparent 160px, transparent 60%, var(--ground));
+  content: "";
+}
+.yq-ac-heros-texte { padding-top: calc(var(--yq-nav-h) + clamp(56px, 9vw, 112px)); text-align: center; }
+.yq-ac h1 span { display: block; }
+.yq-ac-chapo { max-width: 34em; margin: 24px auto 0; font-size: clamp(17px, 1.4vw, 19px); font-weight: 500; text-wrap: balance; }
+.yq-ac-actions { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 32px; }
+.yq-ac-scene-zone { margin-top: clamp(36px, 4.5vw, 56px); }
+
+/* Fenêtre de navigateur autour des captures. */
+.yq-ac-fenetre { overflow: hidden; border: 3px solid var(--accent); border-radius: 16px; background: var(--night); }
+.yq-ac-scene-zone .yq-ac-fenetre { border-bottom: 0; border-radius: 16px 16px 0 0; }
+.yq-ac-fenetre-onglets { display: flex; align-items: flex-end; gap: 8px; height: 44px; padding: 0 14px; background: var(--raised); }
+.yq-ac-fenetre-onglets i { align-self: center; width: 11px; height: 11px; border-radius: 50%; background: var(--rose); }
+.yq-ac-fenetre-onglets i:nth-child(2) { background: var(--gold); }
+.yq-ac-fenetre-onglets i:nth-child(3) { margin-right: 14px; background: var(--sage); }
+.yq-ac-fenetre-onglets :is(button, span) { height: 36px; padding: 0 18px; border: 0; border-radius: 8px 8px 0 0; background: transparent; color: var(--muted); font: 500 14px/36px var(--font); white-space: nowrap; }
+.yq-ac-fenetre-onglets button { cursor: pointer; transition: color .15s ease; }
+.yq-ac-fenetre-onglets button:hover { color: var(--text); }
+.yq-ac-fenetre-onglets :is([aria-selected="true"], span) { background: var(--ground); color: var(--text); }
+.yq-ac-fenetre-onglets button:focus-visible { outline-offset: -3px !important; }
+.yq-ac-fenetre-vues img { width: 100%; }
+
+/* ---------- sections ---------- */
+.yq-ac-section { position: relative; padding-block: clamp(80px, 10vw, 140px); }
+.yq-ac-modules { background: var(--night); padding-top: clamp(96px, 12vw, 180px); }
+.yq-ac-modules-grille { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 40px; margin-top: 56px; }
+.yq-ac-module { position: relative; display: grid; grid-row: span 4; grid-template-rows: subgrid; margin-bottom: 88px; }
+.yq-ac-module:nth-last-child(-n + 3) { margin-bottom: 0; }
+.yq-ac-module h3 { margin-top: 10px; }
+.yq-ac-module h3 a { color: inherit; text-decoration: none; }
+.yq-ac-module h3 a::after { position: absolute; inset: 0; z-index: 1; content: ""; }
+.yq-ac-module h3 a:focus-visible { outline: 0; }
+.yq-ac-module:has(a:focus-visible) { outline: 2px solid var(--accent); outline-offset: 10px; border-radius: 2px; }
+.yq-ac-module-texte { margin-top: 14px; color: var(--text-soft); }
+.yq-ac-module-image { align-self: start; margin-top: 24px; overflow: hidden; border-radius: 3px; background: var(--accent); }
+.yq-ac-module-image img { width: 100%; transition: transform .7s var(--yq-ease); }
+.yq-ac-module:hover h3 { color: var(--accent); }
+.yq-ac-module:hover img { transform: scale(1.045); }
+
+/* ---------- niveaux ---------- */
+.yq-ac-niveaux { background: var(--night); padding-top: 0; }
+.yq-ac-puces { display: flex; gap: 10px; margin-bottom: 28px; padding: 0; list-style: none; }
+.yq-ac-puces li { padding: 3px 6px; border: 1px solid var(--accent); border-radius: 1px; color: var(--accent); font: 600 15px/1 var(--cond); letter-spacing: .02em; text-transform: uppercase; }
+/* Les trois arches : l'image entière, sans recadrage (ses bords sombres se fondent dans la section). */
+.yq-ac-bandeau { margin: 24px 0; overflow: hidden; border-radius: 3px; background: var(--night); }
+.yq-ac-bandeau img { width: 100%; height: auto; }
+.yq-ac-choix { display: none; }
+.yq-ac-tableau { overflow-x: auto; }
+.yq-ac-tableau table { width: 100%; min-width: 640px; border-collapse: collapse; table-layout: fixed; font-size: 15px; line-height: 1.4; text-align: left; }
+.yq-ac-tableau :is(th, td) { padding: 10px 14px; font-weight: 400; vertical-align: middle; }
+.yq-ac-tableau :is(th, td):first-child { width: 31%; padding-left: 0; }
+.yq-ac-tableau thead th { height: 48px; font-weight: 600; }
+.yq-ac-tableau thead .yq-ac-badge { margin-left: 8px; }
+.yq-ac-tableau small { display: block; color: var(--muted); font-size: 14px; }
+.yq-ac-tableau tbody tr:last-child td { padding-block: 14px 18px; }
+.yq-ac-tableau .yq-ac-populaire { background: var(--accent-track); }
+
+/* ---------- espaces ---------- */
+.yq-ac-espaces { overflow: hidden; background: var(--ground); }
+.yq-ac-espaces-grille { display: grid; grid-template-columns: minmax(0, 372px) minmax(0, 1fr); gap: clamp(40px, 8vw, 110px); align-items: start; margin-top: clamp(48px, 6vw, 72px); }
+.yq-ac-espaces-liste { display: grid; gap: 56px; }
+.yq-ac-espaces-liste article { transition: opacity .3s ease; }
+.yq-ac-espaces-liste h3 { margin-top: 12px; }
+.yq-ac-espaces-liste .yq-ac-badge { margin-top: 18px; }
+.yq-ac-espaces-liste h3 + p { margin-top: 10px; color: var(--text-soft); }
+.yq-ac-espaces-liste .yq-ac-bouton { margin-top: 22px; }
+.yq-ac-espaces-liste .yq-ac-note { margin-top: 14px; color: var(--muted); font-size: 14px; }
+.yq-ac-espaces-scene { position: sticky; top: calc(var(--yq-nav-h) + 28px); }
+/* La fenêtre sort du cadre à droite, comme un écran plus large que la page. */
+.yq-ac-espaces-scene .yq-ac-fenetre { width: 1100px; }
+.yq-ac-fondu { display: grid; }
+.yq-ac-fondu img { grid-area: 1 / 1; opacity: 0; visibility: hidden; transition: opacity .45s ease, visibility 0s .45s; }
+.yq-ac-fondu img.est-actif { opacity: 1; visibility: visible; transition: opacity .45s ease; }
+.yq-ac-fondu img:last-child { margin-left: min(0px, 50vw - 1042px); }
+.yq-ac-dialogue { display: grid; gap: 10px; margin-top: 18px; font-size: 15px; }
+.yq-ac-bulle { max-width: 94%; padding: 12px 16px; border-radius: 12px 12px 12px 3px; background: var(--raised); color: var(--text-soft); }
+.yq-ac-bulle-moi { justify-self: end; border-radius: 12px 12px 3px; background: var(--accent); color: var(--ground); font-weight: 500; }
+.yq-ac-bulle ol { margin-top: 8px; padding-left: 20px; }
+.yq-ac-bulle li + li { margin-top: 4px; }
+.yq-ac-bulle li::marker { color: var(--accent); }
+.yq-ac-dialogue + .yq-ac-lien { margin-top: 10px; }
+
+/* ---------- questions ---------- */
+.yq-ac-faq { overflow: hidden; background: var(--night); }
+.yq-ac-faq-filigrane { position: absolute; top: -.18em; left: 50%; color: color-mix(in srgb, var(--text) 4%, transparent); font: 400 clamp(90px, 22vw, 300px)/1 var(--display); letter-spacing: -.04em; white-space: nowrap; translate: -50% 0; pointer-events: none; user-select: none; }
+.yq-ac-faq-cadre { position: relative; width: min(720px, 100% - 2 * var(--yq-gutter)); margin-inline: auto; }
+.yq-ac-faq-entete { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 40px; }
+.yq-ac-faq-entete .yq-ac-lien { font: 600 16px/1 var(--cond); letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; }
+.yq-ac-faq details { border-top: 1px dotted color-mix(in srgb, var(--accent) 70%, transparent); interpolate-size: allow-keywords; }
+.yq-ac-faq details:last-child { border-bottom: 1px dotted color-mix(in srgb, var(--accent) 70%, transparent); }
+.yq-ac-faq details::details-content { height: 0; overflow: clip; transition: height .35s var(--yq-ease), content-visibility .35s allow-discrete; }
+.yq-ac-faq details[open]::details-content { height: auto; }
+.yq-ac-faq summary { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 78px; padding: 16px 0; color: var(--accent); cursor: pointer; list-style: none; transition: color .15s ease; }
+.yq-ac-faq summary::-webkit-details-marker { display: none; }
+.yq-ac-faq summary:hover { color: var(--pink); }
+.yq-ac-faq summary h3 { font: 400 clamp(19px, 2vw, 21px)/1.3 var(--font); letter-spacing: -.01em; }
+.yq-ac-faq summary i { position: relative; flex: none; width: 12px; height: 12px; margin-right: 2px; }
+.yq-ac-faq summary i::before, .yq-ac-faq summary i::after { position: absolute; top: 5px; left: 0; width: 12px; height: 1.5px; background: currentColor; content: ""; transition: transform .3s var(--yq-ease); }
+.yq-ac-faq summary i::after { transform: rotate(90deg); }
+.yq-ac-faq details[open] summary i::after { transform: none; }
+.yq-ac-faq details p { padding: 0 48px 32px 0; color: var(--text-soft); font-size: 17px; line-height: 1.55; }
+
+/* ---------- image finale, fondue dans le pied de page ---------- */
+/* L'image sort du fond des questions (haut) et se dissout dans l'aplat lilas du pied de page (bas) :
+   le cadre reprend ces deux couleurs, la parallaxe ne découvre donc jamais de bord. */
+.yq-ac-final { height: clamp(320px, 50vw, 720px); overflow: hidden; background: linear-gradient(var(--night) 50%, var(--accent) 50%); }
+.yq-ac-final img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 10%;
+  /* Haut : l'image sort du fond sombre des questions. Bas : elle finit déjà sur le lilas du pied de page. */
+  -webkit-mask-image: linear-gradient(transparent, var(--ground) 22%);
+  mask-image: linear-gradient(transparent, var(--ground) 22%);
+}
+.yq-ac .yq-front-footer-inner { padding-top: 0; }
+/* Accueil : pas de filigrane gris, le mot YallaQuest de l'image suffit. */
+.yq-ac .yq-front-footer-filigrane { display: none; }
+
+
+/* ---------- largeurs ---------- */
+@media (max-width: 1024px) {
+  .yq-ac-modules-grille { column-gap: 28px; }
+  /* La capture de l'assistant est calée à droite : sa fenêtre de discussion reste visible. */
+  .yq-ac-fondu img:last-child { margin-left: min(0px, 92vw - 1520px); }
+}
+@media (max-width: 860px) {
+  .yq-ac-modules-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .yq-ac-module:nth-last-child(3) { margin-bottom: 88px; }
+  .yq-ac-fondu img:last-child { margin-left: 0; }
+  .yq-ac-espaces-grille { grid-template-columns: minmax(0, 1fr); }
+  .yq-ac-espaces-scene { position: static; }
+  .yq-ac-espaces-scene .yq-ac-fenetre { width: auto; }
+
+  /* Tableau : une difficulté à la fois, choisie par les boutons (script accueil.js). */
+  .yq-js .yq-ac-choix { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 4px; margin-bottom: 12px; }
+  .yq-ac-choix button { min-height: 44px; border: 0; border-radius: var(--yq-radius); background: transparent; color: var(--text); font: 500 15px/1 var(--font); cursor: pointer; }
+  .yq-ac-choix button[aria-pressed="true"] { background: var(--accent); color: var(--ground); }
+  .yq-js .yq-ac-tableau table { min-width: 0; }
+  .yq-js .yq-ac-tableau :is(th, td):first-child { width: 50%; }
+  .yq-js .yq-ac-tableau .yq-ac-populaire { background: transparent; }
+  .yq-js table[data-niveau="0"] [data-col]:not([data-col="0"]),
+  .yq-js table[data-niveau="1"] [data-col]:not([data-col="1"]),
+  .yq-js table[data-niveau="2"] [data-col]:not([data-col="2"]) { display: none; }
+}
+@media (max-width: 600px) {
+  .yq-ac-heros-fond { width: 900px; }
+  /* Mobile : bandeau de hauteur fixe, l'image recadrée autour du chat. */
+  .yq-ac-final { height: 400px; }
+  /* Mobile : le chat est à droite de l'image, on recadre autour de lui. */
+  .yq-ac-final img { width: 760px; max-width: none; height: auto; margin-left: calc(50% - 500px); }
+  .yq-ac-modules-grille { grid-template-columns: minmax(0, 1fr); }
+  .yq-ac-module:not(:last-child) { margin-bottom: 72px; }
+  .yq-ac-fenetre { border-width: 2px; border-radius: 10px; }
+  .yq-ac-scene-zone .yq-ac-fenetre { border-radius: 10px 10px 0 0; }
+  .yq-ac-fenetre-onglets { gap: 5px; height: 40px; padding: 0 8px; }
+  .yq-ac-fenetre-onglets i { width: 7px; height: 7px; }
+  .yq-ac-fenetre-onglets i:nth-child(3) { margin-right: 4px; }
+  .yq-ac-fenetre-onglets :is(button, span) { padding: 0 10px; font-size: 13px; }
+  .yq-ac-faq details p { padding-right: 0; }
+  .yq-ac-faq-entete { align-items: flex-end; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yq-ac main *, .yq-ac main *::before, .yq-ac main *::after, .yq-ac main details::details-content { transition: none !important; animation: none !important; }
+}

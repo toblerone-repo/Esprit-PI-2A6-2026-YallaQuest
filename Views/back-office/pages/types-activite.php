@@ -53,7 +53,6 @@ require_once __DIR__ . '/../partials/head.php';
 
   <div class="journal-entete-page">
     <div>
-      <p class="journal-sous-titre">Journal d'activité</p>
       <h1>Types d'activité</h1>
     </div>
     <a class="journal-bouton journal-principal" href="#formulaire">+ Nouveau type</a>

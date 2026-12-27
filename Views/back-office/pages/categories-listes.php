@@ -136,7 +136,7 @@ require_once __DIR__ . '/../partials/head.php';
         </div>
 
 
-        <h2 id="liste-categorie-titre">Catégories de quêtes</h2>
+        <h1 id="liste-categorie-titre">Catégories de quêtes</h1>
         <div class="container">
 
             <form action="categories-listes.php" method="get" id="form-recherche-categories" novalidate>
@@ -181,11 +181,11 @@ require_once __DIR__ . '/../partials/head.php';
                         . "<td>" . $categorie['nb_quetes'] . "</td>"
                         . "<td class='cellule-actions'>"
                         . "<div class='actions-boutons'>"
-                        . "<button data-id='{$id_categorie}' type='button' class='action-btn mod-categorie-btn' aria-label='Modifier la catégorie'> <i class='fa-solid fa-pen'></i></button>"
+                        . "<button data-id='{$id_categorie}' type='button' class='action-btn mod-categorie-btn' aria-label='Modifier la catégorie'>Modifier</button>"
                         . "<form action='categories-listes.php' method='POST'>"
                         . "<input type='hidden' name='id_categorie' value='{$id_categorie}'>"
                         . "<input type='hidden' name='csrf_token' value='{$jeton}'>"
-                        . "<button name='supprimer' value='1' data-id='{$id_categorie}' type='submit' class='action-btn supp-categorie-btn' aria-label='Supprimer la catégorie'><i class='fa-solid fa-trash'></i> </button>"
+                        . "<button name='supprimer' value='1' data-id='{$id_categorie}' type='submit' class='action-btn supp-categorie-btn' aria-label='Supprimer la catégorie'>Supprimer</button>"
                         . "</form>"
                         . "</div>"
                         . "</td>"

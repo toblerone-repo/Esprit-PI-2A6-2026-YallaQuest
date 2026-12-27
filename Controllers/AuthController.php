@@ -54,7 +54,7 @@ declare(strict_types=1);
  *
  * Le CSRF ne verifie pas les droits : chaque action doit aussi verifier
  * l'utilisateur connecte et ses autorisations dans le module concerne.
- * Les en-tetes HTTP de securite sont deja declares dans index.php.
+ * Les en-tetes HTTP de securite sont envoyes par Controllers/securite.php (inclus ici).
  * Les methodes d'authentification de ce controleur restent a integrer dans leur lot.
  */
 
@@ -63,8 +63,13 @@ declare(strict_types=1);
    Le modèle (Models/utilisateur.php) ne fait que porter les données.
    Utilisé par le routeur index.php (actions login, logout, dashboard). */
 
+require_once __DIR__ . '/securite.php';
+require_once __DIR__ . '/langue.php';   // Langue du site (français / anglais), choisie dans « Mon profil »
 include_once __DIR__ . '/../config.php';
 include_once __DIR__ . '/../Models/utilisateur.php';
+// Intégration : fichiers privés de Dorra (voir configPrivee.php) et envoi d'e-mails de Darine (mailer.php).
+require_once __DIR__ . '/configPrivee.php';
+require_once __DIR__ . '/mailer.php';
 
 class AuthController
 {
@@ -169,8 +174,33 @@ class AuthController
 
         return [];
     }
-    //Dorra: Authentification après reconnaissance faciale et après la deuxième vérification
-    private function completeAuthentication(Utilisateur $user)
+    // Dorra : authentification en attente de la deuxième vérification (réutilisée par OAuthController)
+    public function beginPendingAuthentication(Utilisateur $user): void
+    {
+        unset(
+            $_SESSION['pending_user_id'],
+            $_SESSION['email_verification'],
+            $_SESSION['email_last_send'],
+            $_SESSION['email_send_count'],
+            $_SESSION['email_message'],
+            $_SESSION['totp_setup'],
+            $_SESSION['totp_setup_message'],
+            $_SESSION['totp_login_attempts'],
+            $_SESSION['totp_login_message'],
+            $_SESSION['totp_disable_attempts'],
+            $_SESSION['totp_security_message'],
+            $_SESSION['face_message'],
+            $_SESSION['face_security_message']
+        );
+
+        session_regenerate_id(true);
+        $_SESSION['pending_user_id'] = $user->getId();
+        $_SESSION['last_activity'] = time();
+        unset($_SESSION['csrf_token']);
+    }
+
+    //Dorra: Authentification après reconnaissance faciale, deuxième vérification ou OAuth
+    public function completeAuthentication(Utilisateur $user)
     {
         session_regenerate_id(true);
         $_SESSION['user_id']       = $user->getId();
@@ -218,32 +248,14 @@ class AuthController
 
     //Dorra: Send the verification code through Gmail SMTP
 
+    // Intégration : même envoi que le mot de passe oublié (Controllers/mailer.php) : Gmail avec
+    // yallaquest-mail.php, sinon simulation (le message est écrit dans le journal local, rien n'est envoyé).
     private function sendEmailCode(string $email, string $code)
     {
-        if (!is_readable(__DIR__ . '/../vendor/autoload.php') || !is_readable('C:/xampp/yallaquest-mail.php')) {
-            return false;
-        }
-
         try {
-            require_once __DIR__ . '/../vendor/autoload.php';
-            $configMail = require 'C://xampp/yallaquest-mail.php';
-
-            $mail = new \PHPMailer\PHPMailer\PHPMailer(true);
-
-            $mail->isSMTP();
-            $mail->Host = 'smtp.gmail.com';
-            $mail->SMTPAuth = true;
-            $mail->Username = $configMail['email'];
-            $mail->Password = str_replace(' ', '', $configMail['password']);
-            $mail->SMTPSecure = \PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_STARTTLS;
-
-            $mail->Port = 587;
-            $mail->CharSet = 'UTF-8';
-            $mail->setFrom($configMail['email'], 'YallaQuest');
-            $mail->addAddress($email);
-            $mail->Subject = 'YallaQuest - Vérification de connnection';
-            $mail->Body = 'Votre code de vérification est : ' . $code;
-            return $mail->send();
+            Mailer::envoyer($email, 'YallaQuest - Vérification de connexion', 'Votre code de vérification est : ' . $code
+                . "\n\nIl est valable 5 minutes. Si vous n'êtes pas à l'origine de cette connexion, changez votre mot de passe.");
+            return true;
         } catch (Throwable) {
             error_log('YallaQuest: email verification could not be sent.');
 
@@ -376,12 +388,20 @@ class AuthController
     {
         if (
             !extension_loaded('sodium') ||
+<<<<<<< HEAD
             !is_readable('C:/xampp/yallaquest-totp.php')
+=======
+            ConfigPrivee::chemin('yallaquest-totp.php') === null
+>>>>>>> origin/main
         ) {
             throw new \RuntimeException('TOTP configuration unavailable.');
         }
 
+<<<<<<< HEAD
         $key = require 'C:/xampp/yallaquest-totp.php';
+=======
+        $key = ConfigPrivee::lire('yallaquest-totp.php');
+>>>>>>> origin/main
 
         if (!is_string($key) || !preg_match('/^[a-fA-F0-9]{64}$/D', $key)) {
             throw new \RuntimeException('Invalid TOTP encryption key.');
@@ -404,6 +424,20 @@ class AuthController
     }
 
 
+<<<<<<< HEAD
+=======
+    // Intégration : bibliothèques Composer (otphp, php-qrcode). Sans « composer install », une exception
+    // (attrapée par l'appelant) au lieu d'une erreur fatale.
+    private static function chargerDependances(): void
+    {
+        $autoload = __DIR__ . '/../vendor/autoload.php';
+        if (!is_readable($autoload)) {
+            throw new \RuntimeException('Composer dependencies missing.');
+        }
+        require_once $autoload;
+    }
+
+>>>>>>> origin/main
     // Dorra: Vérifier si Microsoft Authenticator est configuré pour l’utilisateur
     public function isAuthenticatorEnabled(int $userId): bool
     {
@@ -438,7 +472,7 @@ class AuthController
         }
 
         try {
-            require_once __DIR__ . '/../vendor/autoload.php';
+            self::chargerDependances();
 
             $this->getTotpEncryptionKey();
 
@@ -543,7 +577,7 @@ class AuthController
         }
 
         try {
-            require_once __DIR__ . '/../vendor/autoload.php';
+            self::chargerDependances();
 
             $totp = \OTPHP\TOTP::createFromSecret($setup['secret']);
 
@@ -621,7 +655,7 @@ class AuthController
         }
 
         try {
-            require_once __DIR__ . '/../vendor/autoload.php';
+            self::chargerDependances();
 
             $stmt = $this->db->prepare(
                 "SELECT totp_secret, totp_last_step FROM utilisateur
@@ -750,10 +784,10 @@ class AuthController
     private function getFaceConfig(): array
     {
         if (!extension_loaded('curl') || !extension_loaded('fileinfo') ||
-            !is_readable('C:/xampp/yallaquest-face.php')) {
+            ConfigPrivee::chemin('yallaquest-face.php') === null) {
             throw new \RuntimeException('Face configuration unavailable.');
         }
-        $config = require 'C:/xampp/yallaquest-face.php';
+        $config = ConfigPrivee::lire('yallaquest-face.php');
         if (!is_array($config) || !is_string($config['token'] ?? null) ||
             !preg_match('/\A[A-Za-z0-9_-]{16,256}\z/', $config['token']) ||
             !is_string($config['collection'] ?? null) ||
@@ -935,7 +969,11 @@ class AuthController
     {
         self::requireAuth();
         $userId = (int) $_SESSION['user_id'];
+<<<<<<< HEAD
         if (!in_array($_SESSION['role'] ?? '', ['user', 'admin'], true)) {
+=======
+        if (!in_array($_SESSION['role'] ?? '', Utilisateur::ROLES, true)) {
+>>>>>>> origin/main
             return 'Configuration réservée aux comptes membres et administrateurs.';
         }
         if (($post['consentement_facial'] ?? null) !== '1') {
@@ -975,7 +1013,11 @@ class AuthController
             $safeToCleanup = true;
             $stmt = $this->db->prepare("UPDATE utilisateur SET face_id = :face
                 WHERE id_utilisateur = :id AND face_id IS NULL
+<<<<<<< HEAD
                 AND role IN ('user', 'admin') AND (statut IS NULL OR statut <> 'bloque')");
+=======
+                AND role IN ('user', 'admin', 'super_admin') AND (statut IS NULL OR statut <> 'bloque')");
+>>>>>>> origin/main
             $stmt->execute(['face' => $newId, 'id' => $userId]);
             if ($stmt->rowCount() !== 1) {
                 throw new \RuntimeException('Enrollment not saved.');
@@ -1040,13 +1082,13 @@ class AuthController
                 return 'Vérification faciale impossible.';
             }
             $stmt = $this->db->prepare("SELECT id_utilisateur FROM utilisateur
-                WHERE face_id = :face AND role IN ('user', 'admin')
+                WHERE face_id = :face AND role IN ('user', 'admin', 'super_admin')
                 AND (statut IS NULL OR statut <> 'bloque') LIMIT 1");
             $stmt->execute(['face' => $faceId]);
             $id = $stmt->fetchColumn();
             $user = $id === false ? null : $this->findById((int) $id);
             if (!$user || $user->getStatut() === 'bloque' ||
-                !in_array($user->getRole(), ['user', 'admin'], true) ||
+                !in_array($user->getRole(), Utilisateur::ROLES, true) ||
                 $this->getFaceId((int) $id) !== $faceId) {
                 return 'Vérification faciale impossible.';
             }
@@ -1128,6 +1170,144 @@ class AuthController
     }
 
     // ==============================================================
+    // MOT DE PASSE OUBLIÉ
+    // ==============================================================
+    // Darine : lien envoyé par e-mail, valable 30 minutes et une seule fois.
+    // Table reinitialisation_mdp (yalla_quest.sql ; mise_a_niveau_base.sql pour une base existante) : seul le SHA-256 du jeton est stocké.
+    private const RESET_DUREE_MINUTES = 30;
+    private const RESET_MAX_DEMANDES = 3;        // demandes par compte…
+    private const RESET_FENETRE_MINUTES = 15;    // …sur cette période (contre l'envoi massif d'e-mails)
+
+    // Renvoie les erreurs de saisie ; tableau vide = afficher le message générique
+    // (« si un compte existe… »), que le compte existe ou non.
+    public function demanderReinitialisation(array $post): array
+    {
+        if (!self::verifyCsrfToken($post['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null)) {
+            return ['Jeton de sécurité invalide. Rechargez la page.'];
+        }
+        $email = is_string($post['email'] ?? null) ? trim($post['email']) : '';
+        if ($email === '') {
+            return ['Saisis ton e-mail.'];
+        }
+        if (filter_var($email, FILTER_VALIDATE_EMAIL) === false || mb_strlen($email) > 254) {
+            return ["L'adresse e-mail n'est pas valide."];
+        }
+
+        $user = $this->findByEmail($email);
+        if (!$user || $user->getStatut() === 'bloque') {
+            return [];   // même réponse : on ne révèle pas si l'e-mail a un compte
+        }
+
+        $stmt = $this->db->prepare('SELECT COUNT(*) FROM reinitialisation_mdp
+            WHERE id_utilisateur = :id AND cree_at > NOW() - INTERVAL ' . self::RESET_FENETRE_MINUTES . ' MINUTE');
+        $stmt->execute(['id' => $user->getId()]);
+        if ((int) $stmt->fetchColumn() >= self::RESET_MAX_DEMANDES) {
+            return [];   // trop de demandes récentes : rien n'est envoyé, réponse identique
+        }
+
+        $token = bin2hex(random_bytes(32));
+        $this->db->beginTransaction();
+        try {
+            // Un seul lien valable à la fois : les anciens sont annulés.
+            $this->db->prepare('UPDATE reinitialisation_mdp SET utilise_at = NOW()
+                WHERE id_utilisateur = :id AND utilise_at IS NULL')->execute(['id' => $user->getId()]);
+            $this->db->prepare('INSERT INTO reinitialisation_mdp (id_utilisateur, token_hash, expire_at)
+                VALUES (:id, :hash, NOW() + INTERVAL ' . self::RESET_DUREE_MINUTES . ' MINUTE)')
+                ->execute(['id' => $user->getId(), 'hash' => hash('sha256', $token)]);
+            $this->db->commit();
+        } catch (Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+
+        $lien = self::urlSite() . '/index.php?action=reset&token=' . $token;
+        $corps = 'Bonjour ' . $user->getPrenom() . ",\n\n"
+            . "Tu as demandé à réinitialiser ton mot de passe YallaQuest.\n"
+            . "Ouvre ce lien pour en choisir un nouveau (valable " . self::RESET_DUREE_MINUTES . " minutes, une seule fois) :\n\n"
+            . $lien . "\n\n"
+            . "Si tu n'es pas à l'origine de cette demande, ignore cet e-mail : ton mot de passe ne change pas.\n\n"
+            . "L’équipe YallaQuest";
+        try {
+            Mailer::envoyer($user->getEmail(), 'Réinitialisation de ton mot de passe YallaQuest', $corps);
+        } catch (Throwable $e) {
+            error_log('Mot de passe oublié, envoi impossible : ' . $e->getMessage());
+        }
+        return [];
+    }
+
+    // Identifiant du compte si le jeton est valable (non expiré, non utilisé, compte actif), sinon null.
+    public function verifierTokenReinitialisation($token, bool $verrouiller = false): ?int
+    {
+        if (!is_string($token) || !preg_match('/^[a-f0-9]{64}$/', $token)) {
+            return null;
+        }
+        $stmt = $this->db->prepare('SELECT r.id_utilisateur FROM reinitialisation_mdp r
+            JOIN utilisateur u ON u.id_utilisateur = r.id_utilisateur
+            WHERE r.token_hash = :hash AND r.utilise_at IS NULL AND r.expire_at > NOW() AND u.statut = \'actif\'
+            LIMIT 1' . ($verrouiller ? ' FOR UPDATE' : ''));
+        $stmt->execute(['hash' => hash('sha256', $token)]);
+        $id = $stmt->fetchColumn();
+        return $id === false ? null : (int) $id;
+    }
+
+    // Enregistre le nouveau mot de passe. Renvoie les erreurs ; tableau vide = réussite.
+    public function reinitialiserMotDePasse(array $post): array
+    {
+        if (!self::verifyCsrfToken($post['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null)) {
+            return ['Jeton de sécurité invalide. Rechargez la page.'];
+        }
+        $token = $post['token'] ?? null;
+        $mdp = $post['mot_de_passe'] ?? null;
+        $confirmation = $post['confirmer_mot_de_passe'] ?? null;
+        if (!is_string($mdp) || !is_string($confirmation)) {
+            return ['Données invalides.'];
+        }
+        // Même règle que l'inscription côté navigateur (Views/js/regex.js, motDePasse).
+        if (!preg_match('/^(?=.*[A-Za-z])(?=.*\d).{8,64}$/u', $mdp)) {
+            return ['Le mot de passe doit contenir 8 caractères au moins, dont une lettre et un chiffre.'];
+        }
+        if ($mdp !== $confirmation) {
+            return ['Les mots de passe ne correspondent pas.'];
+        }
+
+        $this->db->beginTransaction();
+        try {
+            $id = $this->verifierTokenReinitialisation($token, true);   // verrou : un lien ne sert qu'une fois
+            if ($id === null) {
+                $this->db->rollBack();
+                return ["Ce lien n'est plus valable. Fais une nouvelle demande."];
+            }
+            $this->db->prepare('UPDATE utilisateur SET mot_de_passe_hash = :mp WHERE id_utilisateur = :id')
+                ->execute(['mp' => password_hash($mdp, PASSWORD_DEFAULT), 'id' => $id]);
+            $this->db->prepare('UPDATE reinitialisation_mdp SET utilise_at = NOW()
+                WHERE id_utilisateur = :id AND utilise_at IS NULL')->execute(['id' => $id]);
+            $this->db->commit();
+        } catch (Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+        return [];
+    }
+
+    // Adresse du site pour les liens envoyés par e-mail. On ne fait pas confiance à l'en-tête Host
+    // (un attaquant pourrait faire pointer le lien vers son propre site) : YQ_URL_SITE si elle est
+    // définie, sinon localhost / 127.0.0.1 / *.localhost seulement.
+    private static function urlSite(): string
+    {
+        $url = getenv('YQ_URL_SITE');
+        if (is_string($url) && $url !== '') {
+            return rtrim($url, '/');
+        }
+        $hote = (string) ($_SERVER['HTTP_HOST'] ?? '');
+        // Intégration : *.localhost (ex. yallaquest.localhost:8080) désigne toujours la machine locale.
+        if (!preg_match('/^(localhost|127\.0\.0\.1|[a-z0-9-]+\.localhost)(:\d{1,5})?$/i', $hote)) {
+            $hote = 'localhost';
+        }
+        $https = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+        return ($https ? 'https' : 'http') . '://' . $hote . self::basePath();
+    }
+
+    // ==============================================================
     // USER SPACE (frontoffice)
     // ==============================================================
     // Amine : récupération du compte
@@ -1187,9 +1367,16 @@ class AuthController
     }
 
     // Intégration : rôle de la session
+    // Houssem : le super-admin a aussi les droits « admin » (Utilisateur::roleInclut).
     public static function hasRole(string $role): bool
     {
-        return self::isAuthenticated() && ($_SESSION['role'] ?? '') === $role;
+        return self::isAuthenticated() && Utilisateur::roleInclut((string) ($_SESSION['role'] ?? ''), $role);
+    }
+
+    // Houssem : vrai pour admin et super-admin (redirections vers le back-office).
+    public static function estRoleAdministration(string $role): bool
+    {
+        return in_array($role, Utilisateur::ROLES_ADMINISTRATION, true);
     }
 
     // Intégration : protection des pages back-office

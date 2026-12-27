@@ -11,7 +11,7 @@ if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELE
 }
 AuthController::requireRole('admin');
 
-/* [DARINE · CRUD COMPÉTENCE] Create (comme addcategorie.php du cours) :
+/* [DARINE · CRUD COMPÉTENCE] Create : formulaire d'ajout d'une compétence, avec
    contrôle de saisie, création de l'objet Competence, appel du contrôleur,
    puis retour à la liste. */
 
@@ -61,7 +61,6 @@ require_once __DIR__ . '/../partials/head.php';
 
   <div class="competences-admin-entete">
     <div>
-      <p class="competences-admin-sur-titre">Compétences et XP</p>
       <h1>Nouvelle compétence</h1>
     </div>
     <a class="competences-admin-bouton" href="competences.php">← Retour à la liste</a>
@@ -83,7 +82,7 @@ require_once __DIR__ . '/../partials/head.php';
         </div>
         <div class="competences-admin-champ">
           <label for="pourcentage">Objectif : part de l'XP à viser (%)</label>
-          <input type="number" id="pourcentage" name="pourcentage" data-regex="pourcentage" min="0" max="100" required placeholder="Ex : 20" value="<?= $valeur('pourcentage') ?>">
+          <input type="number" id="pourcentage" name="pourcentage" data-regex="pourcentage" min="1" max="100" required placeholder="Ex : 20" value="<?= $valeur('pourcentage') ?>">
           <?= $erreur('pourcentage') ?>
         </div>
         <div class="competences-admin-champ">

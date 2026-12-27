@@ -16,8 +16,8 @@ if (!defined('YQ_SESSION_DUREE')) {
 }
 // Intégration : seule une session CONNECTÉE expire. Un visiteur (page de connexion, inscription)
 // garde sa session et donc son jeton CSRF, même s'il met plus longtemps que la durée à remplir le formulaire.
-//L'utilisateur partiellement authentifié garde également sa session
-if ((isset($_SESSION['last_activity'], $_SESSION['user_id']) || isset($_SESSION['pending_user_id'])) && time() - $_SESSION['last_activity'] > $sessionLifetime) {
+// Dorra : une connexion en attente de la deuxième vérification expire de la même façon.
+if ((isset($_SESSION['user_id']) || isset($_SESSION['pending_user_id'])) && time() - (int) ($_SESSION['last_activity'] ?? 0) > $sessionLifetime) {
     $_SESSION = [];
     session_destroy();
     session_start();
@@ -25,7 +25,7 @@ if ((isset($_SESSION['last_activity'], $_SESSION['user_id']) || isset($_SESSION[
     $_SESSION['last_activity'] = time();
     // Un formulaire envoyé après l'expiration porte l'ancien jeton : au lieu de « Jeton de sécurité
     // invalide », on renvoie vers la connexion avec le message d'inactivité.
-    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET' && !headers_sent()) {
+    if (empty($sessionResponseJson) && ($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET' && !headers_sent()) {
         $yqScript = str_replace('\\', '/', (string) ($_SERVER['SCRIPT_NAME'] ?? '/index.php'));
         $yqViews = strpos($yqScript, '/Views/');
         $yqBase = rtrim($yqViews === false ? dirname($yqScript) : substr($yqScript, 0, $yqViews), '/.');

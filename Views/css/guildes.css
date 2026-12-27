@@ -1,0 +1,448 @@
+/* Guildes · page Views/front-office/pages/guildes.php et ses vues métiers (Views/front-office/includes/guildeMetiers/).
+   Même famille que l'accueil et guildes-decouvrir.css : fonds noirs, actions lilas, titres Playfair,
+   étiquettes Barlow Condensed. Couleurs et mesures : yq-tokens.css ; nuances par color-mix() uniquement.
+   Toutes les règles sont limitées à <html data-yq-page="guildes"> : le reste du site n'est pas touché.
+   (Remplace la partie « page Guildes » de guilde.css et guilde-metiers.css.) */
+
+:root[data-yq-page="guildes"] { --g-barre-h: 52px; --g-onglets-h: 50px; --g-rayon: 12px; --g-colle: calc(var(--yq-nav-h) + var(--g-barre-h)); }
+
+/* ---------- base ---------- */
+:root[data-yq-page="guildes"] body { margin: 0; background: var(--ground); color: var(--text); font: 400 15px/1.55 var(--font); -webkit-font-smoothing: antialiased; }
+:root[data-yq-page="guildes"] *, :root[data-yq-page="guildes"] *::before, :root[data-yq-page="guildes"] *::after { box-sizing: border-box; }
+:root[data-yq-page="guildes"] :where(main) :where(h1, h2, h3, p, ul, ol, dl, dd, figure) { margin: 0; }
+:root[data-yq-page="guildes"] :where(main) :where(ul, ol)[class] { padding: 0; list-style: none; }
+:root[data-yq-page="guildes"] :where(main) img { display: block; max-width: 100%; }
+:root[data-yq-page="guildes"] :where(main) a { color: inherit; }
+:root[data-yq-page="guildes"] ::selection { background: var(--accent); color: var(--ground); }
+:root[data-yq-page="guildes"] main :focus-visible, :root[data-yq-page="guildes"] .gchat :focus-visible, :root[data-yq-page="guildes"] .gchat-bouton:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+:root[data-yq-page="guildes"] .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+:root[data-yq-page="guildes"] .g-discret { color: var(--muted); }
+:root[data-yq-page="guildes"] .g-accent { color: var(--accent); }
+:root[data-yq-page="guildes"] .g-or, :root[data-yq-page="guildes"] .g-xp { color: var(--gold); }
+:root[data-yq-page="guildes"] .g-sauge { color: var(--sage); }
+:root[data-yq-page="guildes"] .g-xp { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* ---------- vues : une section visible à la fois (cible de l'adresse, sinon .yq-default) ---------- */
+:root[data-yq-page="guildes"] .yq-view { display: none; scroll-margin-top: 100vh; }
+:root[data-yq-page="guildes"] .yq-view:target, :root[data-yq-page="guildes"] .canvas:not(:has(.yq-view:target)) .yq-default { display: block; }
+
+/* ---------- coque ---------- */
+:root[data-yq-page="guildes"] .app { min-height: 60vh; }
+/* bas de page : de la place pour le bouton flottant du chatbot */
+:root[data-yq-page="guildes"] .canvas { width: min(1240px, 100% - 2 * var(--yq-gutter)); margin-inline: auto; padding: 0 0 128px; outline: 0; }
+
+/* Sous-barre collante, juste sous la barre du site : liens à gauche, « Ma guilde » à droite. */
+:root[data-yq-page="guildes"] .g-sousbarre {
+  position: sticky; top: var(--yq-nav-h); z-index: 40;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  height: var(--g-barre-h); margin-inline: calc(50% - 50vw); padding-inline: max(var(--yq-gutter), calc(50vw - 620px));
+  border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--ground) 92%, transparent);
+  backdrop-filter: blur(8px);
+}
+:root[data-yq-page="guildes"] .g-sousbarre-liens { display: flex; align-items: center; gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+:root[data-yq-page="guildes"] .g-sousbarre-liens::-webkit-scrollbar { display: none; }
+:root[data-yq-page="guildes"] .g-lien { flex: none; padding: 6px 12px; border-radius: var(--yq-radius); color: var(--text-soft); font: 600 15px/1.2 var(--cond); letter-spacing: .08em; text-decoration: none; text-transform: uppercase; }
+:root[data-yq-page="guildes"] .g-lien:hover { color: var(--text); background: var(--raised); }
+:root[data-yq-page="guildes"] .g-lien[aria-current="page"] { color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); border-radius: 0; }
+:root[data-yq-page="guildes"] .g-mapuce { flex: none; display: inline-flex; align-items: center; gap: 8px; max-width: 46%; height: 36px; padding: 0 12px 0 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font-weight: 500; text-decoration: none; }
+:root[data-yq-page="guildes"] .g-mapuce:hover, :root[data-yq-page="guildes"] .g-mapuce[aria-current="page"] { border-color: var(--accent); }
+:root[data-yq-page="guildes"] .g-mapuce-libelle { color: var(--muted); font: 600 13px/1 var(--cond); letter-spacing: .1em; text-transform: uppercase; }
+:root[data-yq-page="guildes"] .g-mapuce-nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root[data-yq-page="guildes"] .g-mapuce--creer { padding-inline: 14px; border-color: var(--accent); background: var(--accent); color: var(--ground); font-weight: 600; }
+:root[data-yq-page="guildes"] .g-mapuce--creer:hover { background: var(--pink); }
+:root[data-yq-page="guildes"] .g-compte { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--active); color: var(--text); font: 600 12px/1 var(--font); font-variant-numeric: tabular-nums; }
+:root[data-yq-page="guildes"] .g-compte--or { background: var(--gold); color: var(--ground); }
+
+/* ---------- blasons : l'image de la guilde (couleurs d'origine), dans un carré arrondi cerclé ---------- */
+:root[data-yq-page="guildes"] .g-blason { position: relative; flex: none; display: block; width: 56px; height: 56px; overflow: hidden; border-radius: var(--g-rayon); background: var(--night); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 70%, transparent); isolation: isolate; }
+:root[data-yq-page="guildes"] .g-blason img { width: 100%; height: 100%; object-fit: cover; }
+:root[data-yq-page="guildes"] .g-blason.xs { width: 22px; height: 22px; border-radius: 6px; }
+:root[data-yq-page="guildes"] .g-blason.sm { width: 40px; height: 40px; border-radius: 10px; }
+:root[data-yq-page="guildes"] .g-blason.md { width: 64px; height: 64px; }
+:root[data-yq-page="guildes"] .g-blason.lg { width: 88px; height: 88px; border-radius: 16px; }
+/* tuile de compétence : même traitement, plus petite */
+:root[data-yq-page="guildes"] .g-tuile { position: relative; flex: none; display: block; width: 36px; height: 36px; overflow: hidden; border-radius: 9px; background: var(--night); isolation: isolate; }
+:root[data-yq-page="guildes"] .g-tuile img { width: 100%; height: 100%; object-fit: cover; }
+
+/* ---------- en-têtes ---------- */
+:root[data-yq-page="guildes"] .g-entete { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 20px 32px; padding: 40px 0 28px; }
+:root[data-yq-page="guildes"] .g-entete-ident { display: flex; align-items: center; gap: 20px; min-width: 0; }
+:root[data-yq-page="guildes"] .g-entete-texte { min-width: 0; }
+:root[data-yq-page="guildes"] .g-surtitre { color: var(--text-soft); font: 600 15px/1.3 var(--cond); letter-spacing: .08em; text-transform: uppercase; }
+:root[data-yq-page="guildes"] .g-entete h1 { margin-top: 6px; font: 400 clamp(2.2rem, 4.4vw, 3.5rem)/1.04 var(--display); letter-spacing: -.03em; text-wrap: balance; overflow-wrap: anywhere; }
+:root[data-yq-page="guildes"] .g-entete-phrase { max-width: 62ch; margin-top: 10px; color: var(--text-soft); }
+:root[data-yq-page="guildes"] .g-entete-phrase strong { color: var(--text); font-weight: 600; }
+:root[data-yq-page="guildes"] .g-entete-action { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+:root[data-yq-page="guildes"] .g-entete-note { grid-column: 1 / -1; color: var(--text-soft); font-size: 14px; }
+:root[data-yq-page="guildes"] .g-entete-note:empty { display: none; }
+:root[data-yq-page="guildes"] .g-entete-note strong { color: var(--gold); font-weight: 600; }
+/* en-tête d'une guilde : une seule illustration, peu contrastée, éloignée du texte par un masque */
+:root[data-yq-page="guildes"] .g-entete--guilde { padding-top: 48px; }
+:root[data-yq-page="guildes"] .g-entete--guilde::before {
+  position: absolute; inset: 0 calc(50% - 50vw) 0 auto; z-index: -1; width: min(760px, 70vw);
+  background: url(../img/landing/module-guildes.webp) 70% 40% / cover no-repeat; opacity: .14; filter: grayscale(1);
+  -webkit-mask-image: linear-gradient(to right, transparent, var(--ground) 55%), linear-gradient(to bottom, var(--ground) 60%, transparent);
+  mask-image: linear-gradient(to right, transparent, var(--ground) 55%), linear-gradient(to bottom, var(--ground) 60%, transparent);
+  -webkit-mask-composite: source-in; mask-composite: intersect; content: ""; pointer-events: none;
+}
+:root[data-yq-page="guildes"] .g-entete--metier { padding: 32px 0 20px; }
+:root[data-yq-page="guildes"] .g-entete--metier h1 { font-size: clamp(2rem, 3.6vw, 2.9rem); }
+:root[data-yq-page="guildes"] .g-entete--page { padding: 40px 0 28px; }
+/* description longue : une ligne, puis « Lire plus » */
+:root[data-yq-page="guildes"] .g-desc { max-width: 62ch; margin-top: 10px; color: var(--text-soft); }
+:root[data-yq-page="guildes"] .g-desc summary { display: flex; gap: 8px; cursor: pointer; list-style: none; }
+:root[data-yq-page="guildes"] .g-desc summary::-webkit-details-marker { display: none; }
+:root[data-yq-page="guildes"] .g-desc-court { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root[data-yq-page="guildes"] .g-desc-plus { flex: none; color: var(--accent); text-decoration: underline; text-underline-offset: 4px; }
+:root[data-yq-page="guildes"] .g-desc[open] summary { display: none; }
+/* chiffres de la guilde */
+:root[data-yq-page="guildes"] .g-stats { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 12px 40px; padding-top: 20px; border-top: 1px solid var(--border); }
+:root[data-yq-page="guildes"] .g-stats dt { color: var(--muted); font: 600 13px/1.2 var(--cond); letter-spacing: .1em; text-transform: uppercase; }
+:root[data-yq-page="guildes"] .g-stats dd { display: flex; align-items: center; gap: 10px; margin-top: 4px; font: 400 26px/1.1 var(--display); font-variant-numeric: tabular-nums; }
+
+/* ---------- onglets soulignés, collants sous la sous-barre ---------- */
+:root[data-yq-page="guildes"] .g-onglets { position: sticky; top: var(--g-colle); z-index: 39; margin: 0 0 28px; margin-inline: calc(50% - 50vw); padding-inline: max(var(--yq-gutter), calc(50vw - 620px)); border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--ground) 92%, transparent); backdrop-filter: blur(8px); }
+:root[data-yq-page="guildes"] .g-onglets-defile { display: flex; gap: 28px; overflow-x: auto; scrollbar-width: none; }
+:root[data-yq-page="guildes"] .g-onglets-defile::-webkit-scrollbar { display: none; }
+:root[data-yq-page="guildes"] .g-onglets a { display: inline-flex; flex: none; align-items: center; gap: 8px; height: var(--g-onglets-h); color: var(--muted); font: 600 16px/1 var(--cond); letter-spacing: .08em; text-decoration: none; text-transform: uppercase; box-shadow: inset 0 -2px 0 transparent; transition: color .15s ease, box-shadow .15s ease; }
+:root[data-yq-page="guildes"] .g-onglets a:hover { color: var(--text); }
+:root[data-yq-page="guildes"] .g-onglets a[aria-selected="true"] { color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
+:root[data-yq-page="guildes"] .g-onglets a:focus-visible { outline-offset: -2px; }
+
+/* ---------- grilles ---------- */
+:root[data-yq-page="guildes"] .g-grille { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 28px; align-items: start; }
+:root[data-yq-page="guildes"] .g-grille--pleine { grid-template-columns: minmax(0, 1fr); }
+:root[data-yq-page="guildes"] .g-principal { display: grid; gap: 20px; min-width: 0; }
+:root[data-yq-page="guildes"] .g-cote { position: sticky; top: calc(var(--g-colle) + var(--g-onglets-h) + 20px); display: grid; gap: 20px; min-width: 0; }
+:root[data-yq-page="guildes"] .g-pile { display: grid; gap: 20px; }
+:root[data-yq-page="guildes"] .g-deux { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
+:root[data-yq-page="guildes"] .g-cartes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+:root[data-yq-page="guildes"] .g-cartes--deux { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+:root[data-yq-page="guildes"] .g-graphiques { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: 20px; }
+:root[data-yq-page="guildes"] .g-colonne { width: min(640px, 100%); margin-inline: auto; }
+
+/* ---------- panneaux et listes ---------- */
+:root[data-yq-page="guildes"] .g-panneau, :root[data-yq-page="guildes"] .panel { padding: 24px; border: 1px solid var(--border); border-radius: var(--g-rayon); background: var(--surface); }
+:root[data-yq-page="guildes"] .g-panneau-titre { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; font: 400 24px/1.15 var(--display); letter-spacing: -.01em; }
+:root[data-yq-page="guildes"] .g-titre-section { margin-top: 8px; font: 400 26px/1.15 var(--display); }
+:root[data-yq-page="guildes"] .g-sous-titre { margin: 24px 0 8px; color: var(--muted); font: 600 14px/1.2 var(--cond); letter-spacing: .1em; text-transform: uppercase; }
+:root[data-yq-page="guildes"] .g-liste { display: grid; }
+:root[data-yq-page="guildes"] .g-ligne { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 10px 0; }
+:root[data-yq-page="guildes"] .g-liste > .g-ligne + .g-ligne { border-top: 1px solid var(--rule); }
+:root[data-yq-page="guildes"] .who { flex: 1; min-width: 0; }
+:root[data-yq-page="guildes"] .who strong { display: block; font-weight: 500; overflow-wrap: anywhere; }
+:root[data-yq-page="guildes"] .who > span { display: block; color: var(--muted); font-size: 13px; }
+:root[data-yq-page="guildes"] .avatar { display: inline-grid; flex: none; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--active); color: var(--text); font: 600 13px/1 var(--font); }
+:root[data-yq-page="guildes"] .avatar.sm { width: 32px; height: 32px; font-size: 11px; }
+:root[data-yq-page="guildes"] .me .avatar { background: var(--accent); color: var(--ground); }
+:root[data-yq-page="guildes"] .g-rang { flex: none; min-width: 28px; color: var(--gold); font: 600 16px/1 var(--cond); font-variant-numeric: tabular-nums; }
+
+/* capacité, barres */
+:root[data-yq-page="guildes"] .g-capacite { display: grid; gap: 8px; margin-bottom: 8px; color: var(--muted); font-size: 13px; }
+:root[data-yq-page="guildes"] .g-capacite b { color: var(--text); font-weight: 600; }
+:root[data-yq-page="guildes"] .g-capacite--or b { color: var(--gold); }
+:root[data-yq-page="guildes"] .g-barre, :root[data-yq-page="guildes"] .capbar { display: block; height: 6px; overflow: hidden; border-radius: 999px; background: var(--active); }
+:root[data-yq-page="guildes"] .g-barre i, :root[data-yq-page="guildes"] .capbar i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+:root[data-yq-page="guildes"] .g-barre--or i { background: var(--gold); }
+:root[data-yq-page="guildes"] .g-barre--mini { width: 64px; height: 4px; }
+
+/* badges et statuts */
+:root[data-yq-page="guildes"] .g-badge { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border: 1px solid var(--control); border-radius: 4px; color: var(--text-soft); font: 600 13px/1 var(--cond); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+:root[data-yq-page="guildes"] .g-badge--or { border-color: var(--gold); background: var(--gold); color: var(--ground); }
+:root[data-yq-page="guildes"] .g-badge--lilas { border-color: var(--accent); color: var(--accent); }
+:root[data-yq-page="guildes"] .g-badge--sauge { border-color: color-mix(in srgb, var(--sage) 60%, transparent); background: color-mix(in srgb, var(--sage) 16%, transparent); color: var(--sage); }
+:root[data-yq-page="guildes"] .g-badge--rose { border-color: color-mix(in srgb, var(--rose) 60%, transparent); background: color-mix(in srgb, var(--rose) 14%, transparent); color: var(--rose); }
+:root[data-yq-page="guildes"] .g-puces { display: flex; flex-wrap: wrap; gap: 6px; }
+:root[data-yq-page="guildes"] .g-statut { flex: none; margin-left: auto; padding: 4px 8px; border: 1px solid var(--accent); border-radius: 4px; color: var(--accent); font: 600 13px/1 var(--cond); letter-spacing: .06em; text-transform: uppercase; }
+:root[data-yq-page="guildes"] .g-statut--adoptee { border-color: transparent; background: color-mix(in srgb, var(--sage) 18%, transparent); color: var(--sage); }
+:root[data-yq-page="guildes"] .g-statut--rejetee { border-color: transparent; background: color-mix(in srgb, var(--rose) 16%, transparent); color: var(--rose); }
+:root[data-yq-page="guildes"] .g-statut--termine { border-color: var(--control); color: var(--muted); }
+
+/* ---------- carte de guilde (liste, recommandations) ---------- */
+:root[data-yq-page="guildes"] .g-gcarte { position: relative; display: flex; flex-direction: column; gap: 14px; padding: 22px; border: 1px solid var(--border); border-radius: var(--g-rayon); background: var(--surface); transition: border-color .2s ease; }
+:root[data-yq-page="guildes"] .g-gcarte:hover { border-color: var(--control); }
+:root[data-yq-page="guildes"] .g-gcarte:has(.g-lien-carte:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; }
+:root[data-yq-page="guildes"] .g-gcarte--mienne { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); }
+:root[data-yq-page="guildes"] .g-gcarte-tete { display: flex; align-items: center; gap: 14px; }
+:root[data-yq-page="guildes"] .g-gcarte-titre { display: grid; justify-items: start; gap: 6px; min-width: 0; }
+:root[data-yq-page="guildes"] .g-gcarte h3 { font: 400 22px/1.15 var(--display); overflow-wrap: anywhere; }
+:root[data-yq-page="guildes"] .g-lien-carte { text-decoration: none; }
+:root[data-yq-page="guildes"] .g-lien-carte:hover { color: var(--accent); }
+:root[data-yq-page="guildes"] .g-lien-carte:focus-visible { outline: 0; }
+:root[data-yq-page="guildes"] .g-gcarte-desc { display: -webkit-box; overflow: hidden; color: var(--text-soft); -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+:root[data-yq-page="guildes"] .g-gcarte-meta { color: var(--muted); font-size: 13px; }
+:root[data-yq-page="guildes"] .g-gcarte-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: auto; padding-top: 4px; }
+:root[data-yq-page="guildes"] .g-lien-texte { color: var(--text); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent) 60%, transparent); text-underline-offset: 4px; }
+:root[data-yq-page="guildes"] .g-lien-texte:hover { color: var(--accent); }
+
+/* ---------- carte de proposition (et d'événement) ---------- */
+:root[data-yq-page="guildes"] .g-prop { display: grid; gap: 14px; padding: 22px 24px; border: 1px solid var(--border); border-radius: var(--g-rayon); background: var(--surface); }
+:root[data-yq-page="guildes"] .g-prop-tete { display: flex; align-items: center; gap: 12px; min-width: 0; }
+:root[data-yq-page="guildes"] .g-meta { min-width: 0; color: var(--muted); font-size: 14px; }
+:root[data-yq-page="guildes"] .g-prop h3 { font: 400 clamp(1.5rem, 2.2vw, 1.75rem)/1.15 var(--display); letter-spacing: -.01em; overflow-wrap: anywhere; }
+:root[data-yq-page="guildes"] .g-prop--compacte h3 { font-size: 1.35rem; }
+/* carte au format des objectifs : grande image de compétence à gauche, titre condensé */
+:root[data-yq-page="guildes"] .g-prop--carte { grid-template-columns: 196px minmax(0, 1fr); gap: 0; padding: 0; overflow: hidden; }
+:root[data-yq-page="guildes"] .g-prop-art { width: 100%; height: 100%; min-height: 220px; object-fit: cover; }
+:root[data-yq-page="guildes"] .g-prop-corps { display: grid; align-content: start; gap: 14px; min-width: 0; padding: 22px 26px 20px; }
+:root[data-yq-page="guildes"] .g-prop--carte h3 { font: 600 32px/1.05 var(--cond); letter-spacing: -.005em; }
+:root[data-yq-page="guildes"] .qdesc { max-width: 64ch; color: var(--text-soft); }
+:root[data-yq-page="guildes"] .votebar { display: flex; gap: 2px; height: 8px; overflow: hidden; border-radius: 999px; background: var(--active); }
+:root[data-yq-page="guildes"] .votebar i { display: block; height: 100%; transition: width .4s var(--yq-ease); }
+:root[data-yq-page="guildes"] .votebar i.pour { background: var(--accent); }
+:root[data-yq-page="guildes"] .votebar i.contre { background: var(--rose); }
+:root[data-yq-page="guildes"] .votelegend { display: flex; flex-wrap: wrap; gap: 4px 18px; color: var(--text-soft); font-size: 14px; font-variant-numeric: tabular-nums; }
+:root[data-yq-page="guildes"] .votelegend span { display: inline-flex; align-items: center; gap: 6px; }
+:root[data-yq-page="guildes"] .votelegend .k { width: 10px; height: 10px; border-radius: 50%; }
+:root[data-yq-page="guildes"] .votelegend .k.pour { background: var(--accent); }
+:root[data-yq-page="guildes"] .votelegend .k.contre { background: var(--rose); }
+:root[data-yq-page="guildes"] .votelegend .k.none { background: var(--active); box-shadow: inset 0 0 0 1px var(--control); }
+:root[data-yq-page="guildes"] .g-prop-pied { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 14px; border-top: 1px solid var(--rule); }
+:root[data-yq-page="guildes"] .g-prop-pied:empty { display: none; }
+:root[data-yq-page="guildes"] .g-cloture { color: var(--text-soft); font-size: 14px; }
+:root[data-yq-page="guildes"] .g-cloture strong { color: var(--text); font-weight: 600; }
+:root[data-yq-page="guildes"] .g-cloture--proche { color: var(--gold); }
+:root[data-yq-page="guildes"] .mine { width: 100%; color: var(--muted); font-size: 13px; }
+:root[data-yq-page="guildes"] .voters { color: var(--muted); font-size: 13px; }
+:root[data-yq-page="guildes"] .voters summary { width: fit-content; cursor: pointer; }
+:root[data-yq-page="guildes"] .voters summary:hover { color: var(--text); }
+:root[data-yq-page="guildes"] .voters ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px 20px; margin: 12px 0 0; padding: 0; }
+:root[data-yq-page="guildes"] .voters li { display: flex; align-items: center; gap: 8px; list-style: none; }
+:root[data-yq-page="guildes"] .voters .nm { flex: 1; color: var(--text); }
+:root[data-yq-page="guildes"] .ans { font-weight: 600; color: var(--accent); }
+:root[data-yq-page="guildes"] .ans--contre { color: var(--rose); }
+
+/* contrôle segmenté « Pour | Contre » (formulaires existants, un bouton par réponse) */
+:root[data-yq-page="guildes"] .g-segment { display: inline-flex; flex: none; margin: 0; padding: 3px; border: 1px solid var(--control); border-radius: 8px; background: var(--ground); }
+:root[data-yq-page="guildes"] .g-segment button { min-width: 88px; height: 36px; padding: 0 16px; border: 0; border-radius: 6px; background: transparent; color: var(--text-soft); font: 600 14px/1 var(--font); cursor: pointer; transition: background-color .15s ease, color .15s ease; }
+:root[data-yq-page="guildes"] .g-segment button:hover { background: var(--raised); color: var(--text); }
+:root[data-yq-page="guildes"] .g-segment button[aria-pressed="true"] { background: var(--accent); color: var(--ground); }
+:root[data-yq-page="guildes"] .g-segment button[value="contre"][aria-pressed="true"] { background: var(--rose); }
+
+/* ---------- boutons ---------- */
+:root[data-yq-page="guildes"] .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 16px; border: 1px solid var(--control); border-radius: var(--yq-radius); background: transparent; color: var(--text); font: 500 14px/1.2 var(--font); text-decoration: none; cursor: pointer; transition: background-color .15s ease, border-color .15s ease, color .15s ease; }
+:root[data-yq-page="guildes"] .btn:hover { border-color: var(--text); }
+:root[data-yq-page="guildes"] .btn:active { transform: translateY(1px); }
+:root[data-yq-page="guildes"] .btn.primary { border-color: var(--accent); background: var(--accent); color: var(--ground); font-weight: 600; }
+:root[data-yq-page="guildes"] .btn.primary:hover { border-color: var(--pink); background: var(--pink); }
+:root[data-yq-page="guildes"] .btn--danger { border-color: color-mix(in srgb, var(--rose) 55%, var(--control)); color: var(--rose); }
+:root[data-yq-page="guildes"] .btn--danger:hover { border-color: var(--rose); }
+:root[data-yq-page="guildes"] .btn:disabled { opacity: .5; cursor: not-allowed; }
+:root[data-yq-page="guildes"] .inline-form { display: inline-flex; margin: 0; }
+:root[data-yq-page="guildes"] .row-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+
+/* ---------- formulaires ---------- */
+:root[data-yq-page="guildes"] .gform { display: grid; gap: 18px; margin: 0; }
+:root[data-yq-page="guildes"] .g-formulaire { padding: 28px; border: 1px solid var(--border); border-radius: var(--g-rayon); background: var(--surface); }
+:root[data-yq-page="guildes"] .field { display: grid; gap: 6px; min-width: 0; margin: 0; padding: 0; border: 0; }
+:root[data-yq-page="guildes"] .field label, :root[data-yq-page="guildes"] .field legend { color: var(--text); font-size: 14px; font-weight: 500; }
+:root[data-yq-page="guildes"] .input { width: 100%; min-height: 44px; padding: 0 14px; border: 1px solid var(--control); border-radius: 8px; background: var(--raised); color: var(--text); font: inherit; }
+:root[data-yq-page="guildes"] textarea.input { min-height: 92px; padding: 12px 14px; resize: vertical; }
+:root[data-yq-page="guildes"] select.input { appearance: auto; }
+:root[data-yq-page="guildes"] .input::placeholder { color: var(--muted); }
+:root[data-yq-page="guildes"] .input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }
+:root[data-yq-page="guildes"] .input[aria-invalid="true"] { border-color: var(--rose); }
+:root[data-yq-page="guildes"] input[type="date"].input, :root[data-yq-page="guildes"] input[type="datetime-local"].input { color-scheme: dark; }
+:root[data-yq-page="guildes"] .hint { color: var(--muted); font-size: 13px; }
+:root[data-yq-page="guildes"] .req { color: var(--accent); }
+:root[data-yq-page="guildes"] .field-error { color: var(--rose); font-size: 13px; }
+:root[data-yq-page="guildes"] .alert { margin: 0; padding: 12px 14px; border: 1px solid var(--rose); border-radius: 8px; background: color-mix(in srgb, var(--rose) 12%, var(--surface)); color: var(--text); }
+:root[data-yq-page="guildes"] .gform-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+:root[data-yq-page="guildes"] .gchoix { display: grid; gap: 8px; }
+:root[data-yq-page="guildes"] .gchoix label { display: flex; align-items: center; gap: 8px; color: var(--text-soft); font-weight: 400; }
+:root[data-yq-page="guildes"] .gchoix input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); }
+:root[data-yq-page="guildes"] .gchoix legend { margin-bottom: 6px; }
+/* longues listes de cases (centres d'intérêt) : plusieurs colonnes */
+:root[data-yq-page="guildes"] fieldset.gchoix { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px 16px; }
+:root[data-yq-page="guildes"] .g-cote fieldset.gchoix { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+:root[data-yq-page="guildes"] .g-champs-deux { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+:root[data-yq-page="guildes"] .g-encadre { padding: 12px 14px; border-left: 2px solid var(--accent); background: var(--raised); border-radius: 4px; }
+
+/* ---------- états vides, messages ---------- */
+:root[data-yq-page="guildes"] .g-vide { display: grid; justify-items: start; gap: 14px; padding: 28px; border: 1px dashed var(--control); border-radius: var(--g-rayon); color: var(--text-soft); }
+:root[data-yq-page="guildes"] .g-vide--petit { padding: 16px; }
+:root[data-yq-page="guildes"] .g-toast { position: fixed; top: calc(var(--g-colle) + 16px); right: var(--yq-gutter); z-index: 960; display: flex; align-items: flex-start; gap: 12px; width: min(440px, calc(100vw - 32px)); padding: 14px 14px 14px 18px; border: 1px solid; border-radius: var(--g-rayon); background: var(--surface); box-shadow: 0 18px 48px color-mix(in srgb, var(--ground) 70%, transparent); }
+:root[data-yq-page="guildes"] .g-toast p { flex: 1; }
+:root[data-yq-page="guildes"] .g-toast--ok { border-color: var(--sage); box-shadow: inset 3px 0 0 var(--sage), 0 18px 48px color-mix(in srgb, var(--ground) 70%, transparent); }
+:root[data-yq-page="guildes"] .g-toast--erreur { border-color: var(--rose); box-shadow: inset 3px 0 0 var(--rose), 0 18px 48px color-mix(in srgb, var(--ground) 70%, transparent); }
+:root[data-yq-page="guildes"] .g-toast-fermer { flex: none; width: 28px; height: 28px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; }
+:root[data-yq-page="guildes"] .g-toast-fermer:hover { background: var(--raised); color: var(--text); }
+/* « Level up ! » (créé par niveauXp.js) */
+:root[data-yq-page="guildes"] .toast { position: fixed; left: 50%; bottom: 28px; z-index: 970; padding: 14px 20px; border-radius: var(--g-rayon); background: var(--gold); color: var(--ground); font-weight: 600; opacity: 0; pointer-events: none; transform: translate(-50%, 16px); transition: opacity .2s ease, transform .2s ease; }
+:root[data-yq-page="guildes"] .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------- niveau ---------- */
+:root[data-yq-page="guildes"] .g-niveau { display: flex; align-items: center; gap: 28px; }
+:root[data-yq-page="guildes"] .g-anneau { flex: none; width: 132px; height: 132px; }
+:root[data-yq-page="guildes"] .g-anneau circle { fill: none; stroke: var(--active); stroke-width: 10; }
+:root[data-yq-page="guildes"] .g-anneau .g-anneau-plein { stroke: var(--gold); stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; }
+:root[data-yq-page="guildes"] .g-anneau text { fill: var(--muted); font: 600 14px var(--cond); letter-spacing: .1em; text-anchor: middle; text-transform: uppercase; }
+:root[data-yq-page="guildes"] .g-anneau .g-anneau-chiffre { fill: var(--gold); font: 400 34px var(--display); letter-spacing: 0; }
+:root[data-yq-page="guildes"] .g-niveau-detail { display: grid; flex: 1; gap: 10px; min-width: 0; }
+:root[data-yq-page="guildes"] .g-niveau-xp { font-size: 17px; }
+:root[data-yq-page="guildes"] .g-niveau-xp .g-xp { font: 400 28px/1 var(--display); }
+:root[data-yq-page="guildes"] .g-niveau .capbar { height: 8px; }
+:root[data-yq-page="guildes"] .g-avantage-niveau { display: inline-grid; flex: none; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--active); color: var(--muted); font: 600 15px/1 var(--cond); }
+:root[data-yq-page="guildes"] .g-ligne--ok .g-avantage-niveau { background: var(--gold); color: var(--ground); }
+:root[data-yq-page="guildes"] .g-ligne--verrou .who strong { color: var(--muted); }
+
+/* ---------- classement ---------- */
+:root[data-yq-page="guildes"] .table-wrap { overflow-x: auto; }
+:root[data-yq-page="guildes"] .g-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+:root[data-yq-page="guildes"] .g-table th { padding: 10px 8px; border-bottom: 1px solid var(--border); color: var(--muted); font: 600 13px/1.2 var(--cond); letter-spacing: .1em; text-align: left; text-transform: uppercase; white-space: nowrap; }
+:root[data-yq-page="guildes"] .g-table td { padding: 12px 8px; border-bottom: 1px solid var(--rule); }
+:root[data-yq-page="guildes"] .g-table tbody tr:last-child td { border-bottom: 0; }
+:root[data-yq-page="guildes"] .g-table .n { text-align: right; }
+:root[data-yq-page="guildes"] .g-table td .g-rang { display: inline-block; }
+:root[data-yq-page="guildes"] .g-table .g-moi td { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+:root[data-yq-page="guildes"] .chart, :root[data-yq-page="guildes"] .gchart { position: relative; height: 260px; min-width: 0; }
+
+/* ---------- événements (FullCalendar aux couleurs du site) ---------- */
+:root[data-yq-page="guildes"] .g-calendrier { padding: 20px; }
+:root[data-yq-page="guildes"] #calendrier-guilde {
+  --fc-border-color: var(--border); --fc-page-bg-color: var(--surface); --fc-neutral-bg-color: var(--raised);
+  --fc-today-bg-color: color-mix(in srgb, var(--accent) 12%, transparent); --fc-list-event-hover-bg-color: var(--raised);
+  --fc-event-bg-color: var(--accent); --fc-event-border-color: var(--accent); --fc-event-text-color: var(--ground);
+  --fc-button-bg-color: transparent; --fc-button-border-color: var(--control); --fc-button-text-color: var(--text);
+  --fc-button-hover-bg-color: var(--raised); --fc-button-hover-border-color: var(--text);
+  --fc-button-active-bg-color: var(--accent); --fc-button-active-border-color: var(--accent);
+  color: var(--text);
+}
+:root[data-yq-page="guildes"] #calendrier-guilde .fc-toolbar-title { font: 400 26px/1.1 var(--display); }
+:root[data-yq-page="guildes"] #calendrier-guilde .fc-button { border-radius: var(--yq-radius); font: 600 14px/1 var(--font); text-transform: none; }
+:root[data-yq-page="guildes"] #calendrier-guilde .fc-button-primary:not(:disabled).fc-button-active { color: var(--ground); }
+:root[data-yq-page="guildes"] #calendrier-guilde .fc-col-header-cell-cushion { color: var(--muted); font: 600 13px/1 var(--cond); letter-spacing: .1em; text-decoration: none; text-transform: uppercase; }
+:root[data-yq-page="guildes"] #calendrier-guilde .fc-daygrid-day-number { color: var(--text-soft); text-decoration: none; }
+:root[data-yq-page="guildes"] #calendrier-guilde .fc-event { cursor: pointer; }
+:root[data-yq-page="guildes"] #calendrier-guilde .fc-daygrid-event { color: var(--text); }
+:root[data-yq-page="guildes"] #calendrier-guilde .fc-daygrid-block-event { color: var(--ground); }
+
+/* ---------- membres ---------- */
+:root[data-yq-page="guildes"] .g-menu { position: relative; flex: none; }
+:root[data-yq-page="guildes"] .g-menu summary { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--control); border-radius: 8px; color: var(--text-soft); cursor: pointer; list-style: none; }
+:root[data-yq-page="guildes"] .g-menu summary::-webkit-details-marker { display: none; }
+:root[data-yq-page="guildes"] .g-menu[open] summary, :root[data-yq-page="guildes"] .g-menu summary:hover { border-color: var(--accent); color: var(--text); }
+:root[data-yq-page="guildes"] .g-menu-corps { position: absolute; top: calc(100% + 6px); right: 0; z-index: 5; padding: 8px; border: 1px solid var(--border); border-radius: 10px; background: var(--raised); box-shadow: 0 12px 32px color-mix(in srgb, var(--ground) 70%, transparent); }
+:root[data-yq-page="guildes"] .g-menu-corps .btn { white-space: nowrap; }
+/* historique : frise discrète */
+:root[data-yq-page="guildes"] .g-chrono { position: relative; display: grid; gap: 14px; padding-left: 18px; }
+:root[data-yq-page="guildes"] .g-chrono::before { position: absolute; top: 4px; bottom: 4px; left: 4px; width: 1px; background: var(--border); content: ""; }
+:root[data-yq-page="guildes"] .g-chrono li { position: relative; display: grid; gap: 2px; color: var(--text-soft); font-size: 14px; }
+:root[data-yq-page="guildes"] .g-chrono li::before { position: absolute; top: 7px; left: -18px; width: 9px; height: 9px; border-radius: 50%; background: var(--surface); box-shadow: inset 0 0 0 2px var(--control); content: ""; }
+:root[data-yq-page="guildes"] .g-chrono time { color: var(--muted); font-size: 12px; }
+
+/* ---------- candidatures et réglages ---------- */
+:root[data-yq-page="guildes"] .g-candidature { display: grid; gap: 14px; }
+:root[data-yq-page="guildes"] .g-reponses { display: grid; gap: 12px; padding-top: 14px; border-top: 1px solid var(--rule); }
+:root[data-yq-page="guildes"] .g-reponses dt { color: var(--muted); font-size: 13px; }
+:root[data-yq-page="guildes"] .g-reponses dd { margin-top: 2px; }
+:root[data-yq-page="guildes"] .g-reglage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 28px; }
+:root[data-yq-page="guildes"] .g-reglage-aide p { color: var(--text-soft); font-size: 14px; }
+
+/* ---------- chatbot (fenêtre et bouton flottants, en bas à droite) ---------- */
+:root[data-yq-page="guildes"] .gchat[hidden], :root[data-yq-page="guildes"] .gchat-bouton[hidden], :root[data-yq-page="guildes"] .gchat .chips[hidden], :root[data-yq-page="guildes"] .gchat-choix[hidden] { display: none; }
+:root[data-yq-page="guildes"] .gchat-bouton { --totem: var(--sage); position: fixed; right: max(24px, env(safe-area-inset-right)); bottom: max(24px, env(safe-area-inset-bottom)); z-index: 900; display: flex; align-items: center; gap: 10px; padding: 4px 18px 4px 4px; border: 1px solid var(--control); border-radius: 999px; background: var(--night); color: var(--text); font: 14px/1.15 var(--font); text-align: left; cursor: pointer; box-shadow: 0 12px 32px color-mix(in srgb, var(--ground) 60%, transparent); transition: border-color .2s, transform .2s; }
+:root[data-yq-page="guildes"] .gchat-bouton:hover, :root[data-yq-page="guildes"] .gchat-bouton:focus-visible { border-color: var(--accent); transform: translateY(-2px); }
+:root[data-yq-page="guildes"] .gchat-bouton-socle { position: relative; width: 48px; height: 48px; flex: none; border-radius: 50%; background: radial-gradient(circle at 50% 70%, var(--accent-track), var(--accent-soft) 70%); }
+:root[data-yq-page="guildes"] .gchat-bouton-socle img { width: 48px; height: 48px; border-radius: 50%; object-fit: contain; }
+:root[data-yq-page="guildes"] .gchat-bouton-texte { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15; text-align: left; }
+:root[data-yq-page="guildes"] .gchat-bouton-petit { color: var(--accent); font: 600 11px/1.2 var(--cond); letter-spacing: .14em; text-transform: uppercase; }
+:root[data-yq-page="guildes"] #gchat-bouton-nom { font: 400 16px/1.2 var(--display); }
+:root[data-yq-page="guildes"] .gchat { --totem: var(--sage); --card-pad: 20px; position: fixed; right: 24px; bottom: 24px; z-index: 900; display: flex; flex-direction: column; gap: 12px; width: min(420px, calc(100vw - 32px)); height: min(640px, calc(100dvh - 48px)); padding: 0 var(--card-pad) var(--card-pad); overflow: hidden; border-radius: 16px; box-shadow: 0 24px 64px color-mix(in srgb, var(--ground) 70%, transparent); }
+:root[data-yq-page="guildes"] .gchat > header.gchat-scene { position: relative; display: grid; grid-template-columns: 170px 1fr; align-items: end; gap: 10px; margin: 0 calc(-1 * var(--card-pad)); padding: 14px var(--card-pad) 12px 0; border-bottom: 1px solid var(--border);
+  background: radial-gradient(60% 85% at 18% 92%, color-mix(in srgb, var(--totem) 55%, transparent), transparent 70%), linear-gradient(180deg, var(--night), var(--surface)); }
+:root[data-yq-page="guildes"] .gchat-socle { position: relative; height: 200px; }
+:root[data-yq-page="guildes"] .gchat-socle::after { position: absolute; right: 20px; bottom: 6px; left: 20px; height: 18px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--totem) 70%, transparent), transparent); filter: blur(2px); animation: gchat-lueur 3.6s ease-in-out infinite; content: ""; }
+:root[data-yq-page="guildes"] .gchat-modele, :root[data-yq-page="guildes"] .gchat-modele model-viewer { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; --poster-color: transparent; --progress-bar-color: var(--totem); }
+:root[data-yq-page="guildes"] .gchat-modele model-viewer { animation: gchat-flotte 3.6s ease-in-out infinite; }
+:root[data-yq-page="guildes"] .gchat[data-etat="reflechit"] .gchat-modele model-viewer { animation: gchat-reflechit .9s ease-in-out infinite; }
+:root[data-yq-page="guildes"] .gchat[data-etat="repond"] .gchat-modele model-viewer { animation: gchat-saute .7s cubic-bezier(.3, 1.6, .5, 1) 2; }
+:root[data-yq-page="guildes"] .gchat[data-etat="erreur"] .gchat-modele model-viewer { animation: gchat-secoue .5s ease-in-out 1; }
+:root[data-yq-page="guildes"] .gchat-identite { min-width: 0; padding-bottom: 14px; }
+:root[data-yq-page="guildes"] .gchat-kicker { margin: 0; color: var(--totem); font: 600 12px/1.2 var(--cond); letter-spacing: .16em; text-transform: uppercase; }
+:root[data-yq-page="guildes"] .gchat h2 { margin: 2px 0 0; font: 400 24px/1.1 var(--display); }
+:root[data-yq-page="guildes"] .gchat-role { margin: 4px 0 0; color: var(--text-soft); font-size: 13px; }
+:root[data-yq-page="guildes"] .gchat-statut { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; color: var(--muted); font-size: 12px; }
+:root[data-yq-page="guildes"] .gchat-point { width: 8px; height: 8px; border-radius: 50%; background: var(--totem); box-shadow: 0 0 0 0 var(--totem); }
+:root[data-yq-page="guildes"] .gchat[data-etat="reflechit"] .gchat-point { animation: gchat-pouls 1s ease-out infinite; }
+:root[data-yq-page="guildes"] .gchat[data-etat="erreur"] .gchat-point { background: var(--rose); }
+:root[data-yq-page="guildes"] .gchat-actions { position: absolute; top: 12px; right: var(--card-pad); z-index: 2; display: flex; gap: 6px; }
+:root[data-yq-page="guildes"] .gchat-actions .btn { min-height: 32px; padding: 0 10px; font-size: 12px; background: color-mix(in srgb, var(--ground) 50%, transparent); }
+:root[data-yq-page="guildes"] .gchat-choix { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+:root[data-yq-page="guildes"] .gchat-carte { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px; border: 1px solid var(--border); border-radius: var(--g-rayon); background: var(--raised); color: var(--text); font: inherit; text-align: center; cursor: pointer; }
+:root[data-yq-page="guildes"] .gchat-carte img { width: 64px; height: 64px; border-radius: 50%; object-fit: contain; background: radial-gradient(circle at 50% 62%, color-mix(in srgb, var(--totem) 70%, transparent), transparent 70%); transition: transform .2s; }
+:root[data-yq-page="guildes"] .gchat-carte strong { font-size: 12px; font-weight: 600; }
+:root[data-yq-page="guildes"] .gchat-carte span { color: var(--muted); font-size: 11px; }
+:root[data-yq-page="guildes"] .gchat-carte:hover img, :root[data-yq-page="guildes"] .gchat-carte:focus-visible img { transform: translateY(-3px) scale(1.06); }
+:root[data-yq-page="guildes"] .gchat-carte[aria-checked="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--raised)); }
+:root[data-yq-page="guildes"] .gchat-fil { display: flex; flex: 1; flex-direction: column; align-items: flex-start; gap: 10px; min-height: 0; overflow-y: auto; }
+:root[data-yq-page="guildes"] .gchat-ligne { display: flex; align-items: flex-end; gap: 8px; max-width: 94%; }
+:root[data-yq-page="guildes"] .gchat-portrait { flex: none; width: 34px; height: 34px; border-radius: 50%; object-fit: contain; background: radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--totem) 75%, transparent), var(--night) 80%); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--totem) 50%, transparent); }
+:root[data-yq-page="guildes"] .gchat-msg { max-width: 88%; margin: 0; padding: 10px 14px; border-radius: 14px; background: var(--raised); white-space: pre-wrap; overflow-wrap: anywhere; }
+:root[data-yq-page="guildes"] .gchat-ligne .gchat-msg { max-width: none; border-bottom-left-radius: 4px; border-left: 2px solid color-mix(in srgb, var(--totem) 70%, transparent); }
+:root[data-yq-page="guildes"] .gchat-msg.moi { align-self: flex-end; border-bottom-right-radius: 4px; background: var(--accent); color: var(--ground); }
+:root[data-yq-page="guildes"] .gchat-msg.erreur { border: 1px solid var(--rose); background: color-mix(in srgb, var(--rose) 12%, var(--surface)); color: var(--text); }
+:root[data-yq-page="guildes"] .gchat-msg.attente { color: var(--muted); font-style: italic; }
+:root[data-yq-page="guildes"] .gchat-relais { align-self: center; margin: 4px 0; color: var(--muted); font: 600 12px/1.2 var(--cond); letter-spacing: .14em; text-transform: uppercase; }
+:root[data-yq-page="guildes"] .gchat .chips { display: flex; flex-wrap: wrap; gap: 6px; padding-left: 38px; }
+:root[data-yq-page="guildes"] .gchat .chip { padding: 6px 12px; border: 1px solid var(--control); border-radius: 999px; background: transparent; color: var(--text-soft); font: inherit; font-size: 13px; text-align: left; white-space: normal; cursor: pointer; }
+:root[data-yq-page="guildes"] .gchat .chip:hover { border-color: var(--accent); color: var(--text); }
+:root[data-yq-page="guildes"] .gchat form { display: flex; gap: 8px; }
+:root[data-yq-page="guildes"] .gchat .input { min-height: 40px; }
+:root[data-yq-page="guildes"] .gchat .hint { font-size: 12px; }
+@keyframes gchat-flotte { 0%, 100% { translate: 0 0; } 50% { translate: 0 -5px; } }
+@keyframes gchat-lueur { 0%, 100% { opacity: .65; transform: scaleX(1); } 50% { opacity: 1; transform: scaleX(.9); } }
+@keyframes gchat-reflechit { 0%, 100% { translate: 0 0; rotate: 0deg; } 25% { rotate: -3deg; } 50% { translate: 0 -6px; } 75% { rotate: 3deg; } }
+@keyframes gchat-saute { 0%, 100% { translate: 0 0; } 40% { translate: 0 -16px; } }
+@keyframes gchat-secoue { 0%, 100% { translate: 0 0; } 25% { translate: -6px 0; } 75% { translate: 6px 0; } }
+@keyframes gchat-pouls { from { box-shadow: 0 0 0 0 var(--totem); } to { box-shadow: 0 0 0 8px transparent; } }
+
+/* ---------- écrans moyens ---------- */
+@media (max-width: 1100px) {
+  :root[data-yq-page="guildes"] .g-cartes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :root[data-yq-page="guildes"] .g-graphiques { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 960px) {
+  :root[data-yq-page="guildes"] .g-grille { grid-template-columns: minmax(0, 1fr); }
+  :root[data-yq-page="guildes"] .g-cote { position: static; }
+  :root[data-yq-page="guildes"] .g-reglage { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+}
+/* ---------- téléphone ---------- */
+@media (max-width: 760px) {
+  :root[data-yq-page="guildes"] { --g-barre-h: 48px; --g-onglets-h: 46px; }
+  :root[data-yq-page="guildes"] .g-mapuce-libelle { display: none; }
+  :root[data-yq-page="guildes"] .g-mapuce { max-width: 52%; }
+  :root[data-yq-page="guildes"] .g-entete { grid-template-columns: minmax(0, 1fr); padding-top: 28px; }
+  :root[data-yq-page="guildes"] .g-entete-action { justify-content: flex-start; }
+  :root[data-yq-page="guildes"] .g-entete-ident { align-items: flex-start; gap: 14px; }
+  :root[data-yq-page="guildes"] .g-blason.lg { width: 64px; height: 64px; border-radius: 14px; }
+  :root[data-yq-page="guildes"] .g-stats { gap: 12px 28px; }
+  :root[data-yq-page="guildes"] .g-stats dd { font-size: 22px; }
+  /* onglets : défilement horizontal, bords estompés */
+  :root[data-yq-page="guildes"] .g-onglets-defile { gap: 22px; -webkit-mask-image: linear-gradient(to right, transparent, var(--ground) 16px, var(--ground) calc(100% - 24px), transparent); mask-image: linear-gradient(to right, transparent, var(--ground) 16px, var(--ground) calc(100% - 24px), transparent); padding-inline: 8px; }
+  :root[data-yq-page="guildes"] .g-cartes, :root[data-yq-page="guildes"] .g-cartes--deux, :root[data-yq-page="guildes"] .g-deux, :root[data-yq-page="guildes"] .g-graphiques, :root[data-yq-page="guildes"] .g-champs-deux { grid-template-columns: minmax(0, 1fr); }
+  :root[data-yq-page="guildes"] .g-prop { padding: 18px; }
+  :root[data-yq-page="guildes"] .g-prop--carte { grid-template-columns: minmax(0, 1fr); padding: 0; }
+  :root[data-yq-page="guildes"] .g-prop-art { min-height: 0; height: 140px; }
+  :root[data-yq-page="guildes"] .g-prop-corps { padding: 18px; }
+  :root[data-yq-page="guildes"] .g-prop--carte h3 { font-size: 27px; }
+  :root[data-yq-page="guildes"] .g-prop-pied { align-items: stretch; }
+  :root[data-yq-page="guildes"] .g-segment { width: 100%; }
+  :root[data-yq-page="guildes"] .g-segment button { flex: 1; height: 44px; }
+  :root[data-yq-page="guildes"] .g-niveau { flex-direction: column; align-items: flex-start; }
+  :root[data-yq-page="guildes"] .g-panneau, :root[data-yq-page="guildes"] .g-formulaire { padding: 18px; }
+  /* bouton d'envoi collant en bas de l'écran */
+  :root[data-yq-page="guildes"] .g-formulaire .gform-actions { position: sticky; bottom: 0; z-index: 2; margin: 0 -18px -18px; padding: 12px 18px; border-top: 1px solid var(--border); border-radius: 0 0 var(--g-rayon) var(--g-rayon); background: var(--surface); }
+  :root[data-yq-page="guildes"] .gchat, :root[data-yq-page="guildes"] .gchat-bouton { right: 16px; bottom: 16px; }
+  :root[data-yq-page="guildes"] .g-toast { top: auto; right: 16px; bottom: 96px; }
+}
+@media (max-width: 520px) {
+  :root[data-yq-page="guildes"] .gchat > header.gchat-scene { grid-template-columns: 120px 1fr; }
+  :root[data-yq-page="guildes"] .gchat-socle { height: 150px; }
+  :root[data-yq-page="guildes"] .gchat-identite { padding-top: 40px; }
+  :root[data-yq-page="guildes"] .gchat-bouton-texte { display: none; }
+  :root[data-yq-page="guildes"] .gchat-bouton { padding: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-yq-page="guildes"] *, :root[data-yq-page="guildes"] *::before, :root[data-yq-page="guildes"] *::after { transition: none !important; animation: none !important; }
+}

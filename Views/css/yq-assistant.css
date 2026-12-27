@@ -1,0 +1,123 @@
+/* Assistant du site (includes/assistant-site.php) : bouton flottant et fenêtre du totem-guide.
+   Couleurs : uniquement les jetons de yq-tokens.css (lilas pour l'action, nuit pour les surfaces). */
+
+.yq-assist-bouton, .yq-assist { --yq-assist-bord: max(24px, env(safe-area-inset-right)); position: fixed; right: var(--yq-assist-bord); bottom: max(24px, env(safe-area-inset-bottom)); z-index: 950; font-family: var(--font); }
+.yq-assist--gauche.yq-assist-bouton, .yq-assist--gauche.yq-assist { right: auto; left: max(24px, env(safe-area-inset-left)); }
+
+.yq-assist-bouton { display: flex; align-items: center; gap: 10px; padding: 4px 18px 4px 4px; border: 1px solid var(--control); border-radius: 999px; background: var(--night); color: var(--text); font-size: 14px; line-height: 1.15; text-align: left; cursor: pointer; box-shadow: 0 12px 32px color-mix(in srgb, var(--ground) 70%, transparent); transition: border-color .2s, transform .2s; }
+.yq-assist-bouton:hover { border-color: var(--accent); transform: translateY(-2px); }
+.yq-assist-bouton img { width: 48px; height: 48px; border-radius: 50%; object-fit: contain; background: radial-gradient(circle at 50% 70%, var(--accent-track), var(--accent-soft) 70%); }
+.yq-assist-bouton-texte { display: flex; flex-direction: column; }
+#yq-assist-bouton-nom { font-family: var(--display); font-size: 16px; }
+.yq-assist-petit { margin: 0; font-family: var(--cond); font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+
+/* Fenêtre : même design que le chatbot de la page Guildes (scène du totem, identité, bulles avec portrait). */
+.yq-assist { --totem: var(--sage); --yq-assist-pad: 20px; width: min(420px, calc(100vw - 32px)); height: min(640px, calc(100dvh - 48px)); display: flex; flex-direction: column; gap: 12px; padding: 0 var(--yq-assist-pad) var(--yq-assist-pad); overflow: hidden; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); color: var(--text); box-shadow: 0 24px 64px color-mix(in srgb, var(--ground) 70%, transparent); }
+.yq-assist[hidden], .yq-assist-bouton[hidden] { display: none; }
+.yq-assist-scene { position: relative; display: grid; grid-template-columns: 170px 1fr; align-items: end; gap: 10px; margin: 0 calc(-1 * var(--yq-assist-pad)); padding: 14px var(--yq-assist-pad) 12px 0; border-bottom: 1px solid var(--border);
+  background: radial-gradient(60% 85% at 18% 92%, color-mix(in srgb, var(--totem) 55%, transparent), transparent 70%), linear-gradient(180deg, var(--night), var(--surface)); }
+.yq-assist-socle { position: relative; height: 200px; }
+.yq-assist-socle img { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 10px 14px color-mix(in srgb, var(--ground) 60%, transparent)); animation: yq-assist-flotte 3.6s ease-in-out infinite; }
+.yq-assist-modele, .yq-assist-modele model-viewer { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; --poster-color: transparent; --progress-bar-color: var(--totem); }
+.yq-assist-modele model-viewer { animation: yq-assist-flotte 3.6s ease-in-out infinite; }
+.yq-assist[data-etat="reflechit"] .yq-assist-modele model-viewer { animation: yq-assist-reflechit .9s ease-in-out infinite; }
+.yq-assist[data-etat="repond"] .yq-assist-modele model-viewer { animation: yq-assist-saute .7s cubic-bezier(.3, 1.6, .5, 1) 2; }
+.yq-assist[data-etat="erreur"] .yq-assist-modele model-viewer { animation: yq-assist-secoue .5s ease-in-out 1; }
+.yq-assist-socle.a-modele img { visibility: hidden; }   /* le modèle 3D (et son affiche) prend la place de l'image */
+.yq-assist-socle::after { position: absolute; right: 20px; bottom: 6px; left: 20px; height: 18px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--totem) 70%, transparent), transparent); filter: blur(2px); content: ""; }
+.yq-assist-identite { min-width: 0; padding-bottom: 14px; }
+.yq-assist-kicker { margin: 0; color: var(--totem); font: 600 12px/1.2 var(--cond); letter-spacing: .16em; text-transform: uppercase; }
+.yq-assist h2 { margin: 2px 0 0; font: 400 24px/1.1 var(--display); color: var(--text); }
+.yq-assist-role { margin: 4px 0 0; color: var(--text-soft); font-size: 13px; }
+.yq-assist-statut { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; font-size: 12px; color: var(--muted); }
+.yq-assist-point { width: 8px; height: 8px; border-radius: 50%; background: var(--totem); }
+.yq-assist[data-etat="reflechit"] .yq-assist-point { animation: yq-assist-pouls 1s ease-in-out infinite; }
+.yq-assist[data-etat="erreur"] .yq-assist-point { background: var(--rose); }
+.yq-assist-actions { position: absolute; top: 12px; right: var(--yq-assist-pad); z-index: 2; display: flex; gap: 6px; }
+.yq-assist-bt { min-height: 32px; padding: 0 10px; border: 1px solid var(--control); border-radius: var(--yq-radius); background: color-mix(in srgb, var(--ground) 50%, transparent); color: var(--text); font: 500 12px/1 var(--font); cursor: pointer; }
+.yq-assist-bt:hover { border-color: var(--accent); }
+
+/* choix du totem */
+.yq-assist-choix { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.yq-assist-choix[hidden] { display: none; }
+.yq-assist-carte { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px; border: 1px solid var(--border); border-radius: 12px; background: var(--raised); color: var(--text); font: inherit; text-align: center; cursor: pointer; }
+.yq-assist-carte img { width: 64px; height: 64px; border-radius: 50%; object-fit: contain; background: radial-gradient(circle at 50% 62%, color-mix(in srgb, var(--totem) 70%, transparent), transparent 70%); transition: transform .2s; }
+.yq-assist-carte strong { font-size: 12px; font-weight: 600; }
+.yq-assist-carte span { color: var(--muted); font-size: 11px; }
+.yq-assist-carte:hover img, .yq-assist-carte:focus-visible img { transform: translateY(-3px) scale(1.06); }
+.yq-assist-carte[aria-checked="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--raised)); }
+
+/* fil de discussion */
+.yq-assist-fil { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.yq-assist-ligne { display: flex; align-items: flex-end; gap: 8px; max-width: 94%; }
+.yq-assist-mini { flex: none; width: 34px; height: 34px; border-radius: 50%; object-fit: contain; background: radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--totem) 75%, transparent), var(--night) 80%); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--totem) 50%, transparent); }
+.yq-assist-msg { max-width: 88%; margin: 0; padding: 10px 14px; border-radius: 14px; background: var(--raised); color: var(--text); font-size: 14px; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+.yq-assist-ligne .yq-assist-msg { max-width: none; border-bottom-left-radius: 4px; border-left: 2px solid color-mix(in srgb, var(--totem) 70%, transparent); }
+.yq-assist-msg.moi { align-self: flex-end; border-bottom-right-radius: 4px; background: var(--accent); color: var(--ground); }
+.yq-assist-msg.attente { color: var(--muted); font-style: italic; }
+.yq-assist-msg.erreur { border: 1px solid var(--rose); background: color-mix(in srgb, var(--rose) 12%, var(--surface)); }
+.yq-assist-chips { display: flex; flex-wrap: wrap; gap: 6px; padding-left: 42px; }
+.yq-assist-chips[hidden] { display: none; }
+.yq-assist-chips button { padding: 8px 14px; border: 1px solid var(--control); border-radius: 999px; background: transparent; color: var(--text-soft); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.yq-assist-chips button:hover { border-color: var(--accent); color: var(--text); }
+
+.yq-assist-form { display: flex; gap: 8px; }
+.yq-assist-form input { flex: 1; min-width: 0; height: 44px; padding: 0 14px; border: 1px solid var(--control); border-radius: 8px; background: var(--raised); color: var(--text); font: inherit; font-size: 14px; }
+.yq-assist-form input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }
+.yq-assist-form input::placeholder { color: var(--muted); }
+.yq-assist-form button { height: 44px; padding: 0 18px; border: 0; border-radius: var(--yq-radius); background: var(--accent); color: var(--ground); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.yq-assist-form button:disabled { opacity: .55; cursor: wait; }
+.yq-assist-note { margin: 0; font-size: 12px; color: var(--muted); }
+.yq-assist-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Objectifs : sélecteur « Questions | Préparer un objectif », commun aux deux fenêtres */
+.yq-assist-modes { display: flex; gap: 4px; margin: 0; padding: 3px; border: 1px solid var(--control); border-radius: 8px; background: var(--ground); }
+.yq-assist-modes button { flex: 1; height: 34px; border: 0; border-radius: 6px; background: transparent; color: var(--text-soft); font: 600 13px/1 var(--font); cursor: pointer; }
+.yq-assist-modes button:hover { background: var(--raised); color: var(--text); }
+.yq-assist-modes button[aria-pressed="true"] { background: var(--accent); color: var(--ground); }
+
+/* Objectifs : le bouton « Assistant » rose est remplacé par le bouton totem (il reste dans la page pour front-objectifs.js) */
+.objectif-assistant-launch { display: none !important; }
+/* Objectifs : l'assistant d'objectifs prend le design de la fenêtre du totem-guide */
+dialog.objectif-assistant.yq-assist-integre { inset: auto max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) auto; width: min(400px, calc(100vw - 32px)); max-height: min(600px, calc(100dvh - 48px)); padding: 0; border: 1px solid var(--control); border-radius: var(--yq-radius-card); background: var(--surface); color: var(--text); font-family: var(--font); box-shadow: 0 24px 64px color-mix(in srgb, var(--ground) 70%, transparent); }
+dialog.objectif-assistant.yq-assist-integre[open] { display: grid; grid-template-rows: auto auto minmax(3rem, 1fr) auto; height: min(600px, calc(100dvh - 48px)); }
+dialog.objectif-assistant.yq-assist-integre::backdrop { background: color-mix(in srgb, var(--ground) 35%, transparent); }
+.yq-assist-integre .objectif-assistant-head { display: grid; grid-template-columns: auto 1fr auto; align-items: end; gap: 12px; padding: 14px 14px 14px 0; border-bottom: 1px solid var(--border); background: radial-gradient(60% 85% at 18% 92%, color-mix(in srgb, var(--totem, var(--sage)) 55%, transparent), transparent 70%), linear-gradient(180deg, var(--night), var(--surface)); }
+.yq-assist-integre .objectif-assistant-head img { width: 120px; height: 120px; object-fit: contain; filter: drop-shadow(0 10px 14px color-mix(in srgb, var(--ground) 60%, transparent)); }
+.yq-assist-integre .objectif-assistant-head .yq-assist-petit { color: var(--totem, var(--accent)); }
+.yq-assist-integre .objectif-assistant-head h2 { margin: 2px 0 0; font-family: var(--display); font-size: 22px; font-weight: 400; line-height: 1.1; text-transform: none; color: var(--text); }
+.yq-assist-integre #objectifAssistantClose { width: 36px; height: 36px; align-self: start; padding: 0; border: 1px solid var(--control); border-radius: var(--yq-radius); background: transparent; color: var(--text); }
+.yq-assist-integre #objectifAssistantClose:hover { border-color: var(--accent); }
+.yq-assist-integre .objectif-assistant-scroll { padding: 14px; overscroll-behavior: contain; }
+.yq-assist-integre .objectif-assistant-message { max-width: 88%; padding: 10px 12px; border-radius: 12px; border-bottom-left-radius: 4px; background: var(--raised); color: var(--text); font-size: 14px; line-height: 1.5; }
+.yq-assist-integre .objectif-assistant-message.utilisateur { border-bottom-left-radius: 12px; border-bottom-right-radius: 4px; background: var(--accent); color: var(--ground); }
+.yq-assist-integre .objectif-assistant-form { padding: 12px 14px; border-top: 1px solid var(--border); }
+.yq-assist-integre .objectif-assistant-compose .input { height: 42px; border-color: var(--control); border-radius: var(--yq-radius); background: var(--ground); }
+.yq-assist-integre .btn { border-radius: var(--yq-radius); }
+.yq-assist-integre .btn:not(.primary) { border-color: var(--control); }
+
+.yq-assist-bouton:focus-visible, .yq-assist button:focus-visible, .yq-assist-integre :is(button, input):focus-visible, .yq-assist input:focus-visible, .yq-assist-fil:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+@keyframes yq-assist-pouls { 50% { opacity: .35; } }
+@keyframes yq-assist-flotte { 0%, 100% { translate: 0 0; } 50% { translate: 0 -5px; } }
+@keyframes yq-assist-reflechit { 0%, 100% { translate: 0 0; rotate: 0deg; } 25% { rotate: -3deg; } 50% { translate: 0 -6px; } 75% { rotate: 3deg; } }
+@keyframes yq-assist-saute { 0%, 100% { translate: 0 0; } 40% { translate: 0 -16px; } }
+@keyframes yq-assist-secoue { 0%, 100% { translate: 0 0; } 25% { translate: -6px 0; } 75% { translate: 6px 0; } }
+@media (max-width: 860px) {
+  .yq-assist-bouton, .yq-assist { right: 16px; bottom: 16px; }
+  .yq-assist--gauche.yq-assist-bouton, .yq-assist--gauche.yq-assist { left: 16px; }
+}
+@media (max-width: 520px) {
+  .yq-assist-bouton { padding: 4px; }
+  .yq-assist-bouton-texte { display: none; }
+  .yq-assist { width: calc(100vw - 24px); height: calc(100dvh - 24px); right: 12px; bottom: 12px; }
+  .yq-assist-scene { grid-template-columns: 120px 1fr; }
+  .yq-assist-socle { height: 150px; }
+  .yq-assist-identite { padding-top: 40px; }
+  .yq-assist--gauche.yq-assist { left: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .yq-assist-bouton { transition: none; }
+  .yq-assist-bouton:hover { transform: none; }
+  .yq-assist[data-etat="reflechit"] .yq-assist-point, .yq-assist-socle img, .yq-assist-modele model-viewer { animation: none !important; }
+}

@@ -74,8 +74,8 @@
     },
     // Pourcentage : nombre entier de 0 à 100
     pourcentage: {
-      regex: /^(?:100|[1-9]?\d)$/,
-      message: 'La part doit être un nombre entier entre 0 et 100.',
+      regex: /^(?:100|[1-9]\d?)$/,
+      message: 'L\'objectif doit être un nombre entier entre 1 et 100.',
     },
     // Quantité : nombre positif avec au plus une décimale (ex. 100 ou 2.5)
     quantite: {

@@ -9,7 +9,11 @@ if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELE
     http_response_code(403);
     exit('Jeton de sécurité invalide. Rechargez la page.');
 }
-AuthController::requireRole('user');
+AuthController::requireAuth();
+if (!in_array($_SESSION['role'] ?? '', ['user', 'admin', 'super_admin'], true)) {
+    http_response_code(403);
+    exit('Accès refusé : permissions insuffisantes.');
+}
 
 if (isset($_GET['supprimer']) || isset($_GET['toggle']) || isset($_GET['toggle_etape'])) {
     http_response_code(405);
@@ -90,10 +94,27 @@ $imagesPiliers = [
 
 $currentPage = 'front-objectifs';
 $pageTitle = 'Mes objectifs · Yalla Quest';
-// Aucune lecture ni écriture d'XP depuis le module Objectifs : barre laissée à 0.
-$niveau = 1;
-$xpTotal = 0;
-$xpDansNiveau = 0;
+$nomAventurier = trim((string) ($_SESSION['utilisateur']['prenom'] ?? ''));
+if ($nomAventurier === '') {
+    $nomAventurier = trim((string) ($_SESSION['username'] ?? ''));
+}
+$salutationAssistant = $nomAventurier !== '' ? "Salut, $nomAventurier !" : 'Salut !';
+// Carte du profil : vraies données du compte, mêmes règles que la page Profil (lecture seule,
+// le module Objectifs ne donne pas d'XP). Totem : même mise à jour que les pages Profil et Compétences.
+require_once __DIR__ . '/../../../Controllers/utilisateurC.php';
+require_once __DIR__ . '/../../../Controllers/totemC.php';
+$profilCarte = (new UtilisateurC())->getProfilUtilisateur($idUser) ?? [];
+$totemC = new TotemC();
+$totemC->actualiserTotemUtilisateur($idUser);
+$totemCarte = $totemC->getTotemUtilisateur($idUser);
+$nomCarte = trim((string) ($profilCarte['prenom'] ?? '') . ' ' . (string) ($profilCarte['nom'] ?? ''));
+if ($nomCarte === '') {
+    $nomCarte = trim((string) ($profilCarte['pseudo'] ?? '')) ?: 'Aventurier';
+}
+$avatarCarte = (string) ($profilCarte['chemin'] ?? '') ?: '../../img/logo.jpeg';
+$xpTotal = max(0, (int) ($profilCarte['total_xp'] ?? 0));
+$progression = Utilisateur::progressionPourXp($xpTotal);
+$niveau = $progression['niveau'];
 ?>
 <!DOCTYPE html>
 <html lang="fr">
@@ -126,21 +147,21 @@ $xpDansNiveau = 0;
     <!-- Carte Profil Aventurier & Progression XP -->
     <section class="profile" aria-label="Profil aventurier">
         <div class="panel profile-card">
-            <img src="../../img/logo.jpeg" alt="Logo" style="width:56px;height:56px;border-radius:14px;object-fit:cover;">
+            <img src="<?= htmlspecialchars($avatarCarte, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>" alt="" style="width:56px;height:56px;border-radius:14px;object-fit:cover;">
             <div class="who">
-                <h2>Aventurier</h2>
+                <h2><?= htmlspecialchars($nomCarte, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></h2>
                 <div class="pills">
-                    <span class="pill lilac">Niveau <?= (int) ($niveau ?? 1) ?></span>
-                    <span class="pill">Félin Géométrique</span>
+                    <span class="pill lilac">Niveau <?= (int) $niveau ?></span>
+                    <span class="pill"><?= htmlspecialchars($totemCarte ? (string) $totemCarte['nom'] : 'Aucun totem', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
                 </div>
                 <div class="xp">
                     <div class="xp-line">
-                        <div class="capbar" role="progressbar" aria-valuenow="<?= max(0, min(100, (float) ($xpDansNiveau ?? 0))) ?>" aria-valuemin="0" aria-valuemax="100">
-                            <i style="width: <?= max(0, min(100, (float) ($xpDansNiveau ?? 0))) ?>%;"></i>
+                        <div class="capbar" role="progressbar" aria-label="Progression vers le niveau suivant" aria-valuenow="<?= (int) $progression['pourcentage'] ?>" aria-valuemin="0" aria-valuemax="100">
+                            <i style="width: <?= (int) $progression['pourcentage'] ?>%;"></i>
                         </div>
-                        <strong><?= (int) ($xpTotal ?? 0) ?> XP</strong>
+                        <strong><?= htmlspecialchars(number_format($xpTotal, 0, ',', ' '), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?> XP</strong>
                     </div>
-                    <small>Plus que <?= htmlspecialchars((string) ((100 - ($xpDansNiveau ?? 0))), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?> XP pour atteindre le niveau <?= htmlspecialchars((string) ((($niveau ?? 1) + 1)), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></small>
+                    <small><?php if ($progression['max']): ?>Niveau maximal atteint<?php else: ?>Plus que <?= htmlspecialchars(number_format($progression['restant'], 0, ',', ' '), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?> XP pour atteindre le niveau <?= (int) $niveau + 1 ?><?php endif; ?></small>
                 </div>
             </div>
         </div>
@@ -165,13 +186,17 @@ $xpDansNiveau = 0;
     <?php if ($erreurAction !== ''): ?>
         <div class="alert" role="alert" style="margin-bottom:16px;"><?= htmlspecialchars($erreurAction, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></div>
     <?php endif; ?>
-    <div class="cards-grid" id="questsGrid">
+    <div class="obj-list" id="questsGrid">
         <?php if (empty($listeObjectifs)): ?>
             <div class="panel empty" style="grid-column: 1 / -1; text-align: center; padding: 48px 24px;">
                 <h3>Aucun objectif pour le moment</h3>
                 <p>Clique sur « Nouveau but » ci-dessus pour planifier ton premier objectif avec ses étapes !</p>
             </div>
         <?php else: ?>
+            <div class="panel empty" id="filtreVide" style="grid-column: 1 / -1; text-align: center; padding: 48px 24px;" hidden>
+                <h3>Aucun objectif dans cette catégorie</h3>
+                <p>Choisis un autre filtre ou clique sur « Nouveau but » pour en planifier un.</p>
+            </div>
             <?php foreach ($listeObjectifs as $obj):
                 $id = (int) $obj['id_objectif'];
                 $cat = $obj['categorie_nom'] ?? 'Activité physique';
@@ -188,7 +213,7 @@ $xpDansNiveau = 0;
                 $dateFinStr = !empty($obj['date_fin']) ? date('d M', strtotime($obj['date_fin'])) : '';
             ?>
             <article class="obj-card ivory on-ivory" data-statut="<?= htmlspecialchars($obj['statut'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
-                <img class="art" src="../../img/piliers/<?= htmlspecialchars((string) ($img), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>.jpg" alt="" loading="lazy">
+                <img class="art" src="../../img/piliers/<?= htmlspecialchars((string) ($img), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>.jpg?v=<?= (int) @filemtime(__DIR__ . '/../../img/piliers/' . basename((string) $img) . '.jpg') ?>" alt="" loading="lazy">
                 <div class="body">
                     <!-- En-tête de la carte -->
                     <p class="meta">
@@ -256,6 +281,9 @@ $xpDansNiveau = 0;
 </main>
 </div>
 
+<button class="btn primary objectif-assistant-launch" id="objectifAssistantLaunch" type="button"
+        aria-haspopup="dialog" aria-controls="objectifAssistant" aria-expanded="false" hidden>Assistant</button>
+
 <!-- Boîte de dialogue : Formulaire d'ajout d'objectif -->
 <dialog class="dlg" id="dlgBut" aria-labelledby="dlgButTitle">
     <form method="POST" action="front-objectifs.php" onsubmit="return validerFormulaireObjectif()">
@@ -273,6 +301,8 @@ $xpDansNiveau = 0;
                 <label for="butTitre">Intitulé du but <span style="color:#d9534f">*</span></label>
                 <input class="input" type="text" id="butTitre" name="titre" placeholder="Ex. Méditer 10 minutes chaque matin" required>
                 <p class="field-error" id="butTitreErr" style="color:#d9534f;font-size:13px;"></p>
+                <button class="btn sm objectif-assistant-link" id="objectifAssistantFromForm" type="button"
+                        aria-haspopup="dialog" aria-controls="objectifAssistant" aria-expanded="false" hidden>Assistant</button>
             </div>
 
             <!-- Champ Note -->
@@ -342,6 +372,35 @@ $xpDansNiveau = 0;
             <button class="btn" type="button" onclick="fermerModal()">Annuler</button>
             <button class="btn primary" type="submit"<?= empty($competences) ? ' disabled' : '' ?>>Enregistrer l'objectif</button>
         </div>
+    </form>
+</dialog>
+
+<dialog class="objectif-assistant" id="objectifAssistant" aria-labelledby="objectifAssistantTitle">
+    <div class="objectif-assistant-head">
+        <h2 id="objectifAssistantTitle">Assistant</h2>
+        <button class="btn icon" id="objectifAssistantClose" type="button" aria-label="Fermer l’assistant">✕</button>
+    </div>
+    <div class="objectif-assistant-scroll" id="objectifAssistantScroll">
+        <div class="objectif-assistant-log" id="objectifAssistantLog" role="log" aria-live="polite" aria-label="Messages de l’assistant">
+            <p class="objectif-assistant-message"><?= htmlspecialchars($salutationAssistant, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?> Décris le but que tu veux atteindre.</p>
+        </div>
+        <section class="objectif-assistant-preview" id="objectifAssistantPreview" aria-labelledby="objectifAssistantPreviewTitle" hidden>
+            <h3 id="objectifAssistantPreviewTitle">Suggestions pour ton objectif</h3>
+            <div id="objectifAssistantFields"></div>
+            <button class="btn primary" id="objectifAssistantApplyAll" type="button">Tout appliquer</button>
+        </section>
+    </div>
+    <form class="objectif-assistant-form" id="objectifAssistantForm">
+        <label for="objectifAssistantInput" id="objectifAssistantLabel">Ton idée</label>
+        <div class="objectif-assistant-compose">
+            <input class="input" id="objectifAssistantInput" type="text" maxlength="150" autocomplete="off" required>
+            <button class="btn primary" id="objectifAssistantSend" type="submit">Envoyer</button>
+        </div>
+        <div class="objectif-assistant-actions">
+            <button class="btn sm" id="objectifAssistantSkip" type="button" hidden>Passer la question</button>
+            <button class="btn sm" id="objectifAssistantReset" type="button" hidden>Nouvelle idée</button>
+        </div>
+        <p class="objectif-assistant-status" id="objectifAssistantStatus" role="status"></p>
     </form>
 </dialog>
 

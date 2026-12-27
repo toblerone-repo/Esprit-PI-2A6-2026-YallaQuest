@@ -69,7 +69,6 @@ require_once __DIR__ . '/../partials/head.php';
     <!-- En-tête Back-Office -->
     <div class="title-row">
         <div>
-            <p class="kicker">Administration · objectifs</p>
             <h1>Objectifs</h1>
             <p class="about">Les buts planifiés pour le futur, leurs notes et leurs périodes, pour chaque aventurier.</p>
             <p class="sub"><?= (int) ($totalQuests ?? 0) ?> objectif<?= htmlspecialchars((string) (($totalQuests ?? 0) > 1 ? 's' : ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?> enregistré<?= htmlspecialchars((string) (($totalQuests ?? 0) > 1 ? 's' : ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></p>
@@ -142,7 +141,7 @@ require_once __DIR__ . '/../partials/head.php';
                                 </div>
                                 <?php if (!empty($obj['note']) || !empty($obj['description'])): ?>
                                     <div style="font-size:12px;color:#aaa;margin-top:2px;">
-                                        📝 <?= htmlspecialchars($obj['note'] ?? $obj['description'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
+                                        <?= htmlspecialchars($obj['note'] ?? $obj['description'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
                                     </div>
                                 <?php endif; ?>
                             </td>
