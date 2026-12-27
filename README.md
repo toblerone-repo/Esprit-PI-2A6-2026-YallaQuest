@@ -6,18 +6,31 @@
 
 YallaQuest est une application web de suivi des habitudes. Elle propose de transformer une habitude en quête, de la découper en activités et de suivre sa progression grâce à l’XP, aux niveaux et aux totems. Le front-office rassemble les parcours des membres. Le back-office rassemble la gestion des comptes et les interfaces d’administration des modules.
 
-## Fonctionnalités et répartition du travail
+## Fonctionnalités des modules et répartition du travail
 
-Le **module utilisateur** est un travail commun à Dorra, Eya, Darine, Amine, Mohamed et Houssem. Le tableau indique les responsables des six modules numérotés et les contributions de chacun au module utilisateur.
+Chaque membre est responsable d’un module fonctionnel. Le module utilisateur est partagé par les six membres. La répartition de ses tâches figure plus bas.
 
 | Module | Responsable | Fonctionnalités et contributions |
 | --- | --- | --- |
-| 1 · Quêtes et programmation | Dorra | Catalogue et programmation des quêtes, interfaces d’ajout et de prolongation. Profil utilisateur, choix d’un avatar et modification des informations avec changement de mot de passe facultatif. Conception et création de la base de données et rédaction du README principal. |
-| 2 · Journal et activités | Eya | Journal de bord, suivi des activités d’une quête et interfaces de gestion des activités et de leurs types. Inscription avec pseudo et blocage ou déblocage des comptes. |
-| 3 · Compétences et totems | Darine | Affichage de l’XP, de la progression par compétence et des totems. Interfaces de gestion des compétences et des totems, visuels et gabarits communs. Modèle utilisateur, conversion des lignes SQL en objets, liste et comptage des comptes, recherche par ID et protection du compte administrateur. |
-| 4 · Guildes | Amine | Interfaces des guildes, des propositions et des votes, effets visuels et indicateur de chargement. Routeur, espace utilisateur, connexion, déconnexion, gestion des sessions, compteur d’inactivité, validation JavaScript partagée et suppression des comptes. |
-| 5 · Objectifs et étapes | Mohamed | Interfaces de planification des objectifs, de suivi des étapes et de supervision côté administration. Gabarit d’inscription, ajout de comptes par un administrateur et changement de rôle, et authentification. |
-| 6 · Communauté | Houssem | Interfaces de publication de conseils et de signalement, avec vues de modération. Squelette MVC, recherche de comptes par nom, e-mail, rôle ou ID, requêtes préparées, hachage et vérification des mots de passe, protection CSRF et XSS, et en-têtes HTTP. |
+| 1 · Quêtes et programmation | Dorra | Catalogue, programmation et prolongation des quêtes, sélection d’une quête surprise et gestion des catégories. |
+| 2 · Journal et activités | Eya | Suivi des activités et des réalisations, historique, semaine et bilans du Smart Journal. Gestion des activités et de leurs types. |
+| 3 · Compétences et totems | Darine | Progression de l’XP, parts cibles par compétence, bibliothèque et histoires des totems, modèles 3D et rituels d’éveil. Gestion des compétences, totems et rituels. |
+| 4 · Guildes | Amine | Création et gestion des guildes, candidatures, propositions et votes, événements, classement et recommandations. Interfaces et effets visuels. |
+| 5 · Objectifs et étapes | Mohamed | Planification des objectifs, suivi des étapes et supervision côté administration. |
+| 6 · Communauté | Houssem | Publication de conseils, commentaires, signalements et modération. YallaBot peut aussi créer des signalements automatiques. |
+
+### Répartition du travail du module utilisateur
+
+| Membre | Contributions au module partagé |
+| --- | --- |
+| Dorra | Profil, avatars, modification des informations et du mot de passe, vérification par e-mail, Microsoft Authenticator, reconnaissance faciale et retrait de la référence faciale avant suppression du compte. |
+| Eya | Inscription avec pseudo, confirmation d’inscription, CAPTCHA et blocage ou déblocage des comptes. |
+| Darine | Modèle utilisateur, liste et comptage des comptes, recherche par ID, récupération et réinitialisation du mot de passe par e-mail, choix de la langue du site. |
+| Amine | Routeur, espace utilisateur, connexion, déconnexion, gestion des sessions, compteur d’inactivité, validation JavaScript partagée et suppression des comptes. |
+| Mohamed | Gabarit d’inscription, ajout de comptes par l’administration, changement de rôle, connexion Google, GitHub et Microsoft et liaison des comptes dans le profil. |
+| Houssem | Recherche de comptes, requêtes préparées, hachage et vérification des mots de passe, protection CSRF et XSS, en-têtes HTTP, gestion des super-administrateurs et journal des actions administratives. |
+
+L’assistant du site accompagne les membres dans leur navigation et leurs objectifs. Son interface est créditée à Mohamed. YallaBot, intégré par Mohamed pour la modération de la communauté, dispose de sa propre [documentation](bot-moderation/README.md).
 
 ### Parcours à découvrir
 
@@ -30,36 +43,13 @@ Le **module utilisateur** est un travail commun à Dorra, Eya, Darine, Amine, Mo
 | 5 · Objectifs et étapes | Dans [Mes objectifs](Views/front-office/pages/front-objectifs.php), le membre crée un objectif daté, lui associe une catégorie et une compétence, puis le découpe en étapes. Il peut cocher ou décocher les étapes et filtrer ses objectifs par statut. | La page [Objectifs](Views/back-office/pages/back-objectifs.php) permet d’attribuer un objectif à un membre par son adresse e-mail, de rechercher et filtrer les objectifs et de consulter l’avancement des étapes. |
 | 6 · Communauté | Dans [Communauté](Views/front-office/pages/communaute.php), les visiteurs peuvent consulter, rechercher et filtrer les publications visibles. Les membres connectés peuvent prévisualiser et publier leurs conseils ou signaler une publication. | Le back-office permet de gérer et de filtrer les [publications](Views/back-office/pages/publications.php), de préparer des brouillons et de traiter les [signalements](Views/back-office/pages/signalements.php). Un administrateur peut prendre en charge un signalement, le classer en conservant la publication ou masquer celle-ci. |
 
-Les parcours s’appuient sur la base de données. Par exemple, une quête programmée apparaît dans le journal. Lorsque le membre la valide après avoir terminé ses activités, l’XP gagnée alimente sa progression et peut lui permettre de débloquer un totem.
+Les parcours s’appuient sur la base de données. Par exemple, une quête programmée apparaît dans le journal. Lorsque le membre la valide après avoir terminé ses activités, l’XP gagnée alimente sa progression et peut lui permettre d’atteindre le seuil d’un totem. Certains totems demandent ensuite de réussir un rituel.
 
 La **Quête surprise** peut s’appuyer sur l’historique du membre et consulter Gemini pour choisir parmi les quêtes éligibles. Le module utilise aussi une sélection aléatoire, notamment lorsque Gemini ne renvoie aucun choix.
 
 Dans le [schéma fourni](yalla_quest.sql), supprimer une catégorie supprime en cascade les quêtes rattachées et les enregistrements qui en dépendent, notamment les programmations et les réalisations d’activités.
 
-### Module 3 · Détails des compétences et des totems
-
-Dans le menu **Compétences et totems**, chaque carte [Mes compétences](Views/front-office/pages/competences.php) compare la part réelle de l’XP du membre à la part cible fixée par l’administration. Une barre indique la progression vers le seuil du totem, et le tableau indique les totems **Atteints** ou **Verrouillés**. Le membre porte un seul totem, celui dont le seuil est le plus élevé parmi les totems qu’il a débloqués.
-
-Dans le back-office, la [liste des compétences](Views/back-office/pages/competences.php) présente le visuel, le nom, la description, la part cible d’XP et le totem associé. La [liste des totems](Views/back-office/pages/totems.php) présente le modèle 3D, le nom, la compétence, le seuil d’XP et la description. Les deux pages donnent accès aux formulaires d’ajout et de modification ainsi qu’à la suppression. Une compétence peut avoir au plus un totem.
-
-#### Exemple de configuration
-
-| Compétence | Part cible de l’XP | Totem | Seuil |
-| --- | --- | --- | --- |
-| Force | 30 % | Le Bélier | 300 XP |
-| Endurance | 30 % | La Voile | 600 XP |
-| Mobilité | 10 % | La Plume | 200 XP |
-| Focus | 20 % | L’Arbre | 400 XP |
-| Nutrition | 10 % | La Graine | 250 XP |
-
-Les parts de cet exemple totalisent **100 %**. Les compétences, les totems et l’XP effectivement affichés proviennent de la base.
-
-#### Données et fichiers du module
-
-- **Base de données.** Les tables `competence` et `totem` définissent les compétences et leurs récompenses. `exp_competence` conserve l’XP par membre et par compétence. Dans `utilisateur`, `id_totem` et `date_obtention_totem` indiquent le totem porté et sa date d’obtention.
-- **Modèles et contrôleurs.** [competence.php](Models/competence.php), [totem.php](Models/totem.php), [competenceC.php](Controllers/competenceC.php) et [totemC.php](Controllers/totemC.php) assurent la gestion des compétences et des totems et le calcul de la progression.
-- **Styles et gabarits.** Le [front-office](Views/css/competences.css) et le [back-office](Views/css/competences-admin.css) utilisent Flexbox, Grid et les polices Inter et Playfair Display. Les pages réutilisent les en-têtes, menus et pieds de page communs. `$currentPage` sélectionne la feuille de style selon la vue (`competences` ou `totems`).
-- **Visuels.** Les vignettes sont dans [Views/img/competences/](Views/img/competences/) et les visuels 2D dans [Views/img/totems/](Views/img/totems/). Les vues actuelles des totems chargent les fichiers `.glb` de [Views/models/totems/](Views/models/totems/) avec la bibliothèque locale [model-viewer](Views/lib/model-viewer/).
+Dans [Mes compétences](Views/front-office/pages/competences.php), les cartes comparent la part réelle de l’XP à la part cible. Les pages de gestion des [compétences](Views/back-office/pages/competences.php) et des [totems](Views/back-office/pages/totems.php) permettent de modifier ces objectifs et les seuils. Les tables `competence`, `totem` et `exp_competence` conservent ces données et la progression par membre. Les modèles 3D sont chargés depuis [Views/models/totems/](Views/models/totems/).
 
 ## Technologies et organisation
 
@@ -127,6 +117,13 @@ Sur une base existante qui possède déjà les likes et les commentaires, exécu
 
 Sans `yallaquest-mail.php`, les codes de connexion et les liens de réinitialisation sont écrits dans `yallaquest-emails-simules.log`, dans le dossier temporaire de PHP. La reconnaissance faciale utilise le service Luxand.cloud et demande un abonnement actif.
 
+### Connexion et sécurité du profil
+
+- La connexion par mot de passe peut demander une vérification par e-mail ou par Microsoft Authenticator. Le renvoi du code e-mail respecte un délai de 60 secondes et une limite de cinq envois par session de connexion.
+- Depuis **Mon profil**, les comptes `user` et `admin` peuvent configurer ou désactiver la reconnaissance faciale. La configuration demande le consentement et vérifie la présence d’un visage réel avec Luxand.cloud. Un compte configuré peut ensuite utiliser la connexion faciale.
+- Le profil affiche les comptes Google, GitHub et Microsoft liés. Il permet de relier ou de délier un fournisseur configuré. La page de connexion propose aussi le parcours de récupération du mot de passe.
+- Lors de la suppression d’un compte, l’administration demande d’abord la suppression de sa référence faciale si elle existe. Si cette suppression n’est pas confirmée, le compte est conservé. Si Luxand a supprimé la référence mais que la mise à jour locale échoue, une intervention du support peut être nécessaire.
+
 ## Exécution
 
 - **Accueil.** Ouvrez [YallaQuest](http://localhost/Esprit-PI-2A6-2026-YallaQuest/index.php). Si votre dossier porte un autre nom, utilisez ce nom dans l’adresse.
@@ -143,6 +140,13 @@ Le module utilisateur est commun aux six modules. [Mon profil](Views/front-offic
 - L’[historique des modifications](Views/back-office/pages/historique-modifications-profil.php) indique à l’administration le compte concerné, le champ modifié et la date. Pour un changement de mot de passe, il enregistre uniquement le nom du champ.
 - La connexion renouvelle l’identifiant de session et stocke l’identifiant du compte dans `$_SESSION['user_id']`. Le délai d’inactivité est réglé en secondes avec `$sessionLifetime` dans [`session.php`](session.php). Le compteur du front-office utilise la même durée et le bouton **Rester connecté** relance le délai par une requête au serveur.
 - Les contrôleurs des comptes utilisent des requêtes PDO préparées. Les mots de passe sont hachés avec `password_hash()` et contrôlés avec `password_verify()`. Les formulaires sensibles, dont la déconnexion, envoient un jeton CSRF. Les vues échappent les données affichées et le routeur applique les en-têtes de sécurité HTTP.
+- Le rôle `super_admin` dispose de la page **Administrateurs** pour gérer les administrateurs et consulter leur journal d’actions. Les comptes `super_admin` sont protégés contre la suppression, le blocage et la rétrogradation depuis l’interface.
+- Le profil permet de choisir le français ou l’anglais pour l’affichage du site. Le choix est mémorisé dans le navigateur.
+
+### Évolutions des parcours
+
+- Le [journal](Views/front-office/pages/journal.php) présente la semaine, les quêtes en cours et l’historique des activités. Le [Smart Journal](Views/front-office/pages/smart-journal.php) propose un calendrier d’activité et des bilans hebdomadaires enregistrés.
+- La [bibliothèque des totems](Views/front-office/pages/bibliotheque-totems.php) donne accès à leurs pages d’histoire. Après avoir atteint le seuil d’XP, le membre peut lancer un [rituel](Views/front-office/pages/rituel.php) pour éveiller un totem qui en demande un. Les rituels se gèrent dans le back-office.
 
 ## Effets visuels des guildes
 
