@@ -388,20 +388,12 @@ class AuthController
     {
         if (
             !extension_loaded('sodium') ||
-<<<<<<< HEAD
-            !is_readable('C:/xampp/yallaquest-totp.php')
-=======
             ConfigPrivee::chemin('yallaquest-totp.php') === null
->>>>>>> origin/main
         ) {
             throw new \RuntimeException('TOTP configuration unavailable.');
         }
 
-<<<<<<< HEAD
-        $key = require 'C:/xampp/yallaquest-totp.php';
-=======
         $key = ConfigPrivee::lire('yallaquest-totp.php');
->>>>>>> origin/main
 
         if (!is_string($key) || !preg_match('/^[a-fA-F0-9]{64}$/D', $key)) {
             throw new \RuntimeException('Invalid TOTP encryption key.');
@@ -424,8 +416,6 @@ class AuthController
     }
 
 
-<<<<<<< HEAD
-=======
     // Intégration : bibliothèques Composer (otphp, php-qrcode). Sans « composer install », une exception
     // (attrapée par l'appelant) au lieu d'une erreur fatale.
     private static function chargerDependances(): void
@@ -437,7 +427,6 @@ class AuthController
         require_once $autoload;
     }
 
->>>>>>> origin/main
     // Dorra: Vérifier si Microsoft Authenticator est configuré pour l’utilisateur
     public function isAuthenticatorEnabled(int $userId): bool
     {
@@ -969,11 +958,7 @@ class AuthController
     {
         self::requireAuth();
         $userId = (int) $_SESSION['user_id'];
-<<<<<<< HEAD
-        if (!in_array($_SESSION['role'] ?? '', ['user', 'admin'], true)) {
-=======
         if (!in_array($_SESSION['role'] ?? '', Utilisateur::ROLES, true)) {
->>>>>>> origin/main
             return 'Configuration réservée aux comptes membres et administrateurs.';
         }
         if (($post['consentement_facial'] ?? null) !== '1') {
@@ -1013,11 +998,7 @@ class AuthController
             $safeToCleanup = true;
             $stmt = $this->db->prepare("UPDATE utilisateur SET face_id = :face
                 WHERE id_utilisateur = :id AND face_id IS NULL
-<<<<<<< HEAD
-                AND role IN ('user', 'admin') AND (statut IS NULL OR statut <> 'bloque')");
-=======
                 AND role IN ('user', 'admin', 'super_admin') AND (statut IS NULL OR statut <> 'bloque')");
->>>>>>> origin/main
             $stmt->execute(['face' => $newId, 'id' => $userId]);
             if ($stmt->rowCount() !== 1) {
                 throw new \RuntimeException('Enrollment not saved.');

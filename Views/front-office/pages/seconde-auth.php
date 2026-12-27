@@ -1,5 +1,4 @@
 <?php
-<<<<<<< HEAD
 require_once __DIR__ . '/../../../Controllers/AuthController.php';
 $csrfToken = AuthController::getCsrfToken();
 $cspNonce = $cspNonce ?? bin2hex(random_bytes(16));
@@ -8,16 +7,6 @@ if (
     in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELETE'], true)
     && !AuthController::verifyCsrfToken($_POST['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null)
 ) {
-=======
-// Dorra : deuxième vérification après le mot de passe : choix de la méthode (e-mail ou Microsoft Authenticator).
-/* Intégration : mise en page du portail (includes/portail-haut.php), comme la connexion ;
-   les classes et attributs data-* utilisés par profil.js (Dorra) sont conservés. */
-require_once __DIR__ . '/../../../Controllers/AuthController.php';
-$csrfToken = AuthController::getCsrfToken();
-$cspNonce = $cspNonce ?? bin2hex(random_bytes(16));
-if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'PATCH', 'DELETE'], true)
-    && !AuthController::verifyCsrfToken($_POST['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null)) {
->>>>>>> origin/main
     http_response_code(403);
     exit('Jeton de sécurité invalide. Rechargez la page.');
 }
